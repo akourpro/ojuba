@@ -1,6 +1,3 @@
-/* صندوق الوارد الموحّد — abma/inbox
-   ثلاثة أعمدة: المصادر | القائمة | الرسالة المفتوحة. كل البيانات عبر abma/api/inbox (POST JSON + CSRF).
-   يُعاد تحميله مع كل زيارة PJAX؛ مستمعو document/window يُزالون تلقائياً عند المغادرة (ojuba-pjax-guard). */
 (function () {
   var root = document.getElementById('ojInbox');
   if (!root || root.hasAttribute('data-ready')) return;
@@ -31,7 +28,6 @@
     return $.ajax({ type: 'POST', url: 'api/inbox', dataType: 'json', contentType: 'application/json', headers: { '_csrf': $('meta[name="_csrf"]').attr('content') }, data: JSON.stringify(payload) });
   }
 
-  /* عدّاد القائمة الجانبية + الجرس */
   function setUnread(n) {
     document.querySelectorAll('[data-oj-inbox-count]').forEach(function (b) {
       b.textContent = n > 99 ? '99+' : n;
@@ -47,7 +43,6 @@
     try { history.replaceState(history.state, '', url); } catch (e) {}
   }
 
-  /* ---------- المصادر ---------- */
   function renderBoxes(boxes) {
     els.boxes.innerHTML = boxes.map(function (b) {
       return '<button type="button" class="oj-ib-box' + (b.id === state.box ? ' is-on' : '') + '" data-box="' + esc(b.id) + '">' +
@@ -58,7 +53,6 @@
     }).join('');
   }
 
-  /* ---------- القائمة ---------- */
   function renderItems(append) {
     if (!state.items.length) {
       els.items.innerHTML = '<div class="oj-ib-none"><i class="mdi mdi-inbox-outline"></i>' +
@@ -93,7 +87,6 @@
     }).always(function () { state.loading = false; els.items.classList.remove('is-loading'); });
   }
 
-  /* ---------- الرسالة ---------- */
   function fieldHtml(f) {
     var v = String(f.value || '');
     var val;
@@ -239,7 +232,6 @@
     root.classList.remove('is-viewing');
   }
 
-  /* ---------- الأحداث ---------- */
   els.boxes.addEventListener('click', function (e) {
     var b = e.target.closest('[data-box]');
     if (!b) return;
@@ -377,7 +369,6 @@
       .always(function () { if (btn) { btn.disabled = false; btn.classList.remove('oj-busy'); } });
   });
 
-  /* اختصارات لوحة المفاتيح */
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     var t = e.target;

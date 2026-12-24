@@ -1,8 +1,3 @@
-//
-// نموذج الاشتراك بالنشرة البريدية (id="newsletterForm") — يرسل الطلب الفعلي
-// إلى api/subscribe (نظام المراسلة الحقيقي بلوحة التحكم)، بنفس أسلوب
-// js/contact.js تماماً (honeypot + وقت التحميل لرصد البوتات).
-//
 var newsletterFormLoadedAt = Math.floor(Date.now() / 1000);
 
 $(document).on("submit", "#newsletterForm", function (e) {
@@ -14,7 +9,7 @@ $(document).on("submit", "#newsletterForm", function (e) {
     var $btn = $form.find("button[type=submit]");
     var btnOriginalHtml = $btn.html();
     var email = $email.val();
-    var website = $form.find("#newsletterWebsite").val() || ""; // حقل honeypot، يجب أن يبقى فارغاً
+    var website = $form.find("#newsletterWebsite").val() || "";
 
     if (!email) return;
 

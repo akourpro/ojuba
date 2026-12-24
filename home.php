@@ -10,6 +10,11 @@ if (!empty($site['themestore_home']) && moduleEnabled('themestore')) {
     include __DIR__ . '/themes.php';
     exit;
 }
+// موقع متجر الإضافات: معرض الإضافات كرئيسية (سجل الإضافات ▸ «اجعل المعرض الرئيسية»)
+if (!empty($site['pluginstore_home']) && moduleEnabled('pluginstore')) {
+    include __DIR__ . '/plugins.php';
+    exit;
+}
 $blogs = [];
 if (moduleEnabled('blogs')) {
     dbSelect("blogs", "id, slug, name, name_en, " . blogsImageCols(), "WHERE status = ? ORDER BY id DESC LIMIT 3", ["active"]);

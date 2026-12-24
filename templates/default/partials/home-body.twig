@@ -9,7 +9,6 @@
 <h1 class="screen-reader-text">{{ siteName }}</h1>
 
 {% if heroPosts|length > 0 %}
-<!-- ===== HERO: مقالات مختارة ===== -->
 <section class="hero{{ heroPosts|length > 1 ? ' is-playing' : ' hero--single' }}" aria-label="{{ en ? 'Featured articles' : 'مقالات مختارة' }}" data-interval="6000" style="--hero-interval:6s">
     <div class="hero__slides">
         {% for p in heroPosts %}
@@ -43,13 +42,11 @@
 {% endif %}
 
 {% if moduleEnabled('ads') and ads_home_top is defined and ads_home_top|length > 0 %}
-<!-- ===== AD: HOME TOP ===== -->
 <div class="ad-zone ad-zone-top"><div class="ad-eyebrow">{{ en ? 'Advertisement' : 'إعلان' }}</div>{% include 'partials/ads.twig' with { list: ads_home_top } %}</div>
 {% endif %}
 
 {% set trending = news_trending is defined ? news_trending|slice(0, 4) : [] %}
 {% if trending|length > 0 %}
-<!-- ===== الأكثر قراءة (قائمة نصية) ===== -->
 <section class="home-block home-news">
     <div class="section-head">
         <h2 class="section-head__title">{{ en ? 'Most read' : 'الأكثر قراءة' }}</h2>
@@ -69,7 +66,6 @@
 {% endif %}
 
 {% if latestPosts|length > 0 %}
-<!-- ===== أحدث المنشورات ===== -->
 <section class="home-block home-latest">
     <div class="section-head">
         <h2 class="section-head__title">{{ en ? 'Latest posts' : 'أحدث المنشورات' }}</h2>
@@ -82,7 +78,6 @@
 {% endif %}
 
 {% if cats|length > 0 %}
-<!-- ===== أقسام الموقع ===== -->
 <section class="home-block home-sections">
     <div class="section-head"><h2 class="section-head__title">{{ en ? siteName ~ ' sections' : 'أقسام ' ~ siteName }}</h2></div>
     <div class="sections" id="homeSections">
@@ -105,12 +100,10 @@
 {% endif %}
 
 {% if moduleEnabled('ads') and ads_home_between is defined and ads_home_between|length > 0 %}
-<!-- ===== AD: HOME BETWEEN ===== -->
 <div class="ad-zone ad-zone-between"><div class="ad-eyebrow">{{ en ? 'Advertisement' : 'إعلان' }}</div>{% include 'partials/ads.twig' with { list: ads_home_between } %}</div>
 {% endif %}
 
 {% if cats|length > 0 and posts|length > 0 %}
-<!-- ===== من الأقسام (أعمدة) ===== -->
 {% set colCats = [] %}
 {% for c in cats %}{% if colCats|length < 4 %}{% for p in posts %}{% if p.category_id == c.id and c not in colCats %}{% set colCats = colCats|merge([c]) %}{% endif %}{% endfor %}{% endif %}{% endfor %}
 {% if colCats|length > 0 %}
@@ -140,7 +133,6 @@
 {% endif %}
 
 {% if moduleEnabled('faq') and faqs is defined and faqs|length > 0 %}
-<!-- ===== الأسئلة الشائعة ===== -->
 <section class="home-block" id="faq">
     <div class="section-head"><h2 class="section-head__title">{{ lang.faq|default(en ? 'FAQ' : 'الأسئلة الشائعة') }}</h2></div>
     <div class="faq-list">

@@ -4,6 +4,7 @@ include_once 'includes/hooks.php';
 include_once __DIR__ . '/forms.php'; // باني النماذج (دوال فقط)
 include_once __DIR__ . '/landing.php'; // باني صفحات الهبوط (دوال فقط)
 include_once __DIR__ . '/themes.php'; // فحص/تثبيت القوالب + متجر القوالب (دوال فقط)
+include_once __DIR__ . '/plugins.php'; // الإضافات البرمجية + متجر الإضافات (دوال فقط؛ التحميل في آخر الملف)
 
 include_once 'includes/libs/HTMLPurifier/HTMLPurifier.auto.php';
 
@@ -238,6 +239,8 @@ function reservedRouteSlugs()
 {
 	return [
 		'themes',
+		'plugins',
+		'p',
 		'dashboard',
 		'index',
 		'en',
@@ -3371,3 +3374,6 @@ function generateShortDescription($fullDescription, $maxLength = 300)
 
 	return trim($short) . '...'; // fallback لو ما فيه نقطة
 }
+
+// تحميل الإضافات البرمجية المفعّلة (بعد تعريف كل الدوال وتحميل إعدادات الموقع)
+ojubaLoadPlugins();

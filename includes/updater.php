@@ -360,6 +360,7 @@ function updaterDefaultExcludes()
 		'.git/',                 // إن كان الموقع مُثبَّتاً عبر git clone
 		'.github/',
 		'backups/',              // نسخ التحديث الاحتياطية نفسها
+		'plugins/',              // الإضافات البرمجية المثبّتة بهذا الموقع
 		'abma/tmp/',             // مجلدات مؤقتة (استيراد قوالب/تحديثات جارية)
 		'VERSION.local',         // احتياطي: لو رغب مطوّر مستقبلاً بتخصيص محلي منفصل
 	];
@@ -606,6 +607,7 @@ function updaterRunCoreMigrations()
 		'abma/forms/migrate.php',
 		'abma/landing/migrate.php',
 		'abma/themestore/migrate.php',
+		'abma/pluginstore/migrate.php',
 	];
 
 	$results = [];

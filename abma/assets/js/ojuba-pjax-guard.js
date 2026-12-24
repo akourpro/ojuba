@@ -1,21 +1,10 @@
-/* =====================================================================
- * Ojuba Admin — حارس التنقّل بدون تحديث (يُحمَّل في <head> بعد jQuery مباشرة)
- * ---------------------------------------------------------------------
- * سكربتات الصفحات كُتبت لتحميل كامل للصفحة: تربط أحداثاً على document/window،
- * وتشغّل setInterval، وتنتظر DOMContentLoaded. عند التنقّل بدون تحديث يجب:
- *   1) إزالة ما ربطته الصفحة السابقة (وإلا تتكرر الأحداث: حذف مرتين...)
- *   2) تشغيل مستمعي DOMContentLoaded/load فوراً (فالحدث وقع مسبقاً)
- * لذلك نسجّل كل ما يُربط على document/window/body أثناء "سياق الصفحة"
- * (OJ.ctx = true) فقط — سكربتات الغلاف (الفوتر) تُحمَّل والسياق مغلق فلا تُمسّ.
- * ===================================================================== */
 (function () {
   'use strict';
   var OJ = window.OJ = window.OJ || {};
-  OJ.ctx = true;      // يُغلَق أول الفوتر، ويُفتح أثناء تشغيل سكربتات صفحة جديدة
-  OJ.pjax = false;    // true بعد أول تنقّل بدون تحديث
-  OJ.rec = [];        // [نوع, هدف, ...] لما يجب إزالته عند مغادرة الصفحة
+  OJ.ctx = true;
+  OJ.pjax = false;
+  OJ.rec = [];
 
-  // سكربتات المكتبات (assets/vendor) تُحمَّل مرة واحدة: ما تربطه يبقى دائماً
   var fromVendor = function () {
     var cs = document.currentScript;
     return !!(cs && cs.src && /\/(assets\/vendor|vendor|libs)\//.test(cs.src));
@@ -23,7 +12,7 @@
   var isGlobal = function (t) {
     return t === window || t === document || t === document.documentElement || t === document.body;
   };
-  // يشغّل fn وسياق الصفحة مفتوح (لمستمعي ready/load المؤجّلة)
+
   OJ.inCtx = function (fn) {
     return function () {
       var prev = OJ.ctx; OJ.ctx = true;
@@ -31,12 +20,11 @@
     };
   };
 
-  /* ---------- addEventListener الأصلي ---------- */
   var origAdd = EventTarget.prototype.addEventListener;
   EventTarget.prototype.addEventListener = function (type, fn, opts) {
     if (OJ.ctx && !OJ._inJq && fn && isGlobal(this) && !fromVendor()) {
       if ((type === 'DOMContentLoaded' || type === 'load') && OJ.pjax) {
-        // الحدث وقع مسبقاً في التنقّل بدون تحديث: شغّله الآن
+
         var self = this, f = OJ.inCtx(typeof fn === 'function' ? fn : fn.handleEvent.bind(fn));
         setTimeout(function () { try { f.call(self, new Event(type)); } catch (e) { console.error(e); } }, 0);
         return;
@@ -48,7 +36,6 @@
     return origAdd.call(this, type, fn, opts);
   };
 
-  /* ---------- المؤقّتات الدورية ---------- */
   var origInterval = window.setInterval;
   window.setInterval = function () {
     var id = origInterval.apply(window, arguments);
@@ -56,7 +43,6 @@
     return id;
   };
 
-  /* ---------- jQuery: on/one على document/window/body + ready ---------- */
   var $ = window.jQuery;
   if ($ && $.fn) {
     ['on', 'one'].forEach(function (m) {
@@ -67,7 +53,7 @@
             if (isGlobal(this[i])) { OJ.rec.push(['j', this, Array.prototype.slice.call(arguments)]); break; }
           }
         }
-        // ربط jQuery الداخلي (addEventListener لمقبض واحد) لا يُسجَّل كحدث صفحة
+
         var prev = OJ._inJq; OJ._inJq = true;
         try { return orig.apply(this, arguments); } finally { OJ._inJq = prev; }
       };
@@ -79,7 +65,6 @@
     };
   }
 
-  /* ---------- إزالة كل ما ربطته الصفحة الحالية ---------- */
   OJ.cleanup = function () {
     var list = OJ.rec; OJ.rec = [];
     list.forEach(function (r) {

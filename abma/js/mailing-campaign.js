@@ -1,5 +1,5 @@
 (function () {
-  var mediaAttachments = []; // [{path, name}]
+  var mediaAttachments = [];
 
   function relPathFromUrl(url) {
     var idx = url.indexOf('files/');
@@ -34,7 +34,7 @@
 
     if (triggerId === 'templateLibraryBtn') {
       $('#templateMediaPath').val(relPath);
-      $('#templateFileInput').val(''); // نفرغ حقل الرفع المباشر حتى لا يتعارض مع الاختيار من المكتبة
+      $('#templateFileInput').val('');
       $('#templateSelectedInfo').text('تم اختيار القالب: ' + (item.original_name || item.filename)).show();
     } else if (triggerId === 'attachmentLibraryBtn') {
       mediaAttachments.push({ path: relPath, name: item.original_name || item.filename });

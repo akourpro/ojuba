@@ -1,5 +1,3 @@
-/* باني النماذج — لوحة التحكم: قائمة النماذج، الباني، صفحة الردود.
-   يعمل بعد كل تنقّل PJAX (يُعاد تحميل الملف مع الصفحة ويُنفَّذ داخل كتلة معزولة). */
 (function () {
   var $ = window.jQuery;
   var csrf = function () { return $('meta[name="_csrf"]').attr('content'); };
@@ -14,7 +12,6 @@
   };
   var go = function (url) { if (window.OJ && OJ.go) OJ.go(url); else location.href = url; };
 
-  /* ---------- نسخ الأكواد ---------- */
   $(document).on('click', '.oj-copy', function () {
     var src = this.getAttribute('data-copy-from');
     var text = src ? (document.getElementById(src) || {}).textContent : this.getAttribute('data-copy');
@@ -24,7 +21,6 @@
     });
   });
 
-  /* ---------- حذف نموذج ---------- */
   $(document).on('click', '.oj-form-delete', function () {
     var id = this.getAttribute('data-id'), name = this.getAttribute('data-name');
     Swal.fire({
@@ -38,7 +34,6 @@
     });
   });
 
-  /* ---------- الردود: الحالة والحذف ---------- */
   $(document).on('click', '.oj-entry-status', function () {
     var id = this.getAttribute('data-id'), st = this.getAttribute('data-status');
     api({ action: 'entry_status', id: id, status: st }).done(function (res) {
@@ -56,9 +51,6 @@
       });
   });
 
-  /* =====================================================================
-     الباني
-     ===================================================================== */
   var editor = document.getElementById('ojfEditor');
   if (!editor || editor.hasAttribute('data-ready')) return;
   editor.setAttribute('data-ready', '1');
@@ -87,7 +79,7 @@
   var isLayout = function (t) { return t === 'heading' || t === 'step'; };
   var noPlaceholder = function (t) { return ['radio', 'checkbox', 'consent', 'heading', 'step', 'file', 'date'].indexOf(t) > -1; };
   var noHalf = function (t) { return ['textarea', 'heading', 'step', 'checkbox', 'radio', 'consent'].indexOf(t) > -1; };
-  /* الحقول التي يمكن أن يعتمد عليها الحقل رقم i (السابقة له وتحمل قيمة) */
+
   var condSources = function (i) { return fields.slice(0, i).filter(function (x) { return !isLayout(x.type); }); };
   var optLabel = function (o) { return onlyEn ? (o.en || o.ar) : (o.ar || o.en); };
   function fixConds() {
@@ -300,7 +292,6 @@
   list.addEventListener('input', onEdit);
   list.addEventListener('change', onEdit);
 
-  /* سحب وإفلات لإعادة الترتيب */
   var dragFrom = null;
   list.addEventListener('dragstart', function (e) {
     var c = e.target.closest && e.target.closest('.ojfb-field');
@@ -326,7 +317,6 @@
   });
   list.addEventListener('dragend', function () { dragFrom = null; list.querySelectorAll('.is-drag,.is-over').forEach(function (x) { x.classList.remove('is-drag', 'is-over'); }); });
 
-  /* الرد التلقائي + معاينة الكود المختصر مع الـ slug */
   var auto = document.getElementById('ojfAuto');
   if (auto) auto.addEventListener('change', function () { editor.querySelector('.ojfb-auto').hidden = !auto.checked; });
   var slug = document.getElementById('ojfSlug'), nameEn = editor.querySelector('[name="name_en"]');
@@ -345,11 +335,6 @@
     if (!fields.length) { e.preventDefault(); e.stopImmediatePropagation(); Swal.fire('لا توجد حقول', 'أضف حقلاً واحداً على الأقل قبل الحفظ.', 'warning'); }
   }, true);
 
-
-  /* =====================================================================
-     المعاينة المباشرة — نفس بنية renderFormHtml() بالخادم + css/ojuba-forms.css
-     داخل iframe معزول عن أنماط لوحة التحكم.
-     ===================================================================== */
   var UI = window.OJF_UI || { ar: {}, en: {} };
   var frame = document.getElementById('ojfPreview');
   var box = document.getElementById('ojfPreviewBox');
@@ -489,7 +474,7 @@
         if (m) { m.className = 'ojf-msg is-ok'; m.textContent = pv.lang === 'en' ? 'This is a preview — nothing was sent.' : 'هذه معاينة فقط — لم يُرسل شيء.'; fit(); }
       });
       paintPreview();
-      setTimeout(fit, 400); // بعد تحميل الخط
+      setTimeout(fit, 400);
     });
     card.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;

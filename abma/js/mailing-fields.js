@@ -59,7 +59,6 @@
     syncFieldsJson();
   });
 
-  // تحميل الحقول الموجودة مسبقاً (وضع التعديل) أو البدء بقائمة فارغة (وضع الإضافة)
   if (window.__existingFields && window.__existingFields.length) {
     window.__existingFields.forEach(function (f) {
       addFieldRow(f);

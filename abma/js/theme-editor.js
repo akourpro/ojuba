@@ -46,8 +46,6 @@
         }
     }
 
-    // في حال تعذّر تحميل CodeMirror (لا يوجد اتصال بالإنترنت مثلاً)، نستخدم
-    // textarea عادية بدون تلوين أكواد بدلاً من كسر المحرر بالكامل
     var codeMirrorAvailable = (typeof window.CodeMirror !== 'undefined');
 
     function markDirty() {
@@ -111,7 +109,6 @@
         return s.replace(/(["\\])/g, '\\$1');
     }
 
-    // Tree interactions
     $(document).on('click', '.te-row', function (e) {
         var $row = $(this);
         var type = $row.data('type');
@@ -123,7 +120,6 @@
             return;
         }
 
-        // file
         if (String($row.data('editable')) !== '1') {
             toast('warning', 'هذا النوع من الملفات غير قابل للتحرير من هنا');
             return;
@@ -143,7 +139,6 @@
         }
     });
 
-    // Save
     $('#teSaveBtn').on('click', function () {
         if (!currentPath || !cm) return;
         apiCall('save', { path: currentPath, content: cm.getValue() }).done(function (res) {
@@ -159,7 +154,6 @@
         });
     });
 
-    // Delete
     $('#teDeleteBtn').on('click', function () {
         if (!currentPath) return;
         Swal.fire({
@@ -184,7 +178,6 @@
         });
     });
 
-    // New file
     $('#teNewFile').on('click', function () {
         Swal.fire({
             title: 'اسم الملف الجديد',
@@ -208,7 +201,6 @@
         });
     });
 
-    // New folder
     $('#teNewFolder').on('click', function () {
         Swal.fire({
             title: 'اسم المجلد الجديد',
@@ -232,7 +224,6 @@
         });
     });
 
-    // Warn on unload if dirty
     window.addEventListener('beforeunload', function (e) {
         if (dirty) {
             e.preventDefault();

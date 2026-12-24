@@ -106,7 +106,7 @@ function themeModuleDefaults()
 		"categories" => true, "contact" => true, "search" => true, "clients" => true, "team" => false,
 		"testimonials" => false, "faq" => false, "stats" => false, "pricing" => false, "branches" => false,
 		"certificates" => false, "mailing" => false, "ads" => false, "matches" => false, "standings" => false,
-		"videos" => false, "forms" => true, "landing" => true, "themestore" => false,
+		"videos" => false, "forms" => true, "landing" => true, "themestore" => false, "pluginstore" => false,
 	];
 }
 

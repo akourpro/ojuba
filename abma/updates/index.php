@@ -84,7 +84,6 @@ $autoPatchEnabled = ($site['update_auto_apply_patches'] ?? '0') === '1';
 <div class="card mt-2">
   <h5 class="card-header"><i class="mdi mdi-shield-sync-outline"></i>التحديثات الأمنية/التصحيحية</h5>
   <div class="card-body">
-    <!-- <p class="text-muted small mb-3">GitHub لا يميّز رسمياً "تحديث أمني" عن أي إصدار آخر — الاعتماد العملي هنا: أي إصدار جديد يرفع <b>رقم التصحيح (Patch) فقط</b> بمخطط Semantic Versioning (مثال: <code dir="ltr">1.2.3 → 1.2.4</code>، عادة إصلاحات أمنية/أخطاء منخفضة المخاطر) يمكن تطبيقه تلقائياً دون انتظارك. أي رفع لرقم Minor أو Major (مثال: <code dir="ltr">1.2.x → 1.3.0</code>) يبقى يتطلّب ضغطك على "تحديث الآن" يدوياً دائماً — بغض النظر عن هذا الإعداد.</p> -->
     <p class="text-muted small mb-3">هل تريد تفعيل التحديثات الأمنية التلقائية؟ هذا الخيار مهم من أجل الصيانة الذاتية في حال وجود ثغرات أمنية يتم اكتشافها</p>
     <form method="get" class="d-flex align-items-center gap-3">
       <input type="hidden" name="save_patch_setting" value="1">

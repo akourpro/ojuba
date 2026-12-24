@@ -18,6 +18,9 @@
 require_once 'includes/updater.php';
 
 $ojSelf = setTitle(escUrl($_SERVER['PHP_SELF']));
+if ($ojSelf === 'abma_plugin') {
+    $ojSelf = 'plugin:' . preg_replace('/[^a-z0-9-]/', '', (string) ($_GET['p'] ?? '')) . '/' . preg_replace('/[^a-z0-9-]/', '', (string) ($_GET['page'] ?? ''));
+}
 $ojAdmin = currentAdmin();
 $ojOwner = isOwner();
 
@@ -92,6 +95,7 @@ $ojMenu = [
     'design' => ['المظهر', [
         ['mdi-palette-swatch-outline', 'القوالب', 'templates', ['abma_templates'], $ojOwner, ($ojOwner && ($ojThemeUpd = count(themeMarketUpdatesCached()))) ? (string) $ojThemeUpd : null],
         ['mdi-storefront-outline', 'سجل القوالب (المتجر)', 'themestore', ['themestore_all', 'themestore_edit'], $ojOwner && $ojMod('themestore')],
+        ['mdi-puzzle-star-outline', 'سجل الإضافات (المتجر)', 'pluginstore', ['pluginstore_all', 'pluginstore_edit'], $ojOwner && $ojMod('pluginstore')],
         ['mdi-view-dashboard-edit-outline', 'ترتيب أقسام الرئيسية', 'home', ['home_index'], $ojOwner],
         ['mdi-code-tags', 'تحرير القالب', 'theme-editor', ['theme-editor_index'], $ojOwner],
         ['mdi-magic-staff', 'معالج نوع النشاط', 'wizard', ['abma_wizard'], $ojOwner],
@@ -99,6 +103,7 @@ $ojMenu = [
     'system' => ['الإعدادات والنظام', [
         ['mdi-cog-outline', 'إعدادات الموقع', 'settings', ['settings_settings'], $ojOwner],
         ['mdi-puzzle-outline', 'الإضافات', 'addons', ['addons_index'], $ojOwner],
+        ['mdi-power-plug-outline', 'الإضافات البرمجية', 'plugins', ['abma_plugins'], $ojOwner, ($ojOwner && ($ojPlugUpd = count(pluginMarketUpdatesCached()))) ? (string) $ojPlugUpd : null],
         ['mdi-account-key-outline', 'المستخدمون', 'users', $ojCrud('users'), $ojOwner],
         ['mdi-history', 'سجل النشاط', 'logs', ['logs_all'], $ojOwner],
         ['mdi-cloud-download-outline', 'النسخ الاحتياطي', 'backup', ['backup_index'], $ojOwner],
@@ -106,6 +111,19 @@ $ojMenu = [
         ['mdi-code-braces', 'دليل المصممين', 'developers', ['abma_developers'], $ojOwner],
     ]],
 ];
+
+// صفحات الإضافات البرمجية المفعّلة (ojuba_add_admin_page) كمجموعة مستقلة قبل «المظهر»
+$ojPlugItems = [];
+foreach ($GLOBALS['ojuba_plugin_pages'] ?? [] as $ojPk => $ojPg) {
+    if ($ojPg['menu'] && ($ojPg['role'] === 'editor' || $ojOwner)) {
+        $ojPlugItems[] = [$ojPg['icon'], htmlspecialchars($ojPg['title'], ENT_QUOTES, 'UTF-8'), 'plugin/' . $ojPk, ['plugin:' . $ojPk], true];
+    }
+}
+if ($ojPlugItems) {
+    $ojPos = array_search('design', array_keys($ojMenu), true);
+    $ojMenu = array_slice($ojMenu, 0, $ojPos, true) + ['plugins' => ['الإضافات', $ojPlugItems]] + array_slice($ojMenu, $ojPos, null, true);
+}
+$ojMenu = apply_filters('ojuba_admin_menu', $ojMenu);
 
 /* رابط واحد بالقائمة */
 $ojLink = function ($it, $cls = '') use ($ojSelf) {
@@ -136,7 +154,6 @@ $ojSiteName = $site['name'] ?? 'أُعجوبة';
 
     <base href="<?php echo $site["site_url"]; ?>abma/" />
 
-    <!-- المظهر قبل الرسم (بلا وميض): نفس مفتاح localStorage "theme" القديم -->
     <script>
         (function () {
             var t = 'light';
@@ -177,13 +194,13 @@ $ojSiteName = $site['name'] ?? 'أُعجوبة';
     <script src="../js/sweetalert2.all.min.js"></script>
     <script src="../js/js.cookie.min.js"></script>
     <script src="../js/functions.js"></script>
+    <?php do_action('ojuba_admin_head'); ?>
 </head>
 
 <body class="oj-body">
     <div class="oj-progress" id="ojProgress"></div>
     <div class="oj-app">
 
-        <!-- ===================== القائمة الجانبية ===================== -->
         <aside class="oj-side" id="ojSide" aria-label="القائمة الرئيسية">
             <a class="oj-brand" href="dashboard">
                 <span class="oj-brand-mark">
@@ -264,7 +281,6 @@ $ojSiteName = $site['name'] ?? 'أُعجوبة';
         </aside>
         <div class="oj-scrim" data-side-close></div>
 
-        <!-- ===================== المحتوى ===================== -->
         <div class="oj-main">
             <header class="oj-top">
                 <button class="oj-icon-btn oj-burger" type="button" data-side-open aria-label="القائمة"><i class="mdi mdi-menu"></i></button>

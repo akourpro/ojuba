@@ -1,9 +1,3 @@
-/* محرّر المحتوى (Summernote) — إعداد أُعجوبة
-   - شريط أدوات مجمّع + ثابت أعلى المحرر أثناء التمرير
-   - الصور المرفوعة/الملصقة/المسحوبة تُرفع لمكتبة الوسائط (api/media) بدل base64 داخل النص
-   - زر "مكتبة الوسائط" لإدراج صورة أو رابط ملف موجود
-   - زر اتجاه النص (RTL/LTR) للفقرة الحالية، وعدّاد كلمات/أحرف/وقت قراءة
-   - آمن مع PJAX: يهيّئ فقط ما لم يُهيّأ بعد */
 (function ($) {
     if (!$ || !$.fn || !$.fn.summernote) return;
 
@@ -41,7 +35,6 @@
 
     function fmt(n) { return Number(n).toLocaleString('ar-EG'); }
 
-    /* ---------- أزرار مخصّصة ---------- */
     function mediaButton(context) {
         var ui = $.summernote.ui;
         return ui.button({
@@ -88,7 +81,6 @@
         }).render();
     }
 
-    /* ---------- التهيئة ---------- */
     function init(el) {
         var $el = $(el);
         if ($el.data('ojEditor') || $el.next('.note-editor').length) return;
@@ -181,7 +173,6 @@
             }
         });
 
-        // عند الحفظ أثناء وضع الكود: أعِد المحرر للوضع العادي ليُحفظ آخر تعديل
         $el.closest('form').on('submit.ojEditor', function () {
             if ($el.summernote('codeview.isActivated')) $el.summernote('codeview.deactivate');
             $el.val($el.summernote('code'));

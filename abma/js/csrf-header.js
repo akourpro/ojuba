@@ -1,5 +1,3 @@
-/* The admin pages send the CSRF token in a "_csrf" header. nginx drops header names with an
-   underscore, so every request that carries it also carries the same value as "X-CSRF-Token". */
 (function () {
     var set = XMLHttpRequest.prototype.setRequestHeader;
     XMLHttpRequest.prototype.setRequestHeader = function (name, value) {

@@ -10,7 +10,6 @@
         </div>
     </div>
 
-    <!-- نافذة البحث السريع (Ctrl/⌘ + K) — تُملأ تلقائياً من روابط القائمة الجانبية -->
     <div class="oj-pal" id="ojPal" hidden>
         <div class="oj-pal-box" role="dialog" aria-modal="true" aria-label="بحث سريع">
             <div class="oj-pal-in"><i class="mdi mdi-magnify"></i><input type="search" id="ojPalQ" placeholder="اكتب اسم الصفحة… (مقالات، قوالب، إعدادات)" autocomplete="off"><kbd>Esc</kbd></div>
@@ -18,26 +17,19 @@
         </div>
     </div>
 
-<!-- Core JS -->
-<!-- build:js assets/vendor/js/core.js -->
 
 <script src="assets/vendor/libs/popper/popper.js"></script>
 <script src="assets/vendor/js/bootstrap.js"></script>
 <script src="assets/vendor/libs/node-waves/node-waves.js"></script>
 <script src="assets/vendor/libs/perfect-scrollbar/perfect-scrollbar.js"></script>
 <script src="assets/vendor/libs/hammer/hammer.js"></script>
-<!-- <script src="assets/vendor/libs/i18n/i18n.js"></script> -->
 <script src="assets/vendor/libs/typeahead-js/typeahead.js"></script>
 <script src="assets/vendor/js/menu.js"></script>
 
 
-<!-- endbuild -->
 
-<!-- Vendors JS -->
-<!-- <script src="assets/vendor/libs/bootstrap-maxlength/bootstrap-maxlength.js"></script> -->
 <script src="assets/vendor/libs/datatables-bs5/datatables-bootstrap5.js"></script>
 
-<!-- Main JS -->
 <script src="assets/js/main.js"></script>
 <script src="js/media-picker.js"></script>
 <script src="assets/js/ojuba-admin.js?v=6"></script>
@@ -102,6 +94,7 @@
     </script>
 <?php endif; ?>
 
+<?php do_action('ojuba_admin_footer'); ?>
 </body>
 
 </html>

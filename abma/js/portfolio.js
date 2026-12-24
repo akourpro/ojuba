@@ -13,7 +13,6 @@ $('#slug').on('blur', function () {
 
     let id = $(this).data('id');
 
-    // تعطيل زر الإرسال
     $('button[type="submit"]').attr('disabled', 'disabled');
     $('#message').html('');
 

@@ -131,9 +131,7 @@ if (isset($_POST['submit'])) {
       </div>
       <div class="col-md-6">
         <div class="form-floating form-floating-outline text-center">
-          <!-- حاوية عرض الصورة -->
           <div class="position-relative d-inline-block">
-            <!-- عرض الصورة الحالية أو صورة افتراضية -->
             <img src="<?php echo !empty($row['image']) ? "../files/portfolio/" . htmlspecialchars($row['image'], ENT_QUOTES, 'UTF-8') : $site['site_url'] . 'files/images/placeholder.png'; ?>" alt="الصورة الحالية" class="img-thumbnail rounded" style="width: 180px; height: 180px; object-fit: cover;" id="preview-image">
             <label for="imageInput"
               class="btn btn-sm btn-primary position-absolute bottom-0 start-50 translate-middle-x mb-2">

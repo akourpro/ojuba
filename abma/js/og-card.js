@@ -1,13 +1,7 @@
-/**
- * توليد صور المشاركة (og:image) لصفحات الأعمال داخل المتصفح — بخطوط وألوان القالب النشط
- * (templates/<theme>/og.json). يعمل تلقائياً بصفحة "معرض الأعمال" بلوحة التحكم: يسأل
- * abma/api/og?action=pending عن البطاقات الناقصة أو القديمة، يرسمها على <canvas>، ويرفعها.
- * المتصفح يتولّى تشكيل الحروف العربية والاتجاه، لذلك الرسم هنا وليس في PHP/GD.
- */
 (function () {
   'use strict';
   var W = 1200, H = 630;
-  // مسار مطلق داخل لوحة التحكم (الصفحة قد تُفتح بـ /abma/portfolio أو /abma/portfolio/)
+
   var API = location.pathname.replace(/(\/abma\/).*$/, '$1') + 'api/og';
 
   function loadImg(src) {
@@ -72,7 +66,6 @@
     var x = cv.getContext('2d');
     var col = d.color || C.brand;
 
-    // الخلفية + توهّج بلون النظام + شبكة نقاط خفيفة
     x.fillStyle = C.bg; x.fillRect(0, 0, W, H);
     var tx = rtl ? 300 : W - 300, ty = 300;
     var g = x.createRadialGradient(tx, ty, 20, tx, ty, 560);
@@ -84,11 +77,9 @@
     x.fillStyle = 'rgba(255,255,255,.055)';
     for (var gx = 15; gx < W; gx += 30) for (var gy = 15; gy < H; gy += 30) { x.beginPath(); x.arc(gx, gy, 1.1, 0, 7); x.fill(); }
 
-    // حلقات حول المربع
     x.strokeStyle = rgba(col, .28); x.lineWidth = 1.5;
     [175, 225].forEach(function (R) { x.beginPath(); x.arc(tx, ty, R, 0, 7); x.stroke(); });
 
-    // المربع الثلاثي الأبعاد بلون النظام
     var S = 230, X0 = tx - S / 2, Y0 = ty - S / 2, R0 = S * .24;
     x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 50; x.shadowOffsetY = 30;
     x.fillStyle = mix(col, '#000000', .45); rr(x, X0, Y0 + 18, S, S, R0); x.fill(); x.restore();
@@ -100,7 +91,7 @@
     x.fillStyle = hl; x.fillRect(X0, Y0, S, S * .5); x.restore();
     var img = await loadImg(d.image);
     if (img) {
-      // نفس منطق القالب: شعار بخلفية شفافة يُرسم بالأبيض فوق لون النظام، وصورة عادية تملأ وجه المربع
+
       var probe = document.createElement('canvas'); probe.width = img.width; probe.height = img.height;
       var pc = probe.getContext('2d'); pc.drawImage(img, 0, 0);
       var transparent = false;
@@ -122,7 +113,6 @@
       x.fillText((d.name || '?').charAt(0), tx, ty + 6);
     }
 
-    // النصوص
     var textW = 600, ax = rtl ? W - 80 : 80;
     x.direction = rtl ? 'rtl' : 'ltr'; x.textAlign = rtl ? 'right' : 'left'; x.textBaseline = 'alphabetic';
     var y = 150;
@@ -143,7 +133,6 @@
       wrap(x, d.lead, textW, 3).forEach(function (ln) { x.fillText(ln, ax, y); y += 48; });
     }
 
-    // التذييل: شعار الموقع + النطاق، وشريط سفلي بلون النظام
     var logo = await loadImg(d.logo), fy = H - 62;
     x.strokeStyle = C.line; x.lineWidth = 1; x.beginPath(); x.moveTo(rtl ? W - 80 - textW : 80, fy - 46); x.lineTo(rtl ? W - 80 : 80 + textW, fy - 46); x.stroke();
     var lx = ax;
@@ -166,7 +155,6 @@
     return await new Promise(function (r) { cv.toBlob(r, 'image/png'); });
   }
 
-  // ── تخطيط "cv" (قالب akour): نص التعريف بجانب لقطة شاشة داخل إطار متصفح ──────────
   async function renderCV(cfg, d) {
     var C = cfg.colors, F = cfg.fonts, rtl = d.lang === 'ar';
     var MONO = F.mono || 'IBM Plex Mono', GOLD = C.brand, col = d.color || GOLD;
@@ -177,7 +165,6 @@
     var fw = 620, fh = 430, fy = 100, fx = rtl ? -50 : W - fw + 50;
     var vcx = fx + fw / 2, vcy = fy + fh / 2;
 
-    // خلفية + شبكة خطوط تتلاشى + توهّجان
     x.fillStyle = C.bg; x.fillRect(0, 0, W, H);
     x.strokeStyle = 'rgba(255,255,255,.045)'; x.lineWidth = 1;
     for (var gx = 0.5; gx < W; gx += 44) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, H); x.stroke(); }
@@ -192,7 +179,6 @@
     g2.addColorStop(0, rgba(GOLD, .12)); g2.addColorStop(1, rgba(GOLD, 0));
     x.fillStyle = g2; x.fillRect(0, 0, W, H);
 
-    // إطار المتصفح
     x.save(); x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 60; x.shadowOffsetY = 30;
     x.fillStyle = C.surface; rr(x, fx, fy, fw, fh, 18); x.fill(); x.restore();
     x.save(); rr(x, fx, fy, fw, fh, 18); x.clip();
@@ -212,7 +198,7 @@
       var sh = x.createLinearGradient(0, cy0, 0, cy0 + 26); sh.addColorStop(0, 'rgba(0,0,0,.28)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
       x.fillStyle = sh; x.fillRect(cx0, cy0, cw, 26);
     } else {
-      // لا توجد لقطة: بطاقة كود بأسلوب القالب
+
       x.fillStyle = '#0b0c0e'; x.fillRect(cx0, cy0, cw, ch);
       x.font = '500 23px "' + MONO + '"'; x.textBaseline = 'alphabetic'; x.direction = 'ltr'; x.textAlign = 'left';
       var lines = [
@@ -235,7 +221,6 @@
     x.restore();
     x.strokeStyle = 'rgba(255,255,255,.09)'; x.lineWidth = 1; rr(x, fx + .5, fy + .5, fw - 1, fh - 1, 18); x.stroke();
 
-    // شعار العمل كبلاطة فوق زاوية الإطار
     var logo = await loadImg(d.image);
     if (logo) {
       var T = 104, tx = rtl ? fx + fw - T - 34 : fx - 0 + 34, ty = fy + fh - T / 2;
@@ -248,7 +233,6 @@
       x.strokeStyle = 'rgba(255,255,255,.18)'; rr(x, tx + .5, ty + .5, T - 1, T - 1, 26); x.stroke();
     }
 
-    // عمود النص
     var ax = rtl ? W - pad : pad, end = rtl ? W - pad - tw : pad + tw;
     x.textBaseline = 'alphabetic';
     x.direction = 'ltr'; x.textAlign = rtl ? 'right' : 'left';
@@ -276,7 +260,6 @@
       wrap(x, lead, tw, nameLines.length > 1 ? 2 : 3).forEach(function (ln) { y += 40; x.fillText(ln, ax, y); });
     }
 
-    // التذييل: هوية صاحب السيرة + النطاق
     var fyy = H - 78;
     x.strokeStyle = C.line; x.lineWidth = 1; x.beginPath(); x.moveTo(rtl ? end : ax, fyy - 34); x.lineTo(rtl ? ax : end, fyy - 34); x.stroke();
     var mr = 24, mcx = rtl ? ax - mr : ax + mr;
@@ -317,7 +300,7 @@
   }
 
   window.OjubaOgCards = { run: run, render: render, renderCV: renderCV };
-  // تشغيل تلقائي صامت بصفحة معرض الأعمال (بعد أي حفظ يعود المستخدم إليها)
+
   if (document.querySelector('[data-og-autorun]')) {
     run().then(function (r) {
       var el = document.querySelector('[data-og-status]');

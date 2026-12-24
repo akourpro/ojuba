@@ -2,7 +2,7 @@
   var csrfToken = $('meta[name="_csrf"]').attr('content');
   var campaignId = null;
   var currentListId = null;
-  var lastClickedIndex = null; // لدعم التحديد السريع بالنطاق عبر Shift+Click
+  var lastClickedIndex = null;
 
   function apiPost(payload) {
     return $.ajax({
@@ -41,7 +41,6 @@
     $('#pickSubmitCount').text(checked);
   }
 
-  // ===== إضافة قائمة للحملة =====
   $('#addListForm').on('submit', function (e) {
     e.preventDefault();
     var f = Object.fromEntries(new FormData(this).entries());
@@ -60,7 +59,6 @@
       });
   });
 
-  // ===== إزالة قائمة من الحملة =====
   $(document).on('click', '.remove-campaign-list', function () {
     var listId = $(this).data('list-id');
     var name = $(this).data('name');
@@ -88,7 +86,6 @@
     });
   });
 
-  // ===== اختيار مستلمين من قائمة معيّنة =====
   $(document).on('click', '.pick-recipients-btn', function () {
     currentListId = $(this).data('list-id');
     campaignId = $('#startSendBtn').data('campaign-id');
@@ -139,8 +136,6 @@
     updateSelectedCount();
   });
 
-  // النقر مع الضغط على Shift يحدّد (أو يلغي تحديد) كل ما بين آخر مربع تم النقر
-  // عليه والمربع الحالي دفعة واحدة — تحديد سريع لنطاق كبير من جهات الاتصال
   $(document).on('click', '.pick-contact-cb', function (e) {
     var $checkboxes = $('.pick-contact-cb');
     var currentIndex = $checkboxes.index(this);

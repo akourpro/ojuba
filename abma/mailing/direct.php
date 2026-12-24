@@ -56,8 +56,6 @@ defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/autoload.php'; // ب�
   </div>
 </div>
 
-<!-- معاينة الرسالة — iframe معزول (sandbox بدون سماح بتنفيذ سكربتات) حتى لو
-     كان المحتوى المُدخَل كود HTML خام، تفادياً لأي أثر على جلسة لوحة التحكم -->
 <div class="modal fade" id="previewDirectModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-scrollable">
     <div class="modal-content">

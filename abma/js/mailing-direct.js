@@ -1,6 +1,3 @@
-// إرسال بريدي مباشر — تحليل قائمة الإيميلات، معاينة الرسالة (نص/HTML)، وإرسالها
-// عبر api/mailing (action=send_direct) بدون إنشاء حملة أو جهات اتصال.
-
 function directParseEmails() {
   var raw = $("#directEmails").val() || "";
   var parts = raw.split(/[\s,;]+/).map(function (s) { return s.trim(); }).filter(function (s) { return s !== ""; });
@@ -17,7 +14,7 @@ function directParseEmails() {
 }
 
 function directEmailLooksValid(email) {
-  // فحص أساسي بجهة العميل فقط للتوجيه السريع — الفحص الحقيقي (filter_var) يتم بالخادم دائماً
+
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
@@ -30,8 +27,6 @@ function directEscapeHtml(str) {
     .replace(/'/g, "&#039;");
 }
 
-// يطابق تماماً التحويل الفعلي بجهة الخادم (abma/api/mailing.php، action=send_direct)
-// حتى تكون المعاينة مطابقة 100% لما سيصل فعلاً للمستلم
 function directBuildBody() {
   var isHtml = $("#contentTypeHtml").is(":checked");
   var raw = $("#directBody").val() || "";

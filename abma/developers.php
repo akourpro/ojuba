@@ -34,6 +34,7 @@ defined('OJUBA_BOOT') || require_once __DIR__ . '/autoload.php'; // بوتستر
             <div class="col-md-4"><a href="developers#forms">16. باني النماذج</a></div>
             <div class="col-md-4"><a href="developers#landing">17. صفحات الهبوط</a></div>
             <div class="col-md-4"><a href="developers#store">18. نشر قالبك في متجر القوالب</a></div>
+            <div class="col-md-4"><a href="developers#plugins">19. بناء إضافة برمجية (Plugin)</a></div>
         </div>
     </div>
 </div>
@@ -1243,6 +1244,75 @@ add_filter('ojuba_render_vars', function ($vars, $template) {
             <li><strong>الأمان</strong>: نفس فحوصات الاستيراد (لا PHP ولا <code>.htaccess</code> ولا امتدادات تنفيذية). الفهرس موقّع بمفتاح المتجر (RSA-SHA256)، وكل موقع يتحقق من التوقيع ومن SHA-256 للملف قبل الاستخراج.</li>
             <li><strong>التحديث</strong>: ارفع ZIP جديداً لنفس القالب برقم <code>version</code> أعلى؛ تظهر شارة «تحديث متاح» بالمواقع المثبَّت بها، وتُحفظ نسخة من القديم في <code>backups/themes/</code> قبل الاستبدال. أي تعديل يدوي على ملفات قالب مثبَّت من المتجر يُستبدل عند تحديثه — للتخصيص الدائم انسخ القالب باسم آخر.</li>
             <li>القالب المثبَّت من المتجر يحمل ملف <code>store.json</code> (المصدر والإصدار والبصمة) — لا تضعه في أرشيفك.</li>
+        </ul>
+    </div>
+</div>
+
+<div class="card mb-4" id="plugins">
+    <div class="card-body">
+        <h5 class="card-title">19. بناء إضافة برمجية (Plugin) ونشرها في plugins.ojuba.net</h5>
+        <p>الإضافة مجلد داخل <code>plugins/{slug}/</code> يثبّته صاحب الموقع من <strong>الإعدادات ▸ الإضافات البرمجية</strong> (رفع ZIP أو من «متجر الإضافات»). الإضافات المفعّلة تُحمَّل مع كل طلب بعد تحميل كل دوال السكربت وإعدادات الموقع، فتستطيع استخدام أي دالة مشتركة (<code>dbSelect</code>، <code>saveSetting</code>، <code>routeUrl</code>…) ونظام Hooks (قسم 13). مجلد <code>plugins/</code> لا يلمسه تحديث السكربت.</p>
+        <p class="mb-1"><strong>بنية الأرشيف</strong> (ZIP فيه مجلد واحد باسم المعرّف):</p>
+<pre class="bg-light p-3 rounded" dir="ltr"><code>my-plugin/
+  plugin.json      ← إلزامي
+  plugin.php       ← الملف الرئيسي (أو ما يحدده "main")
+  install.php      ← اختياري: يعمل عند التفعيل وبعد كل تحديث (CREATE TABLE IF NOT EXISTS...)
+  uninstall.php    ← اختياري: يعمل عند حذف الإضافة (حذف جداولها)
+  assets/          ← CSS/JS/صور — رابطها plugin_url('my-plugin', 'assets/app.css')</code></pre>
+<pre class="bg-light p-3 rounded" dir="ltr"><code>{
+  "slug": "my-plugin",            // إلزامي: أحرف صغيرة وأرقام وشرطة، ثابت لا يتغيّر
+  "name": "إضافتي", "name_en": "My Plugin",
+  "description": "...", "description_en": "...",
+  "version": "1.0.0",             // ارفعه مع كل إصدار حتى تكتشف المواقع التحديث
+  "requires": "1.3.1",            // أقل إصدار أُعجوبة
+  "requires_php": "8.1",
+  "author": "...", "author_url": "https://...", "homepage": "https://...",
+  "icon": "mdi-star-outline",     // أيقونة mdi أو مسار صورة داخل الإضافة (assets/icon.png)
+  "category": "seo",              // seo, marketing, content, forms, ecommerce, integrations, security, analytics, design, tools, other
+  "main": "plugin.php"
+}</code></pre>
+        <div class="alert alert-warning small"><strong>إلزامي:</strong> كل ملف PHP داخل الإضافة يبدأ بالسطر <code>defined('OJUBA_BOOT') || exit;</code> — يمنع تشغيل الملف بطلبه مباشرة من المتصفح، وأي أرشيف يخالفه يُرفض عند الرفع والنشر. ممنوع أيضاً: الملفات المخفية (<code>.htaccess</code>…) والامتدادات التنفيذية الأخرى (<code>phtml</code>, <code>phar</code>…).</div>
+        <p class="mb-1"><strong>الواجهة المتاحة للإضافة:</strong></p>
+        <table class="table table-bordered table-sm">
+            <tbody>
+                <tr><td><code>add_action</code> / <code>add_filter</code></td><td>كل نقاط قسم 13، إضافة إلى: <code>ojuba_head</code> و<code>ojuba_footer</code> (فلتران لنص HTML يُحقن قبل <code>&lt;/head&gt;</code> و<code>&lt;/body&gt;</code> في كل صفحات الموقع وصفحات الهبوط)، <code>ojuba_admin_head</code>/<code>ojuba_admin_footer</code> (أحداث داخل لوحة التحكم)، <code>ojuba_admin_menu</code> (فلتر لمصفوفة القائمة الجانبية)، <code>ojuba_plugins_loaded</code>، <code>ojuba_plugin_activated</code>/<code>ojuba_plugin_deactivated</code> ($slug).</td></tr>
+                <tr><td><code>ojuba_add_admin_page($slug, $page, [...])</code></td><td>صفحة إدارة على <code>abma/plugin/{slug}/{page}</code> تظهر بالقائمة تحت مجموعة «الإضافات». المفاتيح: <code>title</code>، <code>icon</code> (mdi-*)، <code>callback</code> (يطبع HTML)، <code>role</code> (<code>owner</code> افتراضياً أو <code>editor</code>)، <code>menu</code>. للنماذج استخدم <code>$csrf-&gt;input()</code> ثم <code>$csrf-&gt;verify()</code> (عبر <code>global $csrf</code>).</td></tr>
+                <tr><td><code>ojuba_add_route($slug, $path, $cb)</code></td><td>صفحة عامة على <code>site.com/p/{slug}/{path}</code> (المسار <code>*</code> يلتقط أي مسار). الدالة تعيد HTML يُعرض داخل قالب الموقع، أو <code>['html', 'title', 'description', 'image', 'status', 'standalone' =&gt; true, 'type']</code>، أو <code>null</code> لصفحة 404.</td></tr>
+                <tr><td><code>ojuba_add_api($slug, $action, $cb, $args)</code></td><td>JSON على <code>api/plugin?plugin={slug}&amp;action={action}</code> (عامة). مع <code>['admin' =&gt; true]</code> تصبح على <code>abma/api/plugin?…</code> وتتطلب تسجيل الدخول وترويسة <code>_csrf</code> (طلبات <code>$.ajax</code> بلوحة التحكم ترسلها تلقائياً). <code>methods</code> لتحديد GET/POST.</td></tr>
+                <tr><td><code>plugin_option($slug, $key, $default)</code> / <code>plugin_update_option(...)</code></td><td>إعدادات الإضافة (أي قيمة، تُحفظ JSON بجدول <code>settings</code> باسم <code>plugin_{slug}_{key}</code>، وتُحذف مع الإضافة).</td></tr>
+                <tr><td><code>plugin_url($slug, $path)</code> / <code>plugin_path(...)</code></td><td>رابط أصل داخل الإضافة / مساره على القرص.</td></tr>
+                <tr><td><code>{{ hook('name') }}</code> في Twig</td><td>نقطة إدراج يضعها مصمم القالب؛ تملؤها الإضافة بـ <code>add_filter('ojuba_hook_name', fn($html) =&gt; $html . '...')</code>.</td></tr>
+            </tbody>
+        </table>
+        <p class="mb-1"><strong>مثال كامل</strong> (<code>plugin.php</code>):</p>
+<pre class="bg-light p-3 rounded" dir="ltr"><code>&lt;?php
+defined('OJUBA_BOOT') || exit;
+
+add_filter('ojuba_head', function ($html) {
+    $id = plugin_option('my-plugin', 'ga_id', '');
+    return $id ? $html . '&lt;script async src="https://www.googletagmanager.com/gtag/js?id=' . htmlspecialchars($id) . '"&gt;&lt;/script&gt;' : $html;
+});
+
+ojuba_add_admin_page('my-plugin', 'settings', [
+    'title' =&gt; 'Google Analytics',
+    'icon' =&gt; 'mdi-chart-line',
+    'callback' =&gt; function () {
+        global $csrf;
+        if (isset($_POST['save'])) {
+            $csrf-&gt;verify();
+            plugin_update_option('my-plugin', 'ga_id', trim($_POST['ga_id']));
+        }
+        echo '&lt;form method="post"&gt;';
+        $csrf-&gt;input();
+        echo '&lt;input class="form-control mb-3" name="ga_id" value="' . htmlspecialchars((string) plugin_option('my-plugin', 'ga_id', '')) . '"&gt;';
+        echo '&lt;button class="btn btn-primary" name="save" value="1"&gt;حفظ&lt;/button&gt;&lt;/form&gt;';
+    },
+]);</code></pre>
+        <ul>
+            <li><strong>الحماية من الأعطال:</strong> أي خطأ قاتل مصدره ملفات إضافة يعطّلها تلقائياً ويظهر سببه في بطاقتها. والاستثناءات داخل الـHooks تُلتقط وتُسجَّل دون إيقاف الصفحة. لتعطيل كل الإضافات يدوياً: <code>define('OJUBA_NO_PLUGINS', true);</code> في <code>includes/config.php</code>.</li>
+            <li><strong>التحديث:</strong> رفع ZIP بنفس المعرّف يستبدل الإضافة بعد نسخة احتياطية في <code>backups/plugins/</code>، وتبقى على حالتها، ويُعاد تشغيل <code>install.php</code> إن كانت مفعّلة — فاجعله آمناً لإعادة التشغيل.</li>
+            <li><strong>النشر في المتجر:</strong> أرسل الأرشيف لإدارة plugins.ojuba.net؛ تُراجَع الإضافة ثم تُنشر من وحدة «سجل الإضافات». الفهرس موقّع بمفتاح المتجر (RSA-SHA256)، وكل موقع يتحقق من التوقيع ومن SHA-256 للملف قبل التثبيت.</li>
+            <li>لا تعدّل ملفات النواة ولا تكتب خارج مجلد إضافتك أو <code>files/</code>؛ واستخدم أسماء جداول وإعدادات تبدأ بمعرّف إضافتك.</li>
         </ul>
     </div>
 </div>

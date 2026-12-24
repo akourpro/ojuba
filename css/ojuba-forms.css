@@ -1,6 +1,3 @@
-/* باني النماذج — تنسيق محايد يتكيّف مع أي قالب.
-   كل القواعد داخل :where() (أولوية صفر) فتطغى عليها أنماط القالب بسهولة،
-   واللون الأساسي يُقرأ من متغيرات القالب الشائعة مع قيمة احتياطية. */
 :where(.ojf-wrap) {
   --ojf-accent: var(--ojf-color, var(--primary, var(--brand, var(--wu-p, #603cf7))));
   --ojf-line: color-mix(in srgb, currentColor 18%, transparent);
@@ -50,7 +47,6 @@
 :where(.ojf-msg.is-bad) { color: #d93025; }
 :where(.ojf-hp) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; opacity: 0; pointer-events: none; }
 
-/* خطوات متعددة + حقول شرطية + نموذج مغلق */
 :where(.ojf-f[hidden]) { display: none !important; }
 :where(.ojf-step + .ojf-step) { margin-top: 16px; }
 :where(.ojf.is-stepped .ojf-step) { display: none; margin-top: 0; }

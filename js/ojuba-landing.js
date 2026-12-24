@@ -1,4 +1,3 @@
-/* صفحات الهبوط — العدّاد التنازلي وإخفاء الزر الثابت عند ظهور النموذج. يعمل أكثر من مرة بأمان (data-ready). */
 (function () {
   document.querySelectorAll('.ojl-count[data-until]').forEach(function (box) {
     if (box.hasAttribute('data-ready')) return;

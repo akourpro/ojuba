@@ -35,7 +35,7 @@ $(document).on("change", ".addon-toggle", function () {
           },
         });
       } else {
-        // فشل الحفظ: نعيد المفتاح لحالته السابقة
+
         $checkbox.prop("checked", !enabled);
         Swal.fire({
           icon: "error",

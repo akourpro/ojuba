@@ -1,4 +1,3 @@
-// language file
 languCookies = Cookies.get("lang");
 if (!languCookies) {
   Cookies.set("lang", "ar", { secure: true, sameSite: "strict" });
@@ -10,7 +9,7 @@ if (languCookies == "en") {
   languFile = "arjs.php";
 }
 var langu;
-// مسار ملفات اللغة يُشتق من مكان هذا الملف نفسه (js/functions.js) — يعمل بأي مجلد تثبيت بلا تعديل
+
 var ojLangBase = (function () {
   var sc = document.currentScript || [].slice.call(document.getElementsByTagName("script")).filter(function (x) { return /js\/functions\.js/.test(x.src); })[0];
   return sc && sc.src ? sc.src.replace(/js\/functions\.js.*$/, "includes/lang/") : "includes/lang/";
@@ -25,10 +24,8 @@ $.ajax({
   },
 });
 
-// csrf
 const csrf_token = $('meta[name="_csrf"]').attr("content");
 
-// sweet alert
 function sweet(type, title, text, link, close = false) {
   switch (type) {
     case "error":
@@ -64,7 +61,7 @@ function sweet(type, title, text, link, close = false) {
         if (link == "here") {
           window.location = window.location.href;
         } else if (link == "undefined" || link == null) {
-          // do nothing
+
         }else{
           window.location = link;
         }
@@ -76,7 +73,7 @@ function sweet(type, title, text, link, close = false) {
         if (link == "here") {
           window.location = window.location.href;
         } else if (link == "undefined" || link == null) {
-          // do nothing
+
         }else{
           window.location = link;
         }

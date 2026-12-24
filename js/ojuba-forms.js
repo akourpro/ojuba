@@ -1,6 +1,3 @@
-/* باني النماذج — إرسال نماذج أُعجوبة من الموقع العام (api/form).
-   يُضمَّن تلقائياً مع أول نموذج في الصفحة (renderFormHtml). يربط كل <form data-ojf> مرة واحدة
-   (سمة data-ojf-ready)، فيعمل بعد التنقّل بدون تحديث (js/ojuba-spa.js) وعند وجود أكثر من نموذج. */
 (function () {
   function msgs(form) {
     var en = (form.querySelector('[name="_lang"]') || {}).value === 'en';
@@ -36,7 +33,6 @@
     m.textContent = text || '';
   }
 
-  /* ---------- الحقول الشرطية ---------- */
   function rawValue(form, key) {
     var box = form.querySelector('.ojf-f[data-key="' + key + '"]');
     if (!box || box.hidden) return null;
@@ -52,7 +48,7 @@
   }
   function condMet(form, c) {
     var vals = rawValue(form, c.field);
-    if (vals === null) return false; // الحقل المصدر مخفي
+    if (vals === null) return false;
     var src = form.querySelector('.ojf-f[data-key="' + c.field + '"]');
     var isOpt = src && /ojf-t-(select|radio|checkbox)\b/.test(src.className);
     var match = vals.some(function (v) { return isOpt ? v === String(c.value) : v.toLowerCase() === String(c.value || '').toLowerCase(); });
@@ -70,7 +66,6 @@
     });
   }
 
-  /* ---------- الخطوات ---------- */
   function stepsOf(form) { return Array.prototype.slice.call(form.querySelectorAll('.ojf-step')); }
   function hasVisible(step) { return !!step.querySelector('.ojf-f[data-key]:not([hidden])'); }
   function showStep(form, i) {
@@ -99,7 +94,6 @@
     if (first) first.focus({ preventScroll: true });
   }
 
-  /* تحقق أوّلي في المتصفح (الخادم يتحقق مجدداً دائماً) */
   function validate(form, scope) {
     var t = msgs(form), first = null, bad = false;
     (scope || form).querySelectorAll('.ojf-f[data-key]:not([hidden])').forEach(function (box) {
@@ -150,7 +144,7 @@
       clearErrors(form);
       showMsg(form, '', true);
       if (form.classList.contains('is-stepped')) {
-        // تحقق من كل الخطوات، والانتقال لأول خطوة فيها خطأ
+
         var steps = stepsOf(form);
         for (var n = 0; n < steps.length; n++) {
           if (!validate(form, steps[n])) { showStep(form, n); return; }

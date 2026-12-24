@@ -70,7 +70,6 @@ $(".delete").click(function () {
   });
 });
 
-// إظهار/إخفاء حقلَي النتيجة حسب حالة المباراة (new.php/edit.php فقط)
 (function () {
   var statusSelect = document.getElementById('matchStatus');
   if (!statusSelect) return;

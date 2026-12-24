@@ -1,13 +1,9 @@
-/**
- *  Pages Authentication
- */
-
 'use strict';
 const formAuthentication = document.querySelector('#formAuthentication');
 
 document.addEventListener('DOMContentLoaded', function (e) {
   (function () {
-    // Form validation for Add new record
+
     if (formAuthentication) {
       const fv = FormValidation.formValidation(formAuthentication, {
         fields: {
@@ -100,10 +96,8 @@ document.addEventListener('DOMContentLoaded', function (e) {
       });
     }
 
-    //  Two Steps Verification
     const numeralMask = document.querySelectorAll('.numeral-mask');
 
-    // Verification masking
     if (numeralMask.length) {
       numeralMask.forEach(e => {
         new Cleave(e, {

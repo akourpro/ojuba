@@ -1,6 +1,3 @@
-/* باني صفحات الهبوط — قائمة الصفحات + الباني + المعاينة المباشرة (abma/landing).
-   المعاينة تُبنى بالخادم نفسه (api/landing action=preview → landingRenderSections) فتطابق الصفحة المنشورة تماماً.
-   يعمل بعد كل تنقّل PJAX (الملف يُعاد تنفيذه داخل كتلة معزولة؛ مستمعو document يُزالون عند المغادرة). */
 (function () {
   var $ = window.jQuery;
   var csrf = function () { return $('meta[name="_csrf"]').attr('content'); };
@@ -11,7 +8,6 @@
   var go = function (url) { if (window.OJ && OJ.go) OJ.go(url); else location.href = url; };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
 
-  /* ---------- قائمة الصفحات ---------- */
   $(document).on('click', '.oj-copy[data-copy]', function () {
     var t = this.getAttribute('data-copy');
     (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('success', 'نُسخ الرابط'); }, function () { window.prompt('انسخ الرابط:', t); });
@@ -37,9 +33,6 @@
     });
   });
 
-  /* =====================================================================
-     الباني
-     ===================================================================== */
   var editor = document.getElementById('ojlEditor');
   if (!editor || editor.hasAttribute('data-ready')) return;
   editor.setAttribute('data-ready', '1');
@@ -71,7 +64,6 @@
     return s;
   }
 
-  /* ---------- قوالب البداية ---------- */
   function S(type, data, items, extra) { var s = blank(type); s.data = Object.assign(s.data, data || {}); if (items) s.items = items; return Object.assign(s, extra || {}); }
   var PRESETS = {
     product: function () { return [
@@ -114,7 +106,6 @@
     ]; }
   };
 
-  /* ---------- أدوات الحقول ---------- */
   var biKeys = function (key) {
     if (langMode === 'en') return [[key + '_en', '']];
     if (langMode === 'ar') return [[key, '']];
@@ -221,7 +212,6 @@
     schedule();
   }
 
-  /* أزرار إضافة الأقسام */
   document.getElementById('ojlTypes').innerHTML = Object.keys(TYPES).map(function (k) {
     return '<button type="button" class="ojlb-type" data-add="' + k + '" title="' + esc(TYPES[k].desc) + '"><i class="mdi ' + esc(TYPES[k].icon) + '"></i><span>' + esc(TYPES[k].label) + '</span></button>';
   }).join('');
@@ -295,7 +285,6 @@
   list.addEventListener('input', onEdit);
   list.addEventListener('change', onEdit);
 
-  /* سحب لإعادة ترتيب الأقسام */
   var dragFrom = null;
   list.addEventListener('dragstart', function (e) {
     var c = e.target.closest && e.target.closest('.ojfb-field');
@@ -317,7 +306,6 @@
   });
   list.addEventListener('dragend', function () { dragFrom = null; list.querySelectorAll('.is-drag,.is-over').forEach(function (x) { x.classList.remove('is-drag', 'is-over'); }); });
 
-  /* رفع الصور + مكتبة الوسائط */
   editor.addEventListener('click', function (e) {
     var b = e.target.closest('[data-upload]');
     if (!b) return;
@@ -352,12 +340,10 @@
     target.dispatchEvent(new Event('change', { bubbles: true }));
   });
 
-  /* الرابط المختصر */
   var slug = document.getElementById('ojlSlug'), slugView = document.getElementById('ojlSlugView'), titleEn = editor.querySelector('[name="title_en"]');
   var paintSlug = function () { slugView.textContent = (slug.value || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-') || (titleEn.value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'slug'; };
   slug.addEventListener('input', paintSlug); titleEn.addEventListener('input', paintSlug);
 
-  /* اللون */
   var color = document.getElementById('ojlColor'), pick = document.getElementById('ojlColorPick');
   pick.addEventListener('input', function () { color.value = pick.value; schedule(); });
   color.addEventListener('input', function () { if (/^#[0-9a-f]{6}$/i.test(color.value)) pick.value = color.value; });
@@ -366,9 +352,6 @@
   var paintMode = function () { editor.classList.toggle('is-embedded', !standalone.checked); };
   standalone.addEventListener('change', paintMode); paintMode();
 
-  /* =====================================================================
-     المعاينة المباشرة (HTML من الخادم داخل iframe)
-     ===================================================================== */
   var frame = document.getElementById('ojlFrame'), box = document.getElementById('ojlBox'), stage = document.getElementById('ojlStage');
   var pvState = document.getElementById('ojlPvState'), card = document.getElementById('ojlPreviewCard');
   var pv = { lang: langMode === 'en' ? 'en' : 'ar', dev: 'desktop', timer: 0, seq: 0, scroll: 0 };
@@ -416,7 +399,7 @@
     var doc = frame.contentDocument;
     if (!doc) return;
     pvState.textContent = '';
-    // لا تنقّل ولا إرسال داخل المعاينة
+
     doc.addEventListener('click', function (e) {
       var a = e.target.closest('a'); if (a) e.preventDefault();
       var sec = e.target.closest('[data-sec]');
@@ -454,7 +437,6 @@
 
   editor.addEventListener('submit', function () { hidden.value = JSON.stringify(sections); }, true);
 
-  // صفحة جديدة: ابدأ بقالب «منتج أو خدمة» حتى لا تكون فارغة
   if (!sections.length && editor.getAttribute('data-new') === '1') sections = PRESETS.product();
   render();
 })();

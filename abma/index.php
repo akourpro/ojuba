@@ -185,7 +185,6 @@ $ojKpis = [
     ['mdi-domain', $totalClients, 'العملاء', 'clients', 'عرض الكل', 'teal', moduleEnabled('clients')],
 ];
 ?>
-<!-- ===== Hero ===== -->
 <section class="oj-hero mb-4">
     <div class="oj-hero-t">
         <span class="oj-hero-date"><i class="mdi mdi-calendar-blank-outline"></i><?php echo function_exists('arabicDate') ? arabicDate(date('Y-m-d H:i:s')) : date('Y-m-d') ?></span>
@@ -202,7 +201,6 @@ $ojKpis = [
     </div>
 </section>
 
-<!-- ===== KPI Cards ===== -->
 <div class="oj-stats mb-4">
     <?php foreach ($ojKpis as $k): if (!$k[6]) continue; ?>
     <a class="oj-stat oj-c-<?php echo $k[5]; ?>" href="<?php echo $k[3]; ?>">
@@ -216,7 +214,6 @@ $ojKpis = [
     <?php endforeach; ?>
 </div>
 
-<!-- ===== Charts: نمو المحتوى + توزيع المحتوى ===== -->
 <div class="row gy-4 mb-4">
     <div class="col-lg-8">
         <div class="card h-100">
@@ -244,7 +241,6 @@ $ojKpis = [
     </div>
 </div>
 
-<!-- ===== Charts: رسائل التواصل + أحدث الرسائل ===== -->
 <div class="row gy-4 mb-4">
     <div class="col-lg-8">
         <div class="card h-100">
@@ -301,7 +297,6 @@ $ojKpis = [
 </div>
 
 <?php if (isOwner()): ?>
-<!-- ===== آخر النشاطات (المالك فقط) ===== -->
 <div class="row gy-4 mb-4">
     <div class="col-12">
         <div class="card">

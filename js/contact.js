@@ -1,5 +1,3 @@
-//
-// وقت تحميل النموذج، يُستخدم في الباك اند لرصد الإرسال الفوري المشبوه (بوتات)
 var contactFormLoadedAt = Math.floor(Date.now() / 1000);
 
 $("#sendMessage").click(function () {
@@ -10,7 +8,7 @@ $("#sendMessage").click(function () {
     phone = $("#phone").val();
     email = $("#email").val();
     message = $("#message").val();
-    website = $("#website").val() || ""; // حقل honeypot، يجب أن يبقى فارغاً
+    website = $("#website").val() || "";
 
     if (fname && lname && phone && email && message) {
         $.ajax({

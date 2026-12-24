@@ -100,12 +100,12 @@
         $p.append($nav);
     }
 
-    var currentMode = 'inject'; // 'inject' (يحقن الملف داخل input[type=file] الموجود) أو 'reference' (يكتفي بمرجع URL/اسم دون إعادة رفع)
+    var currentMode = 'inject';
     var currentTriggerBtn = null;
 
     async function selectImage(url, filename, mime, originalName) {
         if (currentMode === 'reference') {
-            // وضع "مرجع فقط": لا نعيد رفع الملف، فقط نبلّغ الصفحة المستدعية بالملف المختار من المكتبة
+
             $(document).trigger('media-picker:selected', [{
                 url: url,
                 filename: filename,

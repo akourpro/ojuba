@@ -1,15 +1,3 @@
-/* =====================================================================
- * Ojuba Admin — تحسين واجهة الصفحات تلقائياً (بلا تعديل ملفات PHP)
- * ---------------------------------------------------------------------
- * يعمل عند التحميل وبعد كل تنقّل PJAX (حدث oj:page) على #ojContent:
- *   1) رأس صفحة موحّد .oj-ph (مسار + عنوان + أزرار) من <h4 class="py-3"> القديم،
- *      أو من عنوان البطاقة في صفحات الإضافة/التعديل + زر «رجوع».
- *   2) الجداول: حالة active/disabled → شارة ملوّنة، بحث فوري بالصفوف،
- *      حالة فارغة، تمييز عمود #.
- *   3) النماذج: شريط أزرار الحفظ ثابت أسفل الشاشة، تسميات المحرّرات،
- *      وسوم (عربي)/(انجليزي)/(اختياري) كشارات صغيرة.
- * أي عنصر يحمل data-oj-raw يُترك كما هو.
- * ===================================================================== */
 (function () {
   'use strict';
 
@@ -22,14 +10,13 @@
     var a = $q('#ojNav a.active');
     if (!a) return null;
     var sub = a.closest('.oj-nav-sub');
-    if (sub) { // عنصر فرعي: القسم = الأب، والرجوع لأول رابط (القائمة)
+    if (sub) {
       var p = $q('.oj-nav-p', sub), first = $q('a[href]', sub);
       return { href: first.getAttribute('href'), label: txt($q('span', p)), icon: ($q('i.mdi', p) || {}).className || '' };
     }
     return { href: a.getAttribute('href'), label: txt($q('span', a)), icon: ($q('i.mdi', a) || {}).className || '' };
   }
 
-  /* ---------------- 1) رأس الصفحة ---------------- */
   function isButtonsOnly(el) {
     if (!el || el.hasAttribute('data-oj-raw')) return false;
     var btns = $qa('a.btn, button.btn', el);
@@ -61,17 +48,17 @@
         crumb = txt(sp).replace(/\s*\/\s*$/, '');
         var cl = h4.cloneNode(true); var s2 = $q('span', cl); if (s2) s2.remove();
         sub = txt(cl);
-        // «القسم / الصفحة»: العنوان = الصفحة، إلا إن كانت عامة مثل «عرض الكل»
+
         if (!sub || /^(عرض الكل|الكل|القائمة|عرض|جميع العناصر)$/.test(sub)) { title = crumb; sub = ''; }
         else { title = sub; sub = ''; }
       } else { title = txt(h4); }
-      // صف الأزرار الذي يلي العنوان مباشرة
+
       var nxt = h4.nextElementSibling;
       while (nxt && (nxt.tagName === 'STYLE' || nxt.tagName === 'SCRIPT')) nxt = nxt.nextElementSibling;
       if (nxt && isButtonsOnly(nxt)) { actions = $qa('a.btn, button.btn', nxt); nxt.setAttribute('data-oj-moved', ''); }
       h4.setAttribute('data-oj-moved', '');
     } else {
-      // صفحات الإضافة/التعديل: عنوان البطاقة الأولى
+
       var card = null;
       for (var j = 0; j < root.children.length && j < 15; j++) {
         var cj = root.children[j];
@@ -83,7 +70,7 @@
       if (!ch || $qa('a.btn, button.btn, input, select', ch).length) return;
       title = txt(ch);
       crumb = nav ? nav.label : '';
-      // عناوين عامة مثل «إضافة جديد» / «تعديل» تُكمَّل باسم القسم
+
       if (nav && /^(إضافة جديد|اضافة جديد|إضافة|تعديل|انشاء|إنشاء)$/.test(title)) title = title + ' · ' + nav.label;
       var ci = title.indexOf(':');
       if (ci > 2 && ci < title.length - 1) { desc = title.slice(ci + 1).trim(); title = title.slice(0, ci).trim(); }
@@ -118,7 +105,6 @@
     $qa('[data-oj-moved]', root).forEach(function (el) { el.remove(); });
   }
 
-  /* ---------------- 2) الجداول ---------------- */
   var STATUS = {
     'active': ['مفعّل', 'ok'], 'enabled': ['مفعّل', 'ok'], 'published': ['منشور', 'ok'], 'مفعل': ['مفعّل', 'ok'], 'مفعّل': ['مفعّل', 'ok'], 'نشط': ['نشط', 'ok'], 'منشور': ['منشور', 'ok'],
     'disabled': ['مخفي', 'off'], 'inactive': ['متوقف', 'off'], 'hidden': ['مخفي', 'off'], 'مخفي': ['مخفي', 'off'], 'معطل': ['معطّل', 'off'], 'معطّل': ['معطّل', 'off'], 'draft': ['مسودة', 'warn'], 'pending': ['بانتظار', 'warn'],
@@ -160,14 +146,13 @@
       if (idCol > -1) { var th = $qa('thead th', tb)[idCol]; if (th) th.classList.add('oj-td-id'); }
       if (actCol > -1) { var th2 = $qa('thead th', tb)[actCol]; if (th2) th2.classList.add('oj-td-act'); }
 
-      // حالة فارغة
       var tbody = $q('tbody', tb);
       if (tbody && !rows.length && !tbody.id && !tb.id && !tb.classList.contains('dataTable')) {
         var cols = Math.max(heads.length, 1);
         tbody.innerHTML = '<tr class="oj-empty-row"><td colspan="' + cols + '"><div class="oj-empty"><i class="mdi mdi-tray-remove"></i><b>لا توجد بيانات بعد</b><span>ستظهر العناصر هنا فور إضافتها.</span></div></td></tr>';
         return;
       }
-      // بحث فوري (للجداول التي ليست DataTables ولها صفوف كافية)
+
       if (rows.length >= 6 && !tb.classList.contains('dataTable') && !tb.closest('.dataTables_wrapper')) {
         var host = tb.closest('.table-responsive') || tb;
         var bar = document.createElement('div');
@@ -186,8 +171,6 @@
     });
   }
 
-  /* ---------------- 3) النماذج ---------------- */
-  /* ---------- حقول الملفات: منطقة سحب وإفلات + معاينة ---------- */
   function fmtSize(b) {
     if (!b && b !== 0) return '';
     if (b < 1024) return b + ' B';
@@ -220,7 +203,7 @@
       anchor.parentNode.insertBefore(zone, anchor);
       zone.querySelector('.oj-upl-body').insertBefore(inp, zone.querySelector('.oj-upl-body').firstChild);
       if (wrap) wrap.classList.add('oj-upl-src');
-      // زر "اختر من المكتبة" المرتبط بهذا الحقل ينتقل داخل المنطقة
+
       if (inp.id) {
         var col = zone.parentElement;
         var pick = col && $q('.media-picker-btn[data-target="#' + inp.id + '"]', col.parentElement || col);
@@ -246,7 +229,7 @@
           list.appendChild(item);
         });
       }
-      // media-picker يطلق change عبر jQuery.trigger (لا يصل لـ addEventListener)
+
       if (window.jQuery) jQuery(inp).on('change', render); else inp.addEventListener('change', render);
       clear.addEventListener('click', function () { inp.value = ''; inp.dispatchEvent(new Event('change', { bubbles: true })); });
       ['dragenter', 'dragover'].forEach(function (ev) { inp.addEventListener(ev, function () { zone.classList.add('is-over'); }); });
@@ -259,7 +242,7 @@
     $qa('form', root).forEach(function (f) {
       if (f.hasAttribute('data-oj-done') || f.hasAttribute('data-oj-raw')) return;
       f.setAttribute('data-oj-done', '');
-      // شريط أزرار الحفظ
+
       var subs = $qa('button[type="submit"], input[type="submit"]', f);
       if (subs.length) {
         var bar = subs[0].parentElement;
@@ -267,11 +250,11 @@
           bar.classList.add('oj-form-actions');
         }
       }
-      // تسمية المحرّرات: <p>محتوى …:</p> داخل form-floating
+
       $qa('.form-floating > p:first-child', f).forEach(function (p) { p.classList.add('oj-field-label'); });
       $qa('.form-floating:has(> .form-select.select2), .form-floating:has(> select.select2)', f).forEach(function (w) { w.classList.add('oj-has-s2'); });
     });
-    // شارات (عربي)/(انجليزي)/(اختياري) داخل التسميات
+
     try { dropzones(root); } catch (e) { console.error(e); }
     $qa('label sup, p.oj-field-label sup, .oj-upl-tx sup', root).forEach(function (s) {
       if (s.classList.contains('oj-tag')) return;

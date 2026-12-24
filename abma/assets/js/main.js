@@ -1,7 +1,3 @@
-/**
- * Main
- */
-
 'use strict';
 
 let isRtl = window.Helpers.isRtl(),
@@ -15,7 +11,7 @@ if (document.getElementById('layout-menu')) {
 }
 
 (function () {
-  // Button & Pagination Waves effect
+
   if (typeof Waves !== 'undefined') {
     Waves.init();
     Waves.attach(
@@ -33,7 +29,6 @@ if (document.getElementById('layout-menu')) {
     Waves.attach('.menu-vertical .menu-item .menu-link.menu-toggle');
   }
 
-  // Window scroll function for navbar
   function onScroll() {
     var layoutPage = document.querySelector('.layout-page');
     if (layoutPage) {
@@ -44,12 +39,11 @@ if (document.getElementById('layout-menu')) {
       }
     }
   }
-  // On load time out
+
   setTimeout(() => {
     onScroll();
   }, 200);
 
-  // On window scroll
   window.onscroll = function () {
     onScroll();
   };
@@ -58,40 +52,36 @@ if (document.getElementById('layout-menu')) {
     window.Helpers.initCustomOptionCheck();
   }, 1000);
 
-  // Initialize menu
-  //-----------------
-
   let layoutMenuEl = document.querySelectorAll('#layout-menu');
   layoutMenuEl.forEach(function (element) {
     menu = new Menu(element, {
       orientation: isHorizontalLayout ? 'horizontal' : 'vertical',
       closeChildren: isHorizontalLayout ? true : false,
-      // ? This option only works with Horizontal menu
-      showDropdownOnHover: localStorage.getItem('templateCustomizer-' + templateName + '--ShowDropdownOnHover') // If value(showDropdownOnHover) is set in local storage
-        ? localStorage.getItem('templateCustomizer-' + templateName + '--ShowDropdownOnHover') === 'true' // Use the local storage value
-        : window.templateCustomizer !== undefined // If value is set in config.js
-        ? window.templateCustomizer.settings.defaultShowDropdownOnHover // Use the config.js value
-        : true // Use this if you are not using the config.js and want to set value directly from here
+
+      showDropdownOnHover: localStorage.getItem('templateCustomizer-' + templateName + '--ShowDropdownOnHover')
+        ? localStorage.getItem('templateCustomizer-' + templateName + '--ShowDropdownOnHover') === 'true'
+        : window.templateCustomizer !== undefined
+        ? window.templateCustomizer.settings.defaultShowDropdownOnHover
+        : true
     });
-    // Change parameter to true if you want scroll animation
+
     window.Helpers.scrollToActive((animate = false));
     window.Helpers.mainMenu = menu;
   });
 
-  // Initialize menu togglers and bind click on each
   let menuToggler = document.querySelectorAll('.layout-menu-toggle');
   menuToggler.forEach(item => {
     item.addEventListener('click', event => {
       event.preventDefault();
       window.Helpers.toggleCollapsed();
-      // Enable menu state with local storage support if enableMenuLocalStorage = true from config.js
+
       if (config.enableMenuLocalStorage && !window.Helpers.isSmallScreen()) {
         try {
           localStorage.setItem(
             'templateCustomizer-' + templateName + '--LayoutCollapsed',
             String(window.Helpers.isCollapsed())
           );
-          // Update customizer checkbox state on click of menu toggler
+
           let layoutCollapsedCustomizerOptions = document.querySelector('.template-customizer-layouts-options');
           if (layoutCollapsedCustomizerOptions) {
             let layoutCollapsedVal = window.Helpers.isCollapsed() ? 'collapsed' : 'expanded';
@@ -102,19 +92,14 @@ if (document.getElementById('layout-menu')) {
     });
   });
 
-  // Menu swipe gesture
-
-  // Detect swipe gesture on the target element and call swipe In
   window.Helpers.swipeIn('.drag-target', function (e) {
     window.Helpers.setCollapsed(false);
   });
 
-  // Detect swipe gesture on the target element and call swipe Out
   window.Helpers.swipeOut('#layout-menu', function (e) {
     if (window.Helpers.isSmallScreen()) window.Helpers.setCollapsed(true);
   });
 
-  // Display in main menu when menu scrolls
   let menuInnerContainer = document.getElementsByClassName('menu-inner'),
     menuInnerShadow = document.getElementsByClassName('menu-inner-shadow')[0];
   if (menuInnerContainer.length > 0 && menuInnerShadow) {
@@ -127,7 +112,6 @@ if (document.getElementById('layout-menu')) {
     });
   }
 
-  // Update light/dark image based on current style
   function switchImage(style) {
     if (style === 'system') {
       if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
@@ -139,19 +123,16 @@ if (document.getElementById('layout-menu')) {
     const switchImagesList = [].slice.call(document.querySelectorAll('[data-app-' + style + '-img]'));
     switchImagesList.map(function (imageEl) {
       const setImage = imageEl.getAttribute('data-app-' + style + '-img');
-      imageEl.src = assetsPath + 'img/' + setImage; // Using window.assetsPath to get the exact relative path
+      imageEl.src = assetsPath + 'img/' + setImage;
     });
   }
 
-  //Style Switcher (Light/Dark/System Mode)
   let styleSwitcher = document.querySelector('.dropdown-style-switcher');
 
-  // Get style from local storage or use 'system' as default
   let storedStyle =
-    localStorage.getItem('templateCustomizer-' + templateName + '--Style') || //if no template style then use Customizer style
-    (window.templateCustomizer?.settings?.defaultStyle ?? 'light'); //!if there is no Customizer then use default style as light
+    localStorage.getItem('templateCustomizer-' + templateName + '--Style') ||
+    (window.templateCustomizer?.settings?.defaultStyle ?? 'light');
 
-  // Set style on click of style switcher item if template customizer is enabled
   if (window.templateCustomizer && styleSwitcher) {
     let styleSwitcherItems = [].slice.call(styleSwitcher.children[1].querySelectorAll('.dropdown-item'));
     styleSwitcherItems.forEach(function (item) {
@@ -166,8 +147,6 @@ if (document.getElementById('layout-menu')) {
         }
       });
     });
-
-    // Update style switcher icon based on the stored style
 
     const styleSwitcherIcon = styleSwitcher.querySelector('i');
 
@@ -191,11 +170,8 @@ if (document.getElementById('layout-menu')) {
       });
     }
   }
-  // Run switchImage function based on the stored style
-  switchImage(storedStyle);
 
-  // Internationalization (Language Dropdown)
-  // ---------------------------------------
+  switchImage(storedStyle);
 
   if (typeof i18next !== 'undefined' && typeof i18NextHttpBackend !== 'undefined') {
     i18next
@@ -226,7 +202,6 @@ if (document.getElementById('layout-menu')) {
         for (let sibling of this.parentNode.children) {
           var siblingEle = sibling.parentElement.parentNode.firstChild;
 
-          // Loop through each sibling and push to the array
           while (siblingEle) {
             if (siblingEle.nodeType === 1 && siblingEle !== siblingEle.parentElement) {
               siblingEle.querySelector('.dropdown-item').classList.remove('active');
@@ -246,7 +221,7 @@ if (document.getElementById('layout-menu')) {
 
   function localize() {
     let i18nList = document.querySelectorAll('[data-i18n]');
-    // Set the current language in dd
+
     let currentLanguageEle = document.querySelector('.dropdown-item[data-language="' + i18next.language + '"]');
 
     if (currentLanguageEle) {
@@ -258,12 +233,9 @@ if (document.getElementById('layout-menu')) {
     });
   }
 
-  // Notification
-  // ------------
   const notificationMarkAsReadAll = document.querySelector('.dropdown-notifications-all');
   const notificationMarkAsReadList = document.querySelectorAll('.dropdown-notifications-read');
 
-  // Notification: Mark as all as read
   if (notificationMarkAsReadAll) {
     notificationMarkAsReadAll.addEventListener('click', event => {
       notificationMarkAsReadList.forEach(item => {
@@ -271,7 +243,7 @@ if (document.getElementById('layout-menu')) {
       });
     });
   }
-  // Notification: Mark as read/unread onclick of dot
+
   if (notificationMarkAsReadList) {
     notificationMarkAsReadList.forEach(item => {
       item.addEventListener('click', event => {
@@ -280,7 +252,6 @@ if (document.getElementById('layout-menu')) {
     });
   }
 
-  // Notification: Mark as read/unread onclick of dot
   const notificationArchiveMessageList = document.querySelectorAll('.dropdown-notifications-archive');
   notificationArchiveMessageList.forEach(item => {
     item.addEventListener('click', event => {
@@ -288,16 +259,11 @@ if (document.getElementById('layout-menu')) {
     });
   });
 
-  // Init helpers & misc
-  // --------------------
-
-  // Init BS Tooltip
   const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
   tooltipTriggerList.map(function (tooltipTriggerEl) {
     return new bootstrap.Tooltip(tooltipTriggerEl);
   });
 
-  // Accordion active class
   const accordionActiveFunction = function (e) {
     if (e.type == 'show.bs.collapse' || e.type == 'show.bs.collapse') {
       e.target.closest('.accordion-item').classList.add('active');
@@ -312,29 +278,19 @@ if (document.getElementById('layout-menu')) {
     accordionTriggerEl.addEventListener('hide.bs.collapse', accordionActiveFunction);
   });
 
-  // If layout is RTL add .dropdown-menu-end class to .dropdown-menu
-  // if (isRtl) {
-  //   Helpers._addClass('dropdown-menu-end', document.querySelectorAll('#layout-navbar .dropdown-menu'));
-  // }
-
-  // Auto update layout based on screen size
   window.Helpers.setAutoUpdate(true);
 
-  // Toggle Password Visibility
   window.Helpers.initPasswordToggle();
 
-  // Speech To Text
   window.Helpers.initSpeechToText();
 
-  // Nav tabs animation
   window.Helpers.navTabsAnimation();
 
-  // Init PerfectScrollbar in Navbar Dropdown (i.e notification)
   window.Helpers.initNavbarDropdownScrollbar();
 
   let horizontalMenuTemplate = document.querySelector("[data-template^='horizontal-menu']");
   if (horizontalMenuTemplate) {
-    // if screen size is small then set navbar fixed
+
     if (window.innerWidth < window.Helpers.LAYOUT_BREAKPOINT) {
       window.Helpers.setNavbarFixed('fixed');
     } else {
@@ -342,21 +298,19 @@ if (document.getElementById('layout-menu')) {
     }
   }
 
-  // On window resize listener
-  // -------------------------
   window.addEventListener(
     'resize',
     function (event) {
-      // Hide open search input and set value blank
+
       if (window.innerWidth >= window.Helpers.LAYOUT_BREAKPOINT) {
         if (document.querySelector('.search-input-wrapper')) {
           document.querySelector('.search-input-wrapper').classList.add('d-none');
           document.querySelector('.search-input').value = '';
         }
       }
-      // Horizontal Layout : Update menu based on window size
+
       if (horizontalMenuTemplate) {
-        // if screen size is small then set navbar fixed
+
         if (window.innerWidth < window.Helpers.LAYOUT_BREAKPOINT) {
           window.Helpers.setNavbarFixed('fixed');
         } else {
@@ -384,17 +338,10 @@ if (document.getElementById('layout-menu')) {
     true
   );
 
-  // Manage menu expanded/collapsed with templateCustomizer & local storage
-  //------------------------------------------------------------------
-
-  // If current layout is horizontal OR current window screen is small (overlay menu) than return from here
   if (isHorizontalLayout || window.Helpers.isSmallScreen()) {
     return;
   }
 
-  // If current layout is vertical and current window screen is > small
-
-  // Auto update menu collapsed/expanded based on the themeConfig
   if (typeof TemplateCustomizer !== 'undefined') {
     if (window.templateCustomizer.settings.defaultMenuCollapsed) {
       window.Helpers.setCollapsed(true, false);
@@ -403,7 +350,6 @@ if (document.getElementById('layout-menu')) {
     }
   }
 
-  // Manage menu expanded/collapsed state with local storage support If enableMenuLocalStorage = true in config.js
   if (typeof config !== 'undefined') {
     if (config.enableMenuLocalStorage) {
       try {
@@ -417,23 +363,16 @@ if (document.getElementById('layout-menu')) {
   }
 })();
 
-// ! Removed following code if you do't wish to use jQuery. Remember that navbar search functionality will stop working on removal.
 if (typeof $ !== 'undefined') {
   $(function () {
-    // ! TODO: Required to load after DOM is ready, did this now with jQuery ready.
-    window.Helpers.initSidebarToggle();
-    // Toggle Universal Sidebar
 
-    // Navbar Search with autosuggest (typeahead)
-    // ? You can remove the following JS if you don't want to use search functionality.
-    //----------------------------------------------------------------------------------
+    window.Helpers.initSidebarToggle();
 
     var searchToggler = $('.search-toggler'),
       searchInputWrapper = $('.search-input-wrapper'),
       searchInput = $('.search-input'),
       contentBackdrop = $('.content-backdrop');
 
-    // Open search input on click of search icon
     if (searchToggler.length) {
       searchToggler.on('click', function () {
         if (searchInputWrapper.length) {
@@ -442,7 +381,7 @@ if (typeof $ !== 'undefined') {
         }
       });
     }
-    // Open search on 'CTRL+/'
+
     $(document).on('keydown', function (event) {
       let ctrlKey = event.ctrlKey,
         slashKey = event.which === 191;
@@ -454,7 +393,7 @@ if (typeof $ !== 'undefined') {
         }
       }
     });
-    // Note: Following code is required to update container class of typeahead dropdown width on focus of search input. setTimeout is required to allow time to initiate Typeahead UI.
+
     setTimeout(function () {
       var twitterTypeahead = $('.twitter-typeahead');
       searchInput.on('focus', function () {
@@ -469,7 +408,7 @@ if (typeof $ !== 'undefined') {
     }, 10);
 
     if (searchInput.length) {
-      // Filter config
+
       var filterConfig = function (data) {
         return function findMatches(q, cb) {
           let matches;
@@ -493,18 +432,17 @@ if (typeof $ !== 'undefined') {
         };
       };
 
-      // Search JSON
-      var searchJson = 'search-vertical.json'; // For vertical layout
+      var searchJson = 'search-vertical.json';
       if ($('#layout-menu').hasClass('menu-horizontal')) {
-        var searchJson = 'search-horizontal.json'; // For vertical layout
+        var searchJson = 'search-horizontal.json';
       }
-      // Search API AJAX call
+
       var searchData = $.ajax({
-        url: assetsPath + 'json/' + searchJson, //? Use your own search api instead
+        url: assetsPath + 'json/' + searchJson,
         dataType: 'json',
         async: false
       }).responseJSON;
-      // Init typeahead on searchInput
+
       searchInput.each(function () {
         var $this = $(this);
         searchInput
@@ -517,8 +455,7 @@ if (typeof $ !== 'undefined') {
                 suggestion: 'suggestion d-flex justify-content-between px-3 py-2 w-100'
               }
             },
-            // ? Add/Update blocks as per need
-            // Pages
+
             {
               name: 'pages',
               display: 'name',
@@ -549,7 +486,7 @@ if (typeof $ !== 'undefined') {
                   '</div>'
               }
             },
-            // Files
+
             {
               name: 'files',
               display: 'name',
@@ -589,7 +526,7 @@ if (typeof $ !== 'undefined') {
                   '</div>'
               }
             },
-            // Members
+
             {
               name: 'members',
               display: 'name',
@@ -627,30 +564,29 @@ if (typeof $ !== 'undefined') {
               }
             }
           )
-          //On typeahead result render.
+
           .bind('typeahead:render', function () {
-            // Show content backdrop,
+
             contentBackdrop.addClass('show').removeClass('fade');
           })
-          // On typeahead select
+
           .bind('typeahead:select', function (ev, suggestion) {
-            // Open selected page
+
             if (suggestion.url) {
               window.location = suggestion.url;
             }
           })
-          // On typeahead close
+
           .bind('typeahead:close', function () {
-            // Clear search
+
             searchInput.val('');
             $this.typeahead('val', '');
-            // Hide search input wrapper
+
             searchInputWrapper.addClass('d-none');
-            // Fade content backdrop
+
             contentBackdrop.addClass('fade').removeClass('show');
           });
 
-        // On searchInput keyup, Fade content backdrop if search input is blank
         searchInput.on('keyup', function () {
           if (searchInput.val() == '') {
             contentBackdrop.addClass('fade').removeClass('show');
@@ -658,7 +594,6 @@ if (typeof $ !== 'undefined') {
         });
       });
 
-      // Init PerfectScrollbar in search result
       var psSearch;
       $('.navbar-search-suggestion').each(function () {
         psSearch = new PerfectScrollbar($(this)[0], {

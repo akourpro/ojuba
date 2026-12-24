@@ -64,7 +64,6 @@
     </div>
 </div>
 
-<!-- Sidebar for Add/Edit -->
 <div class="col app-calendar-content">
     <div class="app-overlay"></div>
     <div class="offcanvas offcanvas-end event-sidebar" tabindex="-1" id="addEventSidebar">

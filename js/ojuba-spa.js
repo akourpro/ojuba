@@ -1,35 +1,20 @@
-/* =====================================================================
- * Ojuba SPA — التنقّل وتبديل اللغة بدون تحديث لكل قوالب الموقع العام
- * ---------------------------------------------------------------------
- * يُحقن تلقائياً قبل </head> عبر safeRender() (twigload.php) لأي قالب لا يعلن
- * "spa": false في theme.json. لا يحتاج أي تعديل في ملفات القوالب.
- *
- * الفكرة: نجلب الصفحة كاملة بـ fetch ونستبدل كل عناصر <body> (عدا السكربتات)،
- * ونحدّث الوسوم الوصفية بالـ<head>، ثم نعيد تشغيل سكربتات الصفحة (main.js
- * للقالب، js/contact.js ...) — ولكي لا تتكرر الأحداث، نسجّل كل ما تربطه
- * سكربتات الصفحة على window/document/html/body ونزيله قبل كل تنقّل.
- * المكتبات (jQuery، SweetAlert، functions.js، Bootstrap...) تُحمَّل مرة واحدة.
- * أي حالة غير مألوفة ⇒ تحميل عادي للصفحة (لا كسر أبداً).
- * ===================================================================== */
 (function () {
   'use strict';
   if (window.OJSPA || !window.fetch || !window.DOMParser || !history.pushState) return;
   var SPA = window.OJSPA = { rec: [], gen: 0, navigated: false };
   var html = document.documentElement;
 
-  /* ---------- المكتبات: ما تربطه يبقى دائماً ولا يُعاد تشغيلها ---------- */
   var LIB_RE = /(jquery|js\.cookie|sweetalert|\/js\/functions\.js|bootstrap|popper|googletagmanager|gtag|analytics|ojuba-spa\.js|swiper|aos(\.min)?\.js|gsap|lottie|chart(\.min)?\.js|summernote)/i;
   var isLibSrc = function (src) { return !!src && (LIB_RE.test(src) || new URL(src, location.href).origin !== location.origin && !/\/templates\//.test(src)); };
   var fromLib = function () { var cs = document.currentScript; return !!(cs && cs.src && isLibSrc(cs.src)); };
   var isGlobal = function (t) { return t === window || t === document || t === html || t === document.body; };
-  var own = false; // ربط هذا الملف نفسه لا يُسجَّل
+  var own = false;
 
-  /* ---------- تسجيل مستمعي الصفحة ---------- */
   var origAdd = EventTarget.prototype.addEventListener;
   EventTarget.prototype.addEventListener = function (type, fn, opts) {
     if (!own && !SPA._inJq && fn && isGlobal(this) && !fromLib()) {
       if ((type === 'DOMContentLoaded' || type === 'load') && SPA.navigated) {
-        // الحدث وقع مسبقاً: شغّله الآن
+
         var self = this, f = typeof fn === 'function' ? fn : fn.handleEvent.bind(fn);
         setTimeout(function () { try { f.call(self, new Event(type)); } catch (e) { console.error(e); } }, 0);
         return;
@@ -44,7 +29,7 @@
     if (!own && !fromLib()) SPA.rec.push(['i', id]);
     return id;
   };
-  // المؤقّتات المؤجّلة (استطلاع دوري بـ setTimeout متسلسل مثل live-scores): تُلغى عند المغادرة
+
   var origTimeout = window.setTimeout, timers = new Set();
   window.setTimeout = function (fn, ms) {
     if (own || fromLib() || typeof fn !== 'function') return origTimeout.apply(window, arguments);
@@ -53,8 +38,8 @@
     timers.add(id);
     return id;
   };
-  SPA.wait = function (ms) { return new Promise(function (r) { origTimeout.call(window, r, ms); }); }; // مهلة لا تُلغى بالتنقّل
-  // حلقات الرسم (شبكات/كوكبات متحركة): تتوقف تلقائياً عند مغادرة الصفحة
+  SPA.wait = function (ms) { return new Promise(function (r) { origTimeout.call(window, r, ms); }); };
+
   var origRaf = window.requestAnimationFrame;
   if (origRaf) window.requestAnimationFrame = function (cb) {
     if (own || fromLib()) return origRaf.call(window, cb);
@@ -74,7 +59,7 @@
         if (!own && !fromLib()) {
           for (var i = 0; i < this.length; i++) {
             if (isGlobal(this[i])) {
-              // $(window).on('load') بعد التنقّل: الحدث وقع مسبقاً
+
               if (SPA.navigated && this[i] === window && args[0] === 'load') {
                 var f = args[args.length - 1];
                 if (typeof f === 'function') setTimeout(function () { f.call(window, $.Event('load')); }, 0);
@@ -116,7 +101,6 @@
     html.style.overflow = ''; document.body.style.overflow = '';
   }
 
-  /* ---------- أي الروابط تُفتح بدون تحديث ---------- */
   var SKIP_PATH = /^\/?(abma|api|files|install|backups|compilation_cache|includes|templates|lp)(\/|$)/i;
   var SKIP_EXT = /\.(pdf|zip|rar|xml|rss|txt|json|png|jpe?g|gif|webp|avif|svg|ico|mp4|mp3|docx?|xlsx?|pptx?|csv)$/i;
   var SKIP_QS = /(^|[?&])(start_preview|stop_preview|download|export)=/i;
@@ -135,7 +119,6 @@
     return u.search === location.search || (!!u.hash && u.search === '');
   }
 
-  /* ---------- الجلب + كاش قصير ---------- */
   var cache = {};
   function getPage(href) {
     href = href.split('#')[0];
@@ -154,7 +137,6 @@
     return p;
   }
 
-  /* ---------- شريط التحميل ---------- */
   own = true;
   var st = document.createElement('style');
   st.textContent = '#ojSpaBar{position:fixed;top:0;inset-inline:0;height:3px;z-index:2147483646;pointer-events:none;opacity:0;transform-origin:left;transform:scaleX(0);background:var(--primary,var(--accent,#5b3df6));transition:transform .4s ease,opacity .3s}[dir=rtl] #ojSpaBar{transform-origin:right}#ojSpaBar.on{opacity:1;transform:scaleX(.7);transition:transform 8s cubic-bezier(.1,.6,.2,1),opacity .2s}#ojSpaBar.done{opacity:0;transform:scaleX(1);transition:transform .25s,opacity .35s .2s}';
@@ -168,7 +150,6 @@
   var loadStart = function () { var b = barEl(); b.classList.remove('done'); void b.offsetWidth; b.classList.add('on'); };
   var loadEnd = function () { var b = barEl(); b.classList.add('done'); setTimeout(function () { b.classList.remove('on', 'done'); }, 450); };
 
-  /* ---------- تحديث <head> ---------- */
   function syncHead(doc) {
     document.title = doc.title;
     ['description', 'keywords', 'robots'].forEach(function (n) {
@@ -184,7 +165,7 @@
     doc.querySelectorAll('head script[type="application/ld+json"]').forEach(function (el) {
       var s = document.createElement('script'); s.type = 'application/ld+json'; s.textContent = el.textContent; document.head.appendChild(s);
     });
-    // ملفات تنسيق خاصة بصفحة معيّنة غير محمّلة بعد
+
     var have = {};
     document.querySelectorAll('link[rel="stylesheet"]').forEach(function (l) { have[l.href] = 1; });
     doc.querySelectorAll('head link[rel="stylesheet"]').forEach(function (l) {
@@ -196,9 +177,8 @@
     doc.querySelectorAll('head style').forEach(function (s) { if (!hs[s.textContent]) document.head.appendChild(document.importNode(s, true)); });
   }
 
-  /* ---------- استبدال <body> وتشغيل سكربتات الصفحة ---------- */
   function scriptList(doc) {
-    // سكربتات الصفحة بترتيبها: كل سكربتات <body> غير المكتبات
+
     return [].slice.call(doc.body.querySelectorAll('script')).filter(function (s) {
       var t = (s.type || '').toLowerCase();
       if (t && t !== 'text/javascript' && t !== 'module' && t !== 'application/javascript') return false;
@@ -216,8 +196,7 @@
         if (a.name !== 'defer' && a.name !== 'async') s.setAttribute(a.name, a.value);
       }
       if (old.src) {
-        // نجلب نص الملف (من كاش المتصفح غالباً) وننفّذه داخل كتلة {} حتى لا تفشل
-        // تعريفات const/let/class العليا عند تشغيل الملف مرة ثانية بنفس الصفحة
+
         var src = new URL(old.getAttribute('src'), document.baseURI).href;
         s.removeAttribute('src');
         fetch(src, { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (code) {
@@ -226,7 +205,7 @@
           resolve();
         }).catch(function () { resolve(); });
       } else {
-        // كتلة {} تمنع "Identifier has already been declared" لـ let/const عند زيارة الصفحة مرة ثانية
+
         var code = old.textContent;
         s.textContent = /^\s*(import|export)\b/m.test(code) ? code : '{\n' + code + '\n}';
         old.parentNode.replaceChild(s, old);
@@ -241,17 +220,17 @@
     var anchor = null;
     [].slice.call(document.body.children).some(function (el) { if (el.tagName === 'SCRIPT') { anchor = el; return true; } });
     [].slice.call(doc.body.childNodes).forEach(function (n) {
-      if (n.nodeType === 1 && n.tagName === 'SCRIPT' && isLibSrc(n.src)) return;     // مكتبة محمّلة مسبقاً
+      if (n.nodeType === 1 && n.tagName === 'SCRIPT' && isLibSrc(n.src)) return;
       document.body.insertBefore(document.importNode(n, true), anchor);
     });
-    // سمات <body> (class/data-*) و lang/dir للصفحة
+
     [].slice.call(document.body.attributes).forEach(function (a) { if (a.name !== 'style') document.body.removeAttribute(a.name); });
     [].slice.call(doc.body.attributes).forEach(function (a) { document.body.setAttribute(a.name, a.value); });
     ['lang', 'dir'].forEach(function (a) { var v = doc.documentElement.getAttribute(a); if (v) html.setAttribute(a, v); });
   }
 
   function reloadLangStrings() {
-    // نصوص تنبيهات js/functions.js تُحمَّل مرة واحدة حسب اللغة: نجدّدها عند تبديل اللغة
+
     if (!window.jQuery || typeof window.langu === 'undefined') return;
     var file = html.getAttribute('lang') === 'en' ? 'enjs.php' : 'arjs.php';
     jQuery.ajax({ url: new URL('includes/lang/' + file, document.baseURI).href, dataType: 'json' })
@@ -265,7 +244,7 @@
     getPage(href).then(function (res) {
       if (token !== navToken) return;
       var doc = new DOMParser().parseFromString(res.text, 'text/html');
-      // صفحة هبوط مستقلة (قد تكون هي الرئيسية) مستند مختلف البنية: تحميل عادي
+
       if (!doc.body || !doc.body.children.length || doc.querySelector('meta[http-equiv="refresh" i]') || doc.documentElement.classList.contains('ojl-doc')) { location.href = href; return; }
       var langChanged = doc.documentElement.getAttribute('lang') !== html.getAttribute('lang');
 
@@ -291,7 +270,7 @@
         else window.scrollTo(0, 0);
       };
       place();
-      // السكربتات المضافة (بعد swapBody) هي نسخ DOMParser غير منفّذة: نعيد إنشاءها
+
       var live = [].slice.call(document.body.querySelectorAll('script')).filter(function (s) { return list.some(function (o) { return o.outerHTML === s.outerHTML; }); });
       runScripts(live).then(function () {
         if (token !== navToken) return;
@@ -308,7 +287,6 @@
   }
   SPA.go = function (url) { go(new URL(url, document.baseURI).href, true); };
 
-  /* ---------- المستمعون (على window حتى يأتوا بعد أي مستمع للقالب يمنع السلوك الافتراضي) ---------- */
   own = true;
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   history.replaceState(Object.assign({}, history.state, { ojspa: 1 }), '');
@@ -323,7 +301,7 @@
     var url; try { url = new URL(a.href); } catch (err) { return; }
     if (!eligible(url)) return;
     if (samePage(url)) {
-      if (url.hash) return;           // قسم بنفس الصفحة: تمرير عادي
+      if (url.hash) return;
       e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); return;
     }
     e.preventDefault();
@@ -362,6 +340,6 @@
     try { var u = new URL(a.href); if (eligible(u) && !samePage(u) && !LANG_QS.test(u.search)) getPage(u.href).catch(function () {}); } catch (err) {}
   }, { passive: true });
   own = false;
-  // jQuery قد يُحمَّل بعد هذا الملف في بعض القوالب
+
   document.addEventListener('DOMContentLoaded', patchJq);
 })();

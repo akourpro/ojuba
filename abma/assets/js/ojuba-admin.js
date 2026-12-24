@@ -1,21 +1,8 @@
-/* =====================================================================
- * Ojuba Admin Shell — الغلاف + التنقّل بدون تحديث (PJAX)
- * ---------------------------------------------------------------------
- *  - كل سلوك الغلاف بالتفويض (delegation) على document، فيبقى يعمل بعد
- *    استبدال أجزاء الصفحة.
- *  - PJAX: الروابط والنماذج داخل لوحة التحكم تُجلب بـfetch (الصفحة كاملة كما
- *    يولّدها السيرفر — لا تعديل PHP)، ثم يُستبدل محتوى #ojContent والقائمة
- *    والشريط العلوي، وتُشغَّل سكربتات الصفحة الجديدة بالترتيب.
- *    ما ربطته الصفحة السابقة على document/window يُزال تلقائياً (ojuba-pjax-guard.js).
- *  - أي حالة غير مألوفة ⇒ تحميل عادي للصفحة (لا كسر).
- *  - رابط/نموذج يجب أن يُحمَّل عادياً: أضف له data-no-pjax.
- * ===================================================================== */
 (function () {
   'use strict';
   var html = document.documentElement, body = document.body;
   var OJ = window.OJ = window.OJ || {};
 
-  /* =================== الغلاف =================== */
   function setTopTitle() {
     var el = document.getElementById('ojTitle');
     if (!el) return;
@@ -32,7 +19,6 @@
   }
   setTopTitle(); scrollNavToActive();
 
-  /* طيّ/فتح مجموعات القائمة والقوائم الفرعية (الحالة محفوظة في localStorage: oj-nav) */
   function navSave(key, val) {
     var st = {}; try { st = JSON.parse(localStorage.getItem('oj-nav') || '{}') || {}; } catch (e) {}
     st[key] = val; try { localStorage.setItem('oj-nav', JSON.stringify(st)); } catch (e) {}
@@ -61,7 +47,6 @@
   var onScroll = function () { if (top) top.classList.toggle('scrolled', window.scrollY > 4); };
   window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
-  /* الوضع الفاتح/الداكن (نفس مفتاح localStorage القديم "theme") */
   function applyTheme(theme) {
     var dark = theme === 'dark';
     html.classList.toggle('dark-style', dark);
@@ -78,13 +63,11 @@
     if (e.target.closest('#theme-toggle')) applyTheme(html.classList.contains('dark-style') ? 'light' : 'dark');
   });
 
-  /* شريط التقدّم */
   var prog = document.getElementById('ojProgress');
   function progStart() { if (!prog) return; prog.className = 'oj-progress'; void prog.offsetWidth; prog.className = 'oj-progress run'; }
   function progDone() { if (!prog) return; prog.className = 'oj-progress done'; setTimeout(function () { prog.className = 'oj-progress'; }, 450); }
   window.addEventListener('pageshow', function () { if (prog) prog.className = 'oj-progress'; });
 
-  /* =================== البحث السريع Ctrl/⌘+K =================== */
   var pal = document.getElementById('ojPal'), q = document.getElementById('ojPalQ'), list = document.getElementById('ojPalList');
   var items = [];
   function buildItems() {
@@ -141,24 +124,22 @@
     var i = +a.dataset.i; if (i !== sel) { sel = i; [].forEach.call(list.children, function (x, j) { x.classList.toggle('on', j === i); }); }
   });
 
-  /* =================== PJAX =================== */
   var content = document.getElementById('ojContent');
   var canPjax = !!(content && window.fetch && window.DOMParser && history.pushState && OJ.cleanup);
-  var BASE = new URL(document.baseURI);   // .../abma/
+  var BASE = new URL(document.baseURI);
   var SKIP_EXT = /\.(pdf|zip|rar|gz|xml|csv|xlsx?|docx?|pptx?|txt|json|png|jpe?g|gif|webp|svg|ico|mp4|mp3|sql)$/i;
 
   function eligible(u) {
     if (u.origin !== location.origin) return false;
-    if (u.pathname.indexOf(BASE.pathname) !== 0) return false;              // خارج لوحة التحكم
+    if (u.pathname.indexOf(BASE.pathname) !== 0) return false;
     var rel = u.pathname.slice(BASE.pathname.length);
-    if (/^(auth|api|tmp|assets)(\/|$)/i.test(rel)) return false;            // دخول/خروج، API، ملفات
+    if (/^(auth|api|tmp|assets)(\/|$)/i.test(rel)) return false;
     if (/(^|\/)migrate(\.php)?$/i.test(rel)) return false;
     if (SKIP_EXT.test(u.pathname)) return false;
     if (/(^|[?&])(download|export|start_preview|stop_preview)=/i.test(u.search)) return false;
     return true;
   }
 
-  // المكتبات التي حُمِّلت مرة في هذا التبويب لا تُعاد
   var loadedSrc = {};
   [].forEach.call(document.scripts, function (s) { if (s.src) loadedSrc[s.src.split('?')[0]] = true; });
   var isVendor = function (src) { return /\/(assets\/vendor|vendor|libs)\//.test(src); };
@@ -175,13 +156,13 @@
           loadedSrc[key] = true;
           return new Promise(function (res) {
             var s = document.createElement('script'); s.src = src; s.async = false;
-            var prev = OJ.ctx; OJ.ctx = false;  // ما تربطه المكتبة يبقى دائماً
+            var prev = OJ.ctx; OJ.ctx = false;
             s.onload = s.onerror = function () { OJ.ctx = prev; res(); };
             old.replaceWith(s);
           });
         }
         if (src) {
-          // سكربت الصفحة: يُجلب نصاً ويُنفَّذ داخل كتلة { } — تفادي "Identifier has already been declared"
+
           return fetch(src, { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (code) {
             exec(code, src, old);
           }).catch(function () { exec('', src, old); });
@@ -218,12 +199,11 @@
 
     OJ.cleanup();
     resetUi();
-    // نوافذ/قوائم Summernote تُلحق بـ body (dialogsInBody) فتبقى يتيمة بعد استبدال المحتوى
+
     document.querySelectorAll('body > .note-modal, body > .note-modal-backdrop, body > .note-popover, body > .note-dropdown-menu').forEach(function (el) { el.remove(); });
     if (push === 'push') history.pushState({ oj: 1, y: 0 }, '', url);
     else if (push === 'replace') history.replaceState({ oj: 1, y: 0 }, '', url);
 
-    // العنوان: أول <title> بالصفحة (موجود داخل محتوى الصفحة نفسها)
     var t = doc.querySelector('title');
     document.title = t ? t.textContent : document.title;
     var nNav = doc.getElementById('ojNav'), nav = document.getElementById('ojNav');
@@ -244,7 +224,7 @@
       if (typeof window.onload === 'function') { try { OJ.inCtx(window.onload).call(window, new Event('load')); } catch (e) { console.error(e); } }
       afterSwap();
       document.dispatchEvent(new CustomEvent('oj:page', { detail: { url: url } }));
-      // <meta http-equiv="refresh"> داخل المحتوى (تُستخدم بعد الحفظ) لا تعمل عند الحقن: نطبّقها يدوياً
+
       var meta = content.querySelector('meta[http-equiv="refresh" i], meta[http-equiv="Refresh"]');
       if (meta) {
         var m = /^\s*(\d+)\s*(?:;\s*url\s*=\s*['"]?([^'"]+)['"]?)?/i.exec(meta.getAttribute('content') || '');
@@ -301,8 +281,6 @@
     history.replaceState(Object.assign({}, history.state, { oj: 1 }), '');
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
-    // على window (لا document): يأتي بعد كل مستمعي الصفحة المفوَّضين على document
-    // مهما كان ترتيب تسجيلهم، فأي صفحة تمنع السلوك الافتراضي (حذف بـAJAX مثلاً) تُحترم.
     window.addEventListener('click', function (e) {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       var a = e.target.closest('a[href]');
@@ -318,7 +296,6 @@
       go(u.href, true);
     });
 
-    /* النماذج: GET تُحوَّل لرابط، POST تُرسل بـfetch (مع زر الإرسال نفسه لأن PHP يفحص isset($_POST['submit'])) */
     window.addEventListener('submit', function (e) {
       var f = e.target;
       if (e.defaultPrevented || !(f instanceof HTMLFormElement) || f.hasAttribute('data-no-pjax')) return;
@@ -344,7 +321,6 @@
       load(location.href, null, 'none', e.state.y || 0);
     });
 
-    /* تحميل مسبق خفيف عند المرور على روابط القائمة فقط (آمنة: صفحات GET بلا آثار جانبية) */
     var pre = {}, hoverT;
     document.addEventListener('mouseover', function (e) {
       var a = e.target.closest && e.target.closest('#ojNav a[href]');

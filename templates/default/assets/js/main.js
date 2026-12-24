@@ -1,11 +1,9 @@
-/* القالب الافتراضي لأُعجوبة — IIFE بلا DOMContentLoaded (يُعاد تشغيله تلقائياً مع js/ojuba-spa.js بعد كل تنقّل) */
 (function () {
   'use strict';
   var d = document, root = d.documentElement, body = d.body;
   var header = d.getElementById('siteHeader');
   var $$ = function (sel, ctx) { return Array.prototype.slice.call((ctx || d).querySelectorAll(sel)); };
 
-  /* ---------- الوضع الليلي ---------- */
   $$('.mode-toggle').forEach(function (btn) {
     btn.setAttribute('aria-pressed', root.classList.contains('dark') ? 'true' : 'false');
     btn.addEventListener('click', function () {
@@ -19,7 +17,6 @@
     });
   });
 
-  /* ---------- البحث في الهيدر ---------- */
   var sBtn = d.querySelector('.search-toggle');
   if (sBtn) {
     sBtn.addEventListener('click', function () {
@@ -33,7 +30,6 @@
     });
   }
 
-  /* ---------- قائمة الجوال + القوائم الفرعية ---------- */
   var nBtn = d.querySelector('.nav-toggle');
   if (nBtn) {
     nBtn.addEventListener('click', function () {
@@ -52,7 +48,6 @@
     if (e.key === 'Escape') { body.classList.remove('nav-open', 'search-open'); }
   });
 
-  /* ---------- الهيدر الثابت (يختفي عند النزول ويظهر عند الصعود) + زر الأعلى + شريط القراءة ---------- */
   var toTop = d.querySelector('.to-top');
   var bar = d.querySelector('.read-progress__bar');
   var entry = d.getElementById('entryContent');
@@ -77,7 +72,6 @@
   onScroll();
   if (toTop) toTop.addEventListener('click', function (e) { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
 
-  /* ---------- شرائح المقالات المختارة ---------- */
   $$('.hero').forEach(function (hero) {
     var slides = $$('.hero__slide', hero), bars = $$('.hero__bar', hero);
     if (slides.length < 2) return;
@@ -110,7 +104,6 @@
     restart();
   });
 
-  /* ---------- عرض جميع الأقسام ---------- */
   $$('.sections-more__btn').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var grid = d.getElementById(btn.getAttribute('aria-controls'));
@@ -122,7 +115,6 @@
     });
   });
 
-  /* ---------- نسخ الرابط + الطباعة ---------- */
   $$('[data-copy]').forEach(function (b) {
     b.addEventListener('click', function () {
       var url = b.getAttribute('data-copy'), span = b.querySelector('span'), old = span ? span.textContent : '';
@@ -136,7 +128,6 @@
   });
   $$('[data-print]').forEach(function (b) { b.addEventListener('click', function () { window.print(); }); });
 
-  /* ---------- روابط المحتوى الخارجية تفتح بنافذة جديدة ---------- */
   $$('.entry-content a[href^="http"]').forEach(function (a) {
     if (a.hostname && a.hostname !== location.hostname) { a.target = '_blank'; a.rel = 'noopener'; }
   });

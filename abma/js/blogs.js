@@ -1,5 +1,5 @@
 $(document).ready(function() {
-// استهداف حقل الإدخال
+
   var inputField = $(".slug");
 
   inputField.on("input", function() {
@@ -11,10 +11,9 @@ $(document).ready(function() {
 
   $('#slug').on('blur', function() {
     let slug = $(this).val().trim();
-    let id = $(this).data('id'); // الحصول على معرف المقالة إذا كان موجودًا
+    let id = $(this).data('id');
 
-    // إذا كان الحقل فارغًا لا ترسل الطلب
-    $('button[type="submit"]').attr('disabled', 'disabled'); // تعطيل زر الإرسال
+    $('button[type="submit"]').attr('disabled', 'disabled');
     $('#message').html('');
     if (slug === '') return;
 
@@ -23,7 +22,7 @@ $(document).ready(function() {
         url: "api/blogs",
         data: JSON.stringify({
             slug: slug,
-            id: id, // إرسال معرف المقالة للتحقق من التحديث
+            id: id,
             action: "check_slug"
         }),
         contentType: "application/json",
@@ -34,19 +33,16 @@ $(document).ready(function() {
     }).done(function(data) {
         if (data.status) {
             $('#message').html('<span class="text-success">' + data.message + '</span>');
-            $('button[type="submit"]').removeAttr('disabled'); // تفعيل زر الإرسال
+            $('button[type="submit"]').removeAttr('disabled');
         } else {
             $('#message').html('<span class="text-danger">' + data.message + '</span>');
-            $('button[type="submit"]').attr('disabled', 'disabled'); // تعطيل زر الإرسال
+            $('button[type="submit"]').attr('disabled', 'disabled');
         }
     }).fail(function() {
         $('#message').html('<span class="text-warning">حدث خطأ أثناء التحقق. حاول مرة أخرى.</span>');
-        $('button[type="submit"]').attr('disabled', 'disabled'); // تعطيل زر الإرسال
+        $('button[type="submit"]').attr('disabled', 'disabled');
     });
  });
-
-
-
 
     $(".delete").click(function () {
     id = $(this).data("id");
@@ -134,6 +130,5 @@ $(document).ready(function() {
         }
     });
     });
-
 
 });

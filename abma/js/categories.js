@@ -4,17 +4,15 @@ $("#addNewBtn").click(function () {
     $("#saveEventBtn").text("إضافة");
 });
 
-// تعديل فئة - جلب البيانات من API
 $(".edit-btn").click(function () {
     var id = $(this).data("id");
-    
-    // إرسال طلب للحصول على البيانات
+
     $.ajax({
         type: "POST",
         url: "api/categories",
-        data: JSON.stringify({ 
+        data: JSON.stringify({
             id: id,
-            action: "get" 
+            action: "get"
         }),
         dataType: "json",
         contentType: "application/json",
@@ -29,18 +27,16 @@ $(".edit-btn").click(function () {
         },
     }).done(function (data) {
         Swal.close();
-        
+
         if (data.status) {
-            // تعبئة الحقول بالبيانات
+
             $("#category_id").val(data.data.id);
             $("#name").val(data.data.name);
             $("#name_en").val(data.data.name_en);
-            
-            // تغيير النصوص
+
             $("#addEventSidebarLabel").text("تعديل الفئة");
             $("#saveEventBtn").text("تحديث");
-            
-            // عرض السايدبار
+
             var addEventSidebar = new bootstrap.Offcanvas(document.getElementById('addEventSidebar'));
             addEventSidebar.show();
         } else {
@@ -65,15 +61,13 @@ $(".edit-btn").click(function () {
     });
 });
 
-// حفظ (إضافة/تعديل)
 $("#saveEventBtn").click(function (e) {
     e.preventDefault();
 
     var id = $("#category_id").val();
     var name_ar = $("#name").val();
     var name_en = $("#name_en").val();
-    
-    // تحديد العملية بناءً على وجود ID
+
     var action = id ? "edit" : "add";
 
     $.ajax({
@@ -103,7 +97,7 @@ $("#saveEventBtn").click(function (e) {
         },
     }).done(function (data) {
         Swal.close();
-        
+
         if (data.status) {
             Swal.fire({
                 icon: "success",
@@ -118,13 +112,12 @@ $("#saveEventBtn").click(function (e) {
                     toast.addEventListener("mouseleave", Swal.resumeTimer);
                 },
             });
-            
-            // إغلاق السايدبار بعد نجاح الحفظ
+
             var addEventSidebar = bootstrap.Offcanvas.getInstance(document.getElementById('addEventSidebar'));
             if (addEventSidebar) {
                 addEventSidebar.hide();
             }
-            
+
             setTimeout(location.reload.bind(location), 500);
         } else {
             Swal.fire({
@@ -158,12 +151,10 @@ $("#saveEventBtn").click(function (e) {
     });
 });
 
-// مسح الحقول عند إغلاق السايدبار
 $('#addEventSidebar').on('hidden.bs.offcanvas', function () {
     resetForm();
 });
 
-// دالة لمسح الحقول
 function resetForm() {
     $("#category_id").val("");
     $("#name").val("");
@@ -171,7 +162,6 @@ function resetForm() {
     $("#saveEventBtn").text("إضافة");
 }
 
-// حذف فئة
 $(".delete").click(function () {
     var id = $(this).data("id");
     var category_name = $(this).data("category_name");
@@ -207,7 +197,7 @@ $(".delete").click(function () {
                 },
             }).done(function (data) {
                 Swal.close();
-                
+
                 if (data.status) {
                     Swal.fire({
                         icon: "success",

@@ -80,9 +80,6 @@
 <div class="modal fade" id="replyModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-scrollable">
     <div class="modal-content">
-      <!-- الفورم يلف الهيدر/الجسم/الفوتر، لذا لازم يكون هو نفسه flex column بدل
-           block عادي، وإلا لن يلتزم بارتفاع modal-content فينكسر تمرير modal-body
-           ويختفي زر الإرسال أسفل الشاشة -->
       <form id="replyForm" class="d-flex flex-column" style="min-height:0;">
         <div class="modal-header">
           <h5 class="modal-title">الرد على الرسالة</h5>

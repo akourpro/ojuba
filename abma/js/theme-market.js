@@ -1,5 +1,3 @@
-/* متجر القوالب داخل صفحة القوالب (abma/templates) — تبويبات + فهرس موقّع + تقرير توافق + تثبيت/تحديث.
-   كل منطق الأمان (التوقيع، SHA-256، الفحص) بالخادم: api/theme-market → includes/themes.php. آمن مع PJAX. */
 (function () {
   var $ = window.jQuery;
   var root = document.getElementById('tmStore');
@@ -16,7 +14,6 @@
   var LANG = { ar: 'عربي', en: 'إنجليزي' };
   var data = null, filter = '', q = '', loading = false;
 
-  /* ---------- التبويبات ---------- */
   var showTab = function (name) {
     var store = name === 'store';
     document.getElementById('tplStore').hidden = !store;
@@ -31,8 +28,6 @@
   $(document).on('click', '[data-tpl-tab]', function () { showTab(this.getAttribute('data-tpl-tab')); });
   $(document).on('click', '.oj-tm-goupdate', function () { filter = 'update'; showTab('store'); if (data) render(); });
 
-  /* ---------- الجلب ---------- */
-  // يُجلب الفهرس من المتجر تلقائياً عند كل فتح لصفحة القوالب (بالخلفية حتى لو كان تبويب «المثبّتة» مفتوحاً)
   function load(force) {
     loading = true;
     if (!data) root.innerHTML = '<div class="text-center text-muted py-5"><span class="spinner-border spinner-border-sm"></span> جاري تحميل المتجر…</div>';
@@ -45,7 +40,6 @@
       .always(function () { loading = false; });
   }
 
-  // تحديث شارات «تحديث متاح» في تبويب المثبّتة وعدّاد تبويب المتجر من الفهرس الجديد
   function syncInstalled() {
     var upd = (data.themes || []).filter(function (t) { return t.state === 'update'; });
     var tab = document.querySelector('[data-tpl-tab="store"]');
@@ -83,7 +77,6 @@
       '</div></div>';
   }
 
-  /* ---------- العرض ---------- */
   function compatLine(c) {
     var parts = [];
     if (c.blocking.length) return '<div class="text-danger small"><i class="mdi mdi-close-octagon-outline"></i> ' + esc(c.blocking[0]) + '</div>';
@@ -147,7 +140,6 @@
 
   var find = function (slug) { return (data.themes || []).filter(function (t) { return t.slug === slug; })[0]; };
 
-  /* ---------- الأحداث ---------- */
   $(document).on('click', '[data-tm-f]', function () { filter = this.getAttribute('data-tm-f'); render(); });
   $(document).on('input', '#tmQ', function () { q = this.value.trim().toLowerCase(); render(); });
   $(document).on('click', '[data-tm="refresh"]', function () { load(true); });

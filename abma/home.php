@@ -16,7 +16,6 @@ if (!isset($_GET['lang'])):
     </style>
 
 
-    <!-- واجهة اختيار اللغة -->
     <div class="container mt-5">
         <h2 class="mb-4 text-center">اختر الصفحة التي تريد تعديلها</h2>
         <div class="row justify-content-center">
@@ -58,7 +57,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
 }
 ?>
 
-<!-- واجهة التعديل -->
 <div class="container mt-5">
     <h2 class="mb-4 text-center">
         تعديل الصفحة: <?php echo $lang === 'en' ? 'الإنجليزية 🇬🇧' : 'العربية 🇸🇦'; ?>
@@ -80,7 +78,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
     <iframe id="preview" class="w-100 border rounded" style="height: 500px;"></iframe>
 </div>
 
-<!-- جافاسكربت -->
 <script>
     function updatePreview() {
         const content = document.getElementById('editor').value;

@@ -70,8 +70,6 @@ $(".delete").click(function () {
   });
 });
 
-// إظهار/إخفاء حقول النموذج حسب نوع الإعلان المختار (new.php و edit.php فقط —
-// عنصر #adType غير موجود بصفحة all.php فتُتجاهل هذه الكتلة بأمان هناك)
 (function () {
   var typeSelect = document.getElementById('adType');
   if (!typeSelect) return;

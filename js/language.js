@@ -1,4 +1,3 @@
- // language file
         languCookies = Cookies.get("lang");
         if (!languCookies) {
             Cookies.set("lang", "ar", {

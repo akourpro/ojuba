@@ -64,16 +64,12 @@ if (isset($_POST['verify_2fa']) && $pending2faId) {
         })();
     </script>
 
-    <!-- Icons -->
     <link rel="stylesheet" href="../assets/vendor/fonts/materialdesignicons.css" />
     <link rel="stylesheet" href="../assets/vendor/fonts/flag-icons.css" />
 
-    <!-- Menu waves for no-customizer fix -->
     <link rel="stylesheet" href="../assets/vendor/libs/node-waves/node-waves.css" />
 
-    <!-- Core CSS -->
     <link rel="stylesheet" href="../assets/vendor/css/rtl/core.css" class="template-customizer-core-css" />
-    <!-- <link rel="stylesheet" href="../assets/vendor/css/rtl/theme-default.css" class="template-customizer-theme-css" /> -->
     <link rel="stylesheet" href="../assets/vendor/css/rtl/theme-ojuba.css" class="template-customizer-theme-css" />
     <script>
         if (window.__ojTheme === 'dark') {
@@ -83,18 +79,14 @@ if (isset($_POST['verify_2fa']) && $pending2faId) {
     </script>
     <link rel="stylesheet" href="../assets/css/demo.css" />
 
-    <!-- Vendors CSS -->
     <link rel="stylesheet" href="../assets/vendor/libs/perfect-scrollbar/perfect-scrollbar.css" />
     <link rel="stylesheet" href="../assets/vendor/libs/typeahead-js/typeahead.css" />
     <link rel="stylesheet" href="../assets/vendor/libs/bootstrap-maxlength/bootstrap-maxlength.css" />
 
-    <!-- Page CSS -->
     <script src="../assets/vendor/libs/jquery/jquery.js"></script>
     <link rel="stylesheet" href="../assets/css/ojuba-admin.css?v=27" />
 
-    <!-- Helpers -->
     <script src="../assets/vendor/js/helpers.js"></script>
-    <!-- <script src="../assets/vendor/js/template-customizer.js"></script> -->
     <script src="../assets/js/config.js"></script>
     <script src="../../js/sweetalert2.all.min.js"></script>
     <script src="../../js/js.cookie.min.js"></script>
@@ -241,12 +233,9 @@ if (isset($_POST['verify_2fa']) && $pending2faId) {
     <script src="../assets/vendor/js/menu.js"></script>
 
 
-    <!-- endbuild -->
 
-    <!-- Vendors JS -->
     
 
-    <!-- Main JS -->
     <script src="../assets/js/main.js"></script>
 
 </body>

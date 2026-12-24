@@ -1,14 +1,8 @@
-/**
- *  Page auth register multi-steps
- */
-
 'use strict';
 
-// Select2 (jquery)
 $(function () {
   var select2 = $('.select2');
 
-  // select2
   if (select2.length) {
     select2.each(function () {
       var $this = $(this);
@@ -22,19 +16,17 @@ $(function () {
   }
 });
 
-// Multi Steps Validation
-// --------------------------------------------------------------------
 document.addEventListener('DOMContentLoaded', function (e) {
   (function () {
     const stepsValidation = document.querySelector('#multiStepsValidation');
     if (typeof stepsValidation !== undefined && stepsValidation !== null) {
-      // Multi Steps form
+
       const stepsValidationForm = stepsValidation.querySelector('#multiStepsForm');
-      // Form steps
+
       const stepsValidationFormStep1 = stepsValidationForm.querySelector('#accountDetailsValidation');
       const stepsValidationFormStep2 = stepsValidationForm.querySelector('#personalInfoValidation');
       const stepsValidationFormStep3 = stepsValidationForm.querySelector('#billingLinksValidation');
-      // Multi steps next prev button
+
       const stepsValidationNext = [].slice.call(stepsValidationForm.querySelectorAll('.btn-next'));
       const stepsValidationPrev = [].slice.call(stepsValidationForm.querySelectorAll('.btn-prev'));
 
@@ -44,7 +36,6 @@ document.addEventListener('DOMContentLoaded', function (e) {
         multiStepsPincode = document.querySelector('.multi-steps-pincode'),
         multiStepsCard = document.querySelector('.multi-steps-card');
 
-      // Expiry Date Mask
       if (multiStepsExDate) {
         new Cleave(multiStepsExDate, {
           date: true,
@@ -53,7 +44,6 @@ document.addEventListener('DOMContentLoaded', function (e) {
         });
       }
 
-      // CVV
       if (multiStepsCvv) {
         new Cleave(multiStepsCvv, {
           numeral: true,
@@ -61,7 +51,6 @@ document.addEventListener('DOMContentLoaded', function (e) {
         });
       }
 
-      // Mobile
       if (multiStepsMobile) {
         new Cleave(multiStepsMobile, {
           phone: true,
@@ -69,7 +58,6 @@ document.addEventListener('DOMContentLoaded', function (e) {
         });
       }
 
-      // Pincode
       if (multiStepsPincode) {
         new Cleave(multiStepsPincode, {
           delimiter: '',
@@ -77,7 +65,6 @@ document.addEventListener('DOMContentLoaded', function (e) {
         });
       }
 
-      // Credit Card
       if (multiStepsCard) {
         new Cleave(multiStepsCard, {
           creditCard: true,
@@ -96,7 +83,6 @@ document.addEventListener('DOMContentLoaded', function (e) {
         linear: true
       });
 
-      // Account details
       const multiSteps1 = FormValidation.formValidation(stepsValidationFormStep1, {
         fields: {
           multiStepsUsername: {
@@ -149,8 +135,7 @@ document.addEventListener('DOMContentLoaded', function (e) {
         plugins: {
           trigger: new FormValidation.plugins.Trigger(),
           bootstrap5: new FormValidation.plugins.Bootstrap5({
-            // Use this for enabling/changing valid/invalid class
-            // eleInvalidClass: '',
+
             eleValidClass: '',
             rowSelector: '.col-sm-6'
           }),
@@ -165,11 +150,10 @@ document.addEventListener('DOMContentLoaded', function (e) {
           });
         }
       }).on('core.form.valid', function () {
-        // Jump to the next step when all fields in the current step are valid
+
         validationStepper.next();
       });
 
-      // Personal info
       const multiSteps2 = FormValidation.formValidation(stepsValidationFormStep2, {
         fields: {
           multiStepsFirstName: {
@@ -190,12 +174,10 @@ document.addEventListener('DOMContentLoaded', function (e) {
         plugins: {
           trigger: new FormValidation.plugins.Trigger(),
           bootstrap5: new FormValidation.plugins.Bootstrap5({
-            // Use this for enabling/changing valid/invalid class
-            // eleInvalidClass: '',
+
             eleValidClass: '',
             rowSelector: function (field, ele) {
-              // field is the field name
-              // ele is the field element
+
               switch (field) {
                 case 'multiStepsFirstName':
                   return '.col-sm-6';
@@ -210,11 +192,10 @@ document.addEventListener('DOMContentLoaded', function (e) {
           submitButton: new FormValidation.plugins.SubmitButton()
         }
       }).on('core.form.valid', function () {
-        // Jump to the next step when all fields in the current step are valid
+
         validationStepper.next();
       });
 
-      // Social links
       const multiSteps3 = FormValidation.formValidation(stepsValidationFormStep3, {
         fields: {
           multiStepsCard: {
@@ -228,12 +209,10 @@ document.addEventListener('DOMContentLoaded', function (e) {
         plugins: {
           trigger: new FormValidation.plugins.Trigger(),
           bootstrap5: new FormValidation.plugins.Bootstrap5({
-            // Use this for enabling/changing valid/invalid class
-            // eleInvalidClass: '',
+
             eleValidClass: '',
             rowSelector: function (field, ele) {
-              // field is the field name
-              // ele is the field element
+
               switch (field) {
                 case 'multiStepsCard':
                   return '.col-md-12';
@@ -254,16 +233,13 @@ document.addEventListener('DOMContentLoaded', function (e) {
           });
         }
       }).on('core.form.valid', function () {
-        // You can submit the form
-        // stepsValidationForm.submit()
-        // or send the form data to server via an Ajax request
-        // To make the demo simple, I just placed an alert
+
         alert('Submitted..!!');
       });
 
       stepsValidationNext.forEach(item => {
         item.addEventListener('click', event => {
-          // When click the Next button, we will validate the current step
+
           switch (validationStepper._currentIndex) {
             case 0:
               multiSteps1.validate();

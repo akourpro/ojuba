@@ -71,7 +71,7 @@
 
     function prependCard(item) {
         var $grid = $('#mediaGrid');
-        // إزالة رسالة "لا توجد ملفات" إن كانت ظاهرة
+
         if ($grid.children().length === 1 && !$grid.children().first().attr('data-media-id')) {
             $grid.empty();
         }
@@ -95,7 +95,6 @@
         $p.append($nav);
     }
 
-    // رفع ملف واحد مع تتبع التقدم عبر XMLHttpRequest (لعرضه داخل SweetAlert)
     function uploadFileWithProgress(file, onProgress) {
         return new Promise(function (resolve) {
             var formData = new FormData();
@@ -193,7 +192,6 @@
             });
         }
 
-        // تحديث الترقيم/العدّاد في الخلفية دون التأثير على ما ظهر فوراً
         loadMedia(1);
     }
 

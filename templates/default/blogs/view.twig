@@ -51,7 +51,6 @@
             </div>
 
             {% if moduleEnabled('ads') and ads_article is defined and ads_article|length > 0 %}
-            <!-- ===== AD: ARTICLE INLINE ===== -->
             <div class="ad-zone ad-zone-inline"><div class="ad-eyebrow">{{ en ? 'Advertisement' : 'إعلان' }}</div>{% include 'partials/ads.twig' with { list: ads_article } %}</div>
             {% endif %}
 

@@ -1,6 +1,3 @@
-/**
- * Main - Front Pages
- */
 'use strict';
 
 let isRtl = window.Helpers.isRtl(),
@@ -11,23 +8,19 @@ let isRtl = window.Helpers.isRtl(),
     nav = document.querySelector('.landing-navbar'),
     navItemLink = document.querySelectorAll('.navbar-nav .nav-link');
 
-  // Initialised custom options if checked
   setTimeout(function () {
     window.Helpers.initCustomOptionCheck();
   }, 1000);
 
-  // Init BS Tooltip
   const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
   tooltipTriggerList.map(function (tooltipTriggerEl) {
     return new bootstrap.Tooltip(tooltipTriggerEl);
   });
 
-  // If layout is RTL add .dropdown-menu-end class to .dropdown-menu
   if (isRtl) {
     Helpers._addClass('dropdown-menu-end', document.querySelectorAll('#layout-navbar .dropdown-menu'));
   }
 
-  // Navbar
   window.addEventListener('scroll', e => {
     if (window.scrollY > 10) {
       nav.classList.add('navbar-active');
@@ -43,13 +36,12 @@ let isRtl = window.Helpers.isRtl(),
     }
   });
 
-  // Function to close the mobile menu
   function closeMenu() {
     menu.classList.remove('show');
   }
 
   document.addEventListener('click', function (event) {
-    // Check if the clicked element is inside mobile menu
+
     if (!menu.contains(event.target)) {
       closeMenu();
     }
@@ -64,12 +56,10 @@ let isRtl = window.Helpers.isRtl(),
     });
   });
 
-  // If layout is RTL add .dropdown-menu-end class to .dropdown-menu
   if (isRtl) {
     Helpers._addClass('dropdown-menu-end', document.querySelectorAll('.dropdown-menu'));
   }
 
-  // Mega dropdown
   const megaDropdown = document.querySelectorAll('.nav-link.mega-dropdown');
   if (megaDropdown) {
     megaDropdown.forEach(e => {
@@ -77,12 +67,10 @@ let isRtl = window.Helpers.isRtl(),
     });
   }
 
-  //Style Switcher (Light/Dark/System Mode)
   let styleSwitcher = document.querySelector('.dropdown-style-switcher');
 
-  // Set style on click of style switcher item if template customizer is enabled
   if (window.templateCustomizer && styleSwitcher) {
-    // Get style from local storage or use 'system' as default
+
     let storedStyle =
       localStorage.getItem('templateCustomizer-' + templateName + '--Style') ||
       window.templateCustomizer.settings.defaultStyle;
@@ -100,8 +88,6 @@ let isRtl = window.Helpers.isRtl(),
         }
       });
     });
-
-    // Update style switcher icon based on the stored style
 
     const styleSwitcherIcon = styleSwitcher.querySelector('i');
 
@@ -124,11 +110,10 @@ let isRtl = window.Helpers.isRtl(),
         fallbackPlacements: ['bottom']
       });
     }
-    // Run switchImage function based on the stored style
+
     switchImage(storedStyle);
   }
 
-  // Update light/dark image based on current style
   function switchImage(style) {
     if (style === 'system') {
       if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
@@ -140,11 +125,10 @@ let isRtl = window.Helpers.isRtl(),
     const switchImagesList = [].slice.call(document.querySelectorAll('[data-app-' + style + '-img]'));
     switchImagesList.map(function (imageEl) {
       const setImage = imageEl.getAttribute('data-app-' + style + '-img');
-      imageEl.src = assetsPath + 'img/' + setImage; // Using window.assetsPath to get the exact relative path
+      imageEl.src = assetsPath + 'img/' + setImage;
     });
   }
 
-  // Accordion active class
   const accordionActiveFunction = function (e) {
     if (e.type == 'show.bs.collapse' || e.type == 'show.bs.collapse') {
       e.target.closest('.accordion-item').classList.add('active');

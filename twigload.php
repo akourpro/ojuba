@@ -139,7 +139,7 @@ function safeRender($template, array $vars = [])
     }
 
     try {
-        return maybeInjectSpa(maybeInjectPreviewBanner($twig->render($template, $vars)));
+        return pluginsInjectHtml(maybeInjectSpa(maybeInjectPreviewBanner($twig->render($template, $vars))));
     } catch (\Throwable $e) {
         error_log('[Twig] فشل عرض "' . $template . '": ' . $e->getMessage());
 
@@ -150,7 +150,7 @@ function safeRender($template, array $vars = [])
             $twig->setCache(false);
             $html = $twig->render($template, $vars);
             $twig->setCache($originalCache);
-            return maybeInjectSpa(maybeInjectPreviewBanner($html));
+            return pluginsInjectHtml(maybeInjectSpa(maybeInjectPreviewBanner($html)));
         } catch (\Throwable $e2) {
             error_log('[Twig] فشل العرض مجدداً بعد تفريغ الكاش لـ "' . $template . '": ' . $e2->getMessage());
             if (!headers_sent()) {
@@ -177,7 +177,7 @@ function safeRenderLanding($landingHtml, array $vars = [])
     }
     try {
         $tpl = $twig->createTemplate('{% extends "base.twig" %}{% block content %}{{ landing_html|raw }}{% endblock %}', 'landing.twig');
-        return maybeInjectSpa(maybeInjectPreviewBanner($tpl->render($vars)));
+        return pluginsInjectHtml(maybeInjectSpa(maybeInjectPreviewBanner($tpl->render($vars))));
     } catch (\Throwable $e) {
         error_log('[Twig] فشل عرض صفحة الهبوط: ' . $e->getMessage());
         return null;
@@ -200,6 +200,8 @@ $twig->addFunction(new \Twig\TwigFunction('nl2br_raw', 'nl2br_raw'));
 $twig->addFunction(new \Twig\TwigFunction('moduleEnabled', 'moduleEnabled'));
 // الأكثر قراءة لأي قالب (يُستعلم فقط عند الاستدعاء) — {% for p in trendingPosts(5) %}
 $twig->addFunction(new \Twig\TwigFunction('trendingPosts', 'blogsTrendingPosts'));
+// نقطة إدراج للإضافات البرمجية داخل القوالب: {{ hook('name') }} ← add_filter('ojuba_hook_name', ...)
+$twig->addFunction(new \Twig\TwigFunction('hook', 'twigHookFunction', ['is_safe' => ['html']]));
 
 // باني النماذج: {{ form('slug') }} يطبع النموذج كاملاً (HTML آمن مبني بـ renderFormHtml)
 $twig->addFunction(new \Twig\TwigFunction('form', 'twigFormFunction', ['is_safe' => ['html']]));

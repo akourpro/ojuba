@@ -639,7 +639,7 @@ function landingServe($page)
 	$body = landingRenderSections($page, $lng);
 	$s = $page['settings'];
 	if ($s['standalone']) {
-		echo landingStandaloneDocument($page, $lng, $body);
+		echo pluginsInjectHtml(landingStandaloneDocument($page, $lng, $body));
 		return;
 	}
 	$h = function ($v) { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'); };
@@ -659,5 +659,5 @@ function landingServe($page)
 	if ($desc !== '') $vars['subPageDescription'] = $desc;
 	if ($s['og_image'] !== '') $vars['basicIMG'] = $s['og_image'];
 	$out = function_exists('safeRenderLanding') ? safeRenderLanding($html, $vars) : null;
-	echo $out !== null ? $out : landingStandaloneDocument($page, $lng, $body);
+	echo $out !== null ? $out : pluginsInjectHtml(landingStandaloneDocument($page, $lng, $body));
 }

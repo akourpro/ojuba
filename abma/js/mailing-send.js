@@ -1,10 +1,7 @@
 (function () {
   var csrfToken = $('meta[name="_csrf"]').attr('content');
   var sending = false;
-  // فاصل زمني بين كل دفعة والتالية (بالميلي ثانية)، إضافة إلى التأخير بين
-  // الرسائل نفسها داخل الدفعة (يُضبط من MAILING_DELAY_MICROSECONDS في
-  // abma/api/mailing.php) — كلاهما يقلّل احتمال حظر/تقييد الحساب من مزود
-  // الاستضافة عند إرسال أعداد كبيرة من الرسائل دفعة واحدة
+
   var DELAY_BETWEEN_BATCHES_MS = 2000;
 
   function sendNextBatch(campaignId) {

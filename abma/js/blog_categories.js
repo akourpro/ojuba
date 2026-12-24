@@ -4,7 +4,6 @@ $("#addNewBtn").click(function () {
     $("#saveEventBtn").text("إضافة");
 });
 
-// تعديل تصنيف - جلب البيانات من API
 $(".edit-btn").click(function () {
     var id = $(this).data("id");
 
@@ -61,7 +60,6 @@ $(".edit-btn").click(function () {
     });
 });
 
-// حفظ (إضافة/تعديل)
 $("#saveEventBtn").click(function (e) {
     e.preventDefault();
 
@@ -152,12 +150,10 @@ $("#saveEventBtn").click(function (e) {
     });
 });
 
-// مسح الحقول عند إغلاق السايدبار
 $('#addEventSidebar').on('hidden.bs.offcanvas', function () {
     resetForm();
 });
 
-// دالة لمسح الحقول
 function resetForm() {
     $("#category_id").val("");
     $("#name").val("");
@@ -165,7 +161,6 @@ function resetForm() {
     $("#saveEventBtn").text("إضافة");
 }
 
-// حذف تصنيف
 $(".delete").click(function () {
     var id = $(this).data("id");
     var category_name = $(this).data("category_name");

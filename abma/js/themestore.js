@@ -1,4 +1,3 @@
-/* سجل القوالب (جهة المتجر) — حذف القوالب + نسخ الروابط/المفتاح. آمن مع PJAX. */
 (function () {
   var $ = window.jQuery;
   var toast = function (icon, title) { if (window.Swal) Swal.fire({ toast: true, position: 'top-end', icon: icon, title: title, showConfirmButton: false, timer: 2200 }); };
