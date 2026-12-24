@@ -14,7 +14,7 @@
   var reload = function () { var u = new URL('templates?tab=store&r=' + Date.now(), location.href).href; if (window.OJ && OJ.go) OJ.go(u); else location.href = u; };
   var ACT = { company: 'شركات', tech_company: 'منتجات تقنية', consulting_company: 'خدمات مهنية', blog: 'مدونات وأخبار', personal_portfolio: 'معارض شخصية', other: 'أخرى' };
   var LANG = { ar: 'عربي', en: 'إنجليزي' };
-  var data = null, filter = '', q = '';
+  var data = null, filter = '', q = '', loading = false;
 
   /* ---------- التبويبات ---------- */
   var showTab = function (name) {
@@ -26,26 +26,48 @@
       b.classList.toggle('active', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
     });
-    if (store && !data) load(false);
+    if (store && !data && !loading) load(true);
   };
   $(document).on('click', '[data-tpl-tab]', function () { showTab(this.getAttribute('data-tpl-tab')); });
   $(document).on('click', '.oj-tm-goupdate', function () { filter = 'update'; showTab('store'); if (data) render(); });
 
   /* ---------- الجلب ---------- */
+  // يُجلب الفهرس من المتجر تلقائياً عند كل فتح لصفحة القوالب (بالخلفية حتى لو كان تبويب «المثبّتة» مفتوحاً)
   function load(force) {
-    root.innerHTML = '<div class="text-center text-muted py-5"><span class="spinner-border spinner-border-sm"></span> ' + (force ? 'جاري تحديث الفهرس من المتجر…' : 'جاري تحميل المتجر…') + '</div>';
+    loading = true;
+    if (!data) root.innerHTML = '<div class="text-center text-muted py-5"><span class="spinner-border spinner-border-sm"></span> جاري تحميل المتجر…</div>';
     api({ action: 'catalog', force: force ? 1 : 0 }).done(function (res) {
       data = res;
       if (!res.status) return renderError(res);
       render();
-    }).fail(function () { renderError({ message: 'تعذّر الاتصال بالخادم' }); });
+      syncInstalled();
+    }).fail(function () { renderError({ message: 'تعذّر الاتصال بالخادم' }); })
+      .always(function () { loading = false; });
+  }
+
+  // تحديث شارات «تحديث متاح» في تبويب المثبّتة وعدّاد تبويب المتجر من الفهرس الجديد
+  function syncInstalled() {
+    var upd = (data.themes || []).filter(function (t) { return t.state === 'update'; });
+    var tab = document.querySelector('[data-tpl-tab="store"]');
+    if (tab) {
+      var b = tab.querySelector('.badge');
+      if (upd.length) { if (!b) { b = document.createElement('span'); b.className = 'badge bg-danger ms-1'; tab.appendChild(document.createTextNode(' ')); tab.appendChild(b); } b.textContent = upd.length + ' تحديث'; }
+      else if (b) b.remove();
+    }
+    upd.forEach(function (t) {
+      var h = document.querySelector('[data-tpl-title="' + t.slug + '"]');
+      if (!h) return;
+      var x = h.querySelector('.oj-tm-goupdate');
+      if (!x) { x = document.createElement('button'); x.type = 'button'; x.className = 'badge bg-danger border-0 oj-tm-goupdate'; h.appendChild(document.createTextNode(' ')); h.appendChild(x); }
+      x.textContent = 'تحديث ' + t.version + ' متاح';
+    });
   }
 
   function toolbar(res) {
     return '<div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">' +
       '<div class="text-muted small"><i class="mdi mdi-storefront-outline"></i> <span dir="ltr">' + esc(res.store_url || '') + '</span>' +
-      (res.cached_at ? ' · آخر تحديث للفهرس ' + esc(res.cached_at) : '') + '</div>' +
-      '<div class="d-flex gap-2"><button type="button" class="btn btn-sm btn-outline-secondary" data-tm="refresh"><i class="mdi mdi-refresh"></i> تحديث الفهرس</button>' +
+      (res.cached_at ? ' · محدَّث ' + esc(res.cached_at) : '') + '</div>' +
+      '<div class="d-flex gap-2">' +
       '<button type="button" class="btn btn-sm btn-outline-secondary" data-tm="settings"><i class="mdi mdi-cog-outline"></i> إعدادات المتجر</button></div></div>';
   }
 
@@ -195,7 +217,7 @@
           showCancelButton: true, cancelButtonText: 'لاحقاً',
           confirmButtonText: '<i class="mdi mdi-eye-outline"></i> معاينة على محتواك'
         }).then(function (x) {
-          if (x.isConfirmed) { window.open(res.preview_url, '_blank', 'noopener'); load(false); }
+          if (x.isConfirmed) { window.open(res.preview_url, '_blank', 'noopener'); data = null; load(false); }
           else if (x.isDenied) activate(res.slug, true);
           else reload();
         });
@@ -214,4 +236,5 @@
   }
 
   if (location.hash === '#store' || /[?&]tab=store/.test(location.search)) showTab('store');
+  if (!data && !loading) load(true);
 })();

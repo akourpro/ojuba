@@ -55,7 +55,7 @@ $themeUpdates = themeMarketUpdatesCached();
                         <div class="card-body d-flex justify-content-between align-items-center" style="display: grid !important;">
                             <div>
                                 <?php $tv = themeInstalledVersion($templateName); ?>
-                                <h5 class="card-title mb-0"><?php echo isset($templateData['name']) ? $templateData['name'] : $templateName; ?>
+                                <h5 class="card-title mb-0" data-tpl-title="<?php echo htmlspecialchars($templateName) ?>"><?php echo isset($templateData['name']) ? $templateData['name'] : $templateName; ?>
                                     <?php if ($tv !== ''): ?><small class="text-muted fw-normal" dir="ltr">v<?php echo htmlspecialchars($tv) ?></small><?php endif; ?>
                                     <?php if (isset($themeUpdates[$templateName])): ?><button type="button" class="badge bg-danger border-0 oj-tm-goupdate" data-slug="<?php echo htmlspecialchars($templateName) ?>">تحديث <?php echo htmlspecialchars($themeUpdates[$templateName]) ?> متاح</button><?php endif; ?>
                                 </h5>
@@ -102,7 +102,7 @@ $themeUpdates = themeMarketUpdatesCached();
 </div>
 
 <script src="js/templates_import.js"></script>
-<script src="js/theme-market.js?v=3"></script>
+<script src="js/theme-market.js?v=4"></script>
 <script>
     $("span.active[data-name]").click(function() {
         name = $(this).data("name");

@@ -562,7 +562,8 @@ function themeMarketCatalog($force = false)
 	}
 	$cacheFile = themeTmpDir('theme_market') . 'catalog-' . md5(themeMarketUrl() . $pub) . '.json';
 	$raw = null;
-	if (!$force && is_file($cacheFile) && filemtime($cacheFile) > time() - 6 * 3600) {
+	// force (فتح صفحة المتجر) يجلب نسخة جديدة دائماً، إلا إن كانت المخزّنة عمرها أقل من 30 ثانية (منع تكرار الطلب بنقرات متتالية)
+	if (is_file($cacheFile) && filemtime($cacheFile) > time() - ($force ? 30 : 6 * 3600)) {
 		$raw = @file_get_contents($cacheFile);
 	}
 	$fresh = false;
