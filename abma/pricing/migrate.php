@@ -13,7 +13,7 @@ defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/autoload.php'; // ب�
  *
  * آمن لإعادة التشغيل (CREATE TABLE IF NOT EXISTS + تحقق قبل الإدراج).
  */
-global $con;
+global $con, $site, $rows, $countrows;
 
 $queries = [
   "CREATE TABLE IF NOT EXISTS `pricing_page_settings` (
@@ -116,68 +116,16 @@ foreach ($alterQueries as $aq) {
   }
 }
 
-// تعبئة أولية بصف الإعدادات (إن لم يكن موجوداً) بنفس النص الحالي المعروض فعلياً
-// على الصفحة، حتى لا يتغيّر أي شيء ظاهرياً بعد الترحيل مباشرة
+// تعبئة أولية بصف الإعدادات (إن لم يكن موجوداً) — الحقول النصية تُترك فارغة عمداً، فتعرض
+// pricing.php نصوصاً عامة مبنية على اسم الموقع إلى أن يكتب صاحب الموقع نصوصه من لوحة التحكم.
+// (كانت النسخ السابقة تزرع نصوصاً خاصة بمنتج بعينه، فتظهر في كل موقع جديد.)
 dbSelect("pricing_page_settings", "id", "LIMIT 1");
 if ($countrows == 0) {
-  dbInsert(
-    "pricing_page_settings",
-    "enabled, title, title_en, description, description_en, seo_title, seo_title_en, seo_description, seo_description_en",
-    [
-      1,
-      "أسعار خطط WorkUp",
-      "WorkUp Pricing Plans",
-      "تسعير شفاف وواضح، شهرياً لكل موظف فعّال في النظام — بدون رسوم مخفية. اختر الباقة المناسبة لحجم فريقكم، أو تواصل معنا لعرض سعر مخصص للمؤسسات الكبيرة.",
-      "Transparent and straightforward pricing, billed monthly per active employee in the system — with no hidden fees. Choose the plan that fits your team size, or contact us for a custom quote for large organizations.",
-      "أسعار نظام الموارد البشرية والحضور",
-      "HR System Pricing Plans",
-      "أسعار نظام WorkUp لإدارة القوى العاملة بالريال السعودي (SAR)، شهرياً لكل موظف. قارن بين الباقات، واطلب عرض سعر مخصص.",
-      "WorkUp workforce management system pricing in Saudi Riyal (SAR), billed monthly per employee. Compare the plans and request a custom quote.",
-    ]
-  );
+  dbInsert("pricing_page_settings", "enabled", [1]);
   $results[] = ['ok' => true, 'text' => 'تم إنشاء صف إعدادات صفحة الأسعار الافتراضي'];
-} else {
-  // ترحيل توافقي: لو كان الصف موجوداً مسبقاً (من نسخة سابقة) وحقول السيو فارغة، عبّئها
-  // بنفس نص السيو الحالي المستخدم فعلياً في القالب، حتى لا يتغيّر شيء ظاهرياً بعد الترحيل
-  dbSelect("pricing_page_settings", "id, seo_title", "LIMIT 1");
-  if ($countrows === 1 && empty($rows[0]['seo_title'])) {
-    dbUpdate(
-      "pricing_page_settings",
-      "seo_title = ?, seo_title_en = ?, seo_description = ?, seo_description_en = ?",
-      [
-        "أسعار نظام الموارد البشرية والحضور",
-        "HR System Pricing Plans",
-        "أسعار نظام WorkUp لإدارة القوى العاملة بالريال السعودي (SAR)، شهرياً لكل موظف. قارن بين الباقات، واطلب عرض سعر مخصص.",
-        "WorkUp workforce management system pricing in Saudi Riyal (SAR), billed monthly per employee. Compare the plans and request a custom quote.",
-        $rows[0]['id'],
-      ],
-      "WHERE id = ? LIMIT 1"
-    );
-    $results[] = ['ok' => true, 'text' => 'تم تعبئة حقول السيو الافتراضية لصف الإعدادات الموجود مسبقاً'];
-  }
 }
 
-// تعبئة أولية بالأسئلة الشائعة الحالية المُثبَّتة بالكود (إن لم توجد أي أسئلة بعد)
-dbSelect("pricing_faqs", "id", "LIMIT 1");
-if ($countrows == 0) {
-  $seedFaqs = [
-    ["هل السعر شهري أم سنوي؟", "Is the price monthly or annual?", "التسعير الظاهر أعلاه شهري لكل موظف فعّال في النظام. لخيارات الفوترة السنوية أو أي ترتيب مخصص، تواصلوا معنا مباشرة.", "The prices shown above are billed monthly per active employee. For annual billing or a custom arrangement, please contact us directly."],
-    ["هل يمكن تغيير الباقة لاحقاً؟", "Can I change my plan later?", "نعم، يمكن الترقية أو تعديل الباقة حسب نمو عدد موظفيكم واحتياج فريقكم، بالتنسيق مع فريق الدعم.", "Yes, you can upgrade or adjust your plan as your team grows, in coordination with our support team."],
-    ["هل يوجد فرق بين التثبيت على سيرفركم أو سيرفرنا؟", "Is there a difference between hosting on your server or ours?", "نعم، WorkUp يدعم التثبيت على سيرفر العميل الخاص لضمان سيطرة كاملة على البيانات، أو الاستضافة لدينا — التفاصيل والتسعير حسب الخيار عند التواصل.", "Yes, WorkUp supports installation on your own server for full data control, or hosting with us — pricing details depend on the option you choose when you contact us."],
-    ["هل هناك حد أدنى لعدد الموظفين؟", "Is there a minimum number of employees?", "الباقة الأساسية مناسبة للفرق الصغيرة حتى 10 موظفين، وتوجد باقات أكبر للشركات المتوسطة والكبيرة حسب الحاجة.", "The Basic plan suits small teams of up to 10 employees, with larger plans available for medium and large companies as needed."],
-    ["كيف أعرف السعر الدقيق لشركتي؟", "How do I get an exact price for my company?", "التسعير النهائي يعتمد على عدد الموظفين وعدد الفروع والخيارات المطلوبة. راسلونا عبر نموذج التواصل وسنرسل عرض سعر مفصّل.", "The final price depends on employee count, branch count, and the options you need. Contact us for a detailed quote."],
-  ];
-  $i = 1;
-  foreach ($seedFaqs as $f) {
-    dbInsert(
-      "pricing_faqs",
-      "question, question_en, answer, answer_en, status, ordering, date",
-      [$f[0], $f[1], $f[2], $f[3], "active", $i, date("Y-m-d H:i:s")]
-    );
-    $i++;
-  }
-  $results[] = ['ok' => true, 'text' => 'تم إدراج ' . count($seedFaqs) . ' سؤال شائع افتراضي لصفحة الأسعار'];
-}
+// لا أسئلة شائعة افتراضية — يضيفها صاحب الموقع من لوحة التحكم حسب نشاطه.
 
 // تعبئة أولية بإعدادات جدول المقارنة (إن لم تكن موجودة) — بدون أسماء أعمدة ثابتة،
 // لأنها أصبحت تُبنى تلقائياً من باقات جدول pricing الفعّالة
@@ -189,8 +137,8 @@ if ($countrows == 0) {
     [
       "مقارنة تفصيلية",
       "Detailed Comparison",
-      "أي باقة تناسب فريقكم؟",
-      "Which plan is right for your team?",
+      "أي باقة تناسبك؟",
+      "Which plan is right for you?",
       "مقارنة سريعة لأبرز الفروقات بين الباقات.",
       "A quick comparison of the key differences between the plans.",
     ]
@@ -203,46 +151,7 @@ if ($countrows == 0) {
 dbSelect("pricing", "id", "WHERE status = ? ORDER BY ordering ASC, id DESC", ["active"]);
 $activePlanIds = ($countrows >= 1) ? array_column($rows, 'id') : [];
 
-// تعبئة أولية بصفوف جدول المقارنة الحالية المُثبَّتة بالكود (إن لم توجد أي صفوف بعد)،
-// وربط قيمها بأول 3 باقات فعّالة (أو أقل إن كان عددها أصغر)
-dbSelect("pricing_compare_features", "id", "LIMIT 1");
-if ($countrows == 0) {
-  $seedCompare = [
-    ["عدد الفروع", "Number of branches", "فرع واحد", "1 branch", "حتى 5 فروع", "Up to 5 branches", "غير محدود", "Unlimited"],
-    ["عدد الموظفين", "Number of employees", "10", "10", "+10", "10+", "غير محدود", "Unlimited"],
-    ["صلاحيات دقيقة لكل موظف ووحدة", "Granular permissions for each employee and unit", "✓", "✓", "✓", "✓", "✓", "✓"],
-    ["تفويض لوحة مصغّرة لقادة الفرق", "Delegate a mini dashboard to team leaders", "✓", "✓", "✓", "✓", "✓", "✓"],
-    ["تخصيص تصميم التقارير وملفات PDF", "Custom report and PDF design", "✓", "✓", "✓", "✓", "✓", "✓"],
-    ["سجل تدقيق كامل لكل إجراء", "Complete audit log for every action", "✓", "✓", "✓", "✓", "✓", "✓"],
-    ["قاعدة معرفة داخلية قابلة للبحث", "Searchable internal knowledge base", "✓", "✓", "✓", "✓", "✓", "✓"],
-    ["تثبيت كامل على سيرفركم الخاص", "Full installation on your own server", "✕", "✕", "✓", "✓", "✓", "✓"],
-    ["مستوى الدعم", "Support level", "خلال ايام العمل", "During business days", "خلال ايام العمل", "During business days", "دعم ذو أولوية", "Priority support"],
-    ["استملاك النظام", "System ownership", "✕", "✕", "✕", "✕", "✓", "✓"],
-  ];
-  $i = 1;
-  $insertedCount = 0;
-  foreach ($seedCompare as $r) {
-    $featureId = dbInsert(
-      "pricing_compare_features",
-      "feature, feature_en, status, ordering, date",
-      [$r[0], $r[1], "active", $i, date("Y-m-d H:i:s")]
-    );
-    // r[2..7] = val1, val1_en, val2, val2_en, val3, val3_en — توزَّع على أول 3 باقات فعّالة بالترتيب
-    for ($p = 0; $p < 3; $p++) {
-      if (!isset($activePlanIds[$p])) {
-        break;
-      }
-      dbInsert(
-        "pricing_compare_values",
-        "feature_id, plan_id, value, value_en",
-        [$featureId, $activePlanIds[$p], $r[2 + $p * 2], $r[3 + $p * 2]]
-      );
-    }
-    $i++;
-    $insertedCount++;
-  }
-  $results[] = ['ok' => true, 'text' => 'تم إدراج ' . $insertedCount . ' صف افتراضي لجدول المقارنة، مع ربط قيمها بأول ' . min(3, count($activePlanIds)) . ' باقة فعّالة'];
-}
+// لا صفوف مقارنة افتراضية — الجدول يظهر بالموقع فقط بعد أن يضيف صاحب الموقع ميزاته.
 
 // ترحيل توافقي: لو كانت pricing_compare_features تحتوي أعمدة val1/val2/val3 القديمة
 // (من نسخة سابقة من هذه الميزة) ولم يتم بعد نقل قيمها لجدول pricing_compare_values
@@ -278,6 +187,74 @@ try {
   }
 } catch (Exception $e) {
   // أعمدة val1/val2/val3 القديمة غير موجودة أصلاً (تركيب جديد) — لا حاجة لأي ترحيل
+}
+
+// تنظيف لمرة واحدة: النسخ السابقة من هذا الترحيل زرعت نصوصاً خاصة بمنتج WorkUp (عناوين، أسئلة،
+// جدول مقارنة) في كل موقع. نحذف فقط ما يطابق تلك النصوص حرفياً — أي نص عدّله صاحب الموقع لا يُمس.
+// لا يعمل على موقع قالبه النشط workup (المنتج نفسه)، ويُعلَّم بإعداد pricing_seed_cleanup فلا يتكرر.
+if (($site['pricing_seed_cleanup'] ?? '') !== '1' && ($site['theme'] ?? '') !== 'workup') {
+  $cleaned = 0;
+  try {
+    $oldTitles = ["أسعار خطط WorkUp", "WorkUp Pricing Plans", "أسعار نظام الموارد البشرية والحضور", "HR System Pricing Plans"];
+    $oldDescs = [
+      "تسعير شفاف وواضح، شهرياً لكل موظف فعّال في النظام — بدون رسوم مخفية. اختر الباقة المناسبة لحجم فريقكم، أو تواصل معنا لعرض سعر مخصص للمؤسسات الكبيرة.",
+      "Transparent and straightforward pricing, billed monthly per active employee in the system — with no hidden fees. Choose the plan that fits your team size, or contact us for a custom quote for large organizations.",
+      "أسعار نظام WorkUp لإدارة القوى العاملة بالريال السعودي (SAR)، شهرياً لكل موظف. قارن بين الباقات، واطلب عرض سعر مخصص.",
+      "WorkUp workforce management system pricing in Saudi Riyal (SAR), billed monthly per employee. Compare the plans and request a custom quote.",
+    ];
+    dbSelect("pricing_page_settings", "*", "LIMIT 1");
+    if ($countrows === 1) {
+      $row = $rows[0];
+      foreach (['title', 'title_en', 'seo_title', 'seo_title_en'] as $c) {
+        if (isset($row[$c]) && in_array($row[$c], $oldTitles, true)) {
+          dbUpdate("pricing_page_settings", "$c = ?", ["", $row['id']], "WHERE id = ? LIMIT 1");
+          $cleaned++;
+        }
+      }
+      foreach (['description', 'description_en', 'seo_description', 'seo_description_en'] as $c) {
+        if (isset($row[$c]) && in_array($row[$c], $oldDescs, true)) {
+          dbUpdate("pricing_page_settings", "$c = ?", ["", $row['id']], "WHERE id = ? LIMIT 1");
+          $cleaned++;
+        }
+      }
+    }
+    $oldFaqQ = ["هل السعر شهري أم سنوي؟", "هل يمكن تغيير الباقة لاحقاً؟", "هل يوجد فرق بين التثبيت على سيرفركم أو سيرفرنا؟", "هل هناك حد أدنى لعدد الموظفين؟", "كيف أعرف السعر الدقيق لشركتي؟"];
+    $oldFaqA = [
+      "التسعير الظاهر أعلاه شهري لكل موظف فعّال في النظام. لخيارات الفوترة السنوية أو أي ترتيب مخصص، تواصلوا معنا مباشرة.",
+      "نعم، يمكن الترقية أو تعديل الباقة حسب نمو عدد موظفيكم واحتياج فريقكم، بالتنسيق مع فريق الدعم.",
+      "نعم، WorkUp يدعم التثبيت على سيرفر العميل الخاص لضمان سيطرة كاملة على البيانات، أو الاستضافة لدينا — التفاصيل والتسعير حسب الخيار عند التواصل.",
+      "الباقة الأساسية مناسبة للفرق الصغيرة حتى 10 موظفين، وتوجد باقات أكبر للشركات المتوسطة والكبيرة حسب الحاجة.",
+      "التسعير النهائي يعتمد على عدد الموظفين وعدد الفروع والخيارات المطلوبة. راسلونا عبر نموذج التواصل وسنرسل عرض سعر مفصّل.",
+    ];
+    foreach ($oldFaqQ as $k => $q) {
+      dbSelect("pricing_faqs", "id", "WHERE question = ? AND answer = ?", [$q, $oldFaqA[$k]]);
+      foreach (($countrows >= 1 ? $rows : []) as $r) {
+        dbDelete("pricing_faqs", "WHERE id = ? LIMIT 1", [$r['id']]);
+        $cleaned++;
+      }
+    }
+    $oldFeatures = ["عدد الفروع", "عدد الموظفين", "صلاحيات دقيقة لكل موظف ووحدة", "تفويض لوحة مصغّرة لقادة الفرق", "تخصيص تصميم التقارير وملفات PDF", "سجل تدقيق كامل لكل إجراء", "قاعدة معرفة داخلية قابلة للبحث", "تثبيت كامل على سيرفركم الخاص", "مستوى الدعم", "استملاك النظام"];
+    dbSelect("pricing_compare_features", "id, feature", "");
+    $allFeatures = $countrows >= 1 ? $rows : [];
+    // تُحذف صفوف المقارنة فقط إن كانت كلها من النصوص القديمة (أي صف أضافه صاحب الموقع يُبقي الجدول كما هو)
+    if ($allFeatures && count(array_filter($allFeatures, fn($f) => !in_array($f['feature'], $oldFeatures, true))) === 0) {
+      foreach ($allFeatures as $f) {
+        dbDelete("pricing_compare_values", "WHERE feature_id = ?", [$f['id']]);
+        dbDelete("pricing_compare_features", "WHERE id = ? LIMIT 1", [$f['id']]);
+        $cleaned++;
+      }
+    }
+    dbSelect("pricing_compare_settings", "id, title, title_en", "LIMIT 1");
+    if ($countrows === 1 && $rows[0]['title'] === "أي باقة تناسب فريقكم؟") {
+      dbUpdate("pricing_compare_settings", "title = ?, title_en = ?", ["أي باقة تناسبك؟", "Which plan is right for you?", $rows[0]['id']], "WHERE id = ? LIMIT 1");
+    }
+  } catch (Exception $e) {
+    // أي جدول غير موجود — لا شيء للتنظيف
+  }
+  saveSetting('pricing_seed_cleanup', '1');
+  if ($cleaned) {
+    $results[] = ['ok' => true, 'text' => 'تم حذف ' . $cleaned . ' نصاً افتراضياً قديماً خاصاً بمنتج WorkUp من صفحة الأسعار'];
+  }
 }
 ?>
 <title>ترحيل صفحة الأسعار</title>

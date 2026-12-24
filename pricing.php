@@ -6,18 +6,19 @@ defined('OJUBA_BOOT') || require_once __DIR__ . '/autoload.php'; // بوتستر
 $pricingPageEnabled = true;
 // pricingPage: العنوان الرئيسي (H1) والوصف الظاهران فوق بطاقات الأسعار في الصفحة نفسها
 $pricingPage = [
-    "title" => "أسعار خطط WorkUp",
-    "title_en" => "WorkUp Pricing Plans",
-    "description" => "تسعير شفاف وواضح، شهرياً لكل موظف فعّال في النظام — بدون رسوم مخفية. اختر الباقة المناسبة لحجم فريقكم، أو تواصل معنا لعرض سعر مخصص للمؤسسات الكبيرة.",
-    "description_en" => "Transparent and straightforward pricing, billed monthly per active employee in the system — with no hidden fees. Choose the plan that fits your team size, or contact us for a custom quote for large organizations.",
+    "title" => "الأسعار والباقات",
+    "title_en" => "Pricing & Plans",
+    "description" => "اختر الباقة المناسبة لاحتياجك، أو تواصل معنا للحصول على عرض سعر مخصص.",
+    "description_en" => "Choose the plan that fits your needs, or contact us for a custom quote.",
 ];
 // pricingSeo: عنوان ووصف الصفحة (SEO) — منفصل عن عنوان الهيدر أعلاه، يُستخدم فقط في
 // وسم <title> وميتا description وOpen Graph (لا يظهر على الصفحة نفسها للزائر)
+// القيم الافتراضية عامة ومبنية على اسم الموقع — لا تذكر أي منتج أو عملة بعينها.
 $pricingSeo = [
-    "title" => "أسعار نظام الموارد البشرية والحضور",
-    "title_en" => "HR System Pricing Plans",
-    "description" => "أسعار نظام WorkUp لإدارة القوى العاملة بالريال السعودي (SAR)، شهرياً لكل موظف. قارن بين الباقات، واطلب عرض سعر مخصص.",
-    "description_en" => "WorkUp workforce management system pricing in Saudi Riyal (SAR), billed monthly per employee. Compare the plans and request a custom quote.",
+    "title" => "الأسعار والباقات",
+    "title_en" => "Pricing & Plans",
+    "description" => "أسعار وباقات " . unescapeSafe($site['name']) . ": قارن بين الباقات واختر الأنسب لك، أو اطلب عرض سعر مخصص.",
+    "description_en" => "Pricing and plans for " . unescapeSafe(($site['name_en'] ?? '') ?: $site['name']) . ": compare the plans, pick the right one, or request a custom quote.",
 ];
 try {
     dbSelect("pricing_page_settings", "*", "LIMIT 1");
@@ -80,86 +81,81 @@ if ($countrows >= 1) {
     }
 }
 
-function utf8ize_pricing($mixed)
+// رمز العملة كما يكتبه صاحب الموقع (مثل "ر.س" أو "$") → رمز ISO 4217 الذي تتطلبه Schema.org.
+// عملة غير معروفة = لا تُدرج الباقة في بيانات Schema (تبقى ظاهرة بالصفحة عادياً)، بدل افتراض عملة خاطئة.
+function pricingIsoCurrency($currency)
 {
-    if (is_array($mixed)) {
-        foreach ($mixed as $key => $value) {
-            $mixed[$key] = utf8ize_pricing($value);
-        }
-    } elseif (is_string($mixed)) {
-        $mixed = mb_convert_encoding($mixed, 'UTF-8', 'UTF-8');
+    $c = trim(unescapeSafe((string) $currency));
+    if ($c === '') {
+        return '';
     }
-    return $mixed;
+    if (preg_match('/^[A-Za-z]{3}$/', $c)) {
+        return strtoupper($c);
+    }
+    $map = [
+        'ر.س' => 'SAR', 'ر س' => 'SAR', 'ريال' => 'SAR', 'ريال سعودي' => 'SAR', '﷼' => 'SAR', 'SR' => 'SAR',
+        'د.إ' => 'AED', 'درهم' => 'AED', 'درهم إماراتي' => 'AED',
+        'د.ك' => 'KWD', 'دينار كويتي' => 'KWD',
+        'ر.ق' => 'QAR', 'ريال قطري' => 'QAR',
+        'د.ب' => 'BHD', 'دينار بحريني' => 'BHD',
+        'ر.ع' => 'OMR', 'ريال عماني' => 'OMR',
+        'د.أ' => 'JOD', 'د.ا' => 'JOD', 'دينار أردني' => 'JOD', 'دينار' => 'JOD',
+        'ج.م' => 'EGP', 'جنيه' => 'EGP', 'جنيه مصري' => 'EGP',
+        'ل.س' => 'SYP', 'ليرة سورية' => 'SYP',
+        'د.ع' => 'IQD', 'دينار عراقي' => 'IQD',
+        'د.م' => 'MAD', 'درهم مغربي' => 'MAD',
+        'ل.ت' => 'TRY', '₺' => 'TRY',
+        '$' => 'USD', 'دولار' => 'USD', 'US$' => 'USD',
+        '€' => 'EUR', 'يورو' => 'EUR',
+        '£' => 'GBP', 'جنيه إسترليني' => 'GBP',
+    ];
+    return $map[$c] ?? '';
 }
 
-// Schema.org: Product + Offer لكل باقة لها سعر رقمي فعلي (بالريال السعودي)
-// الباقات ذات السعر المخصص (مثل "المؤسسات" التي تعتمد على عرض سعر يدوي) تُستثنى من offers
-// عمداً بدل وضع "price" غير حقيقي، لأن جوجل يعتبر ذلك بيانات مضلّلة قابلة لعقوبة يدوية.
+// Schema.org: كتالوج عروض (OfferCatalog) يقدّمه صاحب الموقع نفسه، بعرض (Offer) لكل باقة لها سعر رقمي وعملة معروفة.
+// الباقات ذات السعر المخصص ("حسب الطلب" مثلاً) تُستثنى عمداً بدل وضع سعر غير حقيقي.
+$pricingUrl = schemaPageUrl($site['site_url'] . 'pricing');
 $offers = [];
 foreach ($pricing as $plan) {
-    if (!is_numeric($plan['price'])) {
+    $price = str_replace([',', '٬', ' '], '', (string) $plan['price']);
+    $iso = pricingIsoCurrency($plan['currency'] ?? '');
+    if (!is_numeric($price) || $iso === '') {
         continue;
     }
-    $offers[] = [
+    $offer = [
         "@type" => "Offer",
         "name" => $plan['name'],
-        "price" => (string) $plan['price'],
-        "priceCurrency" => "SAR",
-        "priceSpecification" => [
-            "@type" => "UnitPriceSpecification",
-            "price" => (string) $plan['price'],
-            "priceCurrency" => "SAR",
-            "unitText" => $plan['period'],
-        ],
-        "url" => $site['site_url'] . "pricing",
+        "price" => (string) (0 + $price),
+        "priceCurrency" => $iso,
+        "url" => $pricingUrl,
         "availability" => "https://schema.org/InStock",
-        "category" => $plan['name'],
+        "seller" => schemaOrgRef(),
+        "itemOffered" => ["@type" => "Service", "name" => $plan['name'], "provider" => schemaOrgRef()],
     ];
+    if (!empty($plan['period'])) {
+        $offer["priceSpecification"] = [
+            "@type" => "UnitPriceSpecification",
+            "price" => (string) (0 + $price),
+            "priceCurrency" => $iso,
+            "unitText" => unescapeSafe($plan['period']),
+        ];
+    }
+    $offers[] = $offer;
 }
-
-// استخدمنا "SoftwareApplication" بدل "Product": فـ Product مخصّص أساساً لسلع تجارية
-// (ماركت/شوبينغ) وتتوقع حقولاً مثل سياسة الإرجاع وتفاصيل الشحن — لا معنى لها لبرنامج/اشتراك
-// SaaS. هذا يزيل تحذيرات hasMerchantReturnPolicy و shippingDetails لأنها لم تعد مناسبة أصلاً
-// بدل محاولة تعبئتها ببيانات وهمية.
-$schema = [
-    "@context" => "https://schema.org",
-    "@type" => "SoftwareApplication",
-    "name" => "WorkUp",
-    "applicationCategory" => "BusinessApplication",
-    "operatingSystem" => "Web",
-    "description" => ($_COOKIE['lang'] == "ar")
-        ? "منظومة WorkUp لإدارة القوى العاملة، بأسعار بالريال السعودي حسب عدد الموظفين."
-        : "WorkUp workforce management platform, priced in Saudi Riyals (SAR) per employee.",
-    "image" => $site['site_url'] . "files/images/banner" . (($_COOKIE['lang'] == "ar") ? "" : "-en") . ".png",
-    "url" => $site['site_url'] . "pricing",
-    "brand" => [
-        "@type" => "Brand",
-        "name" => "WorkUp"
-    ],
-    "offers" => $offers
-];
-
-$schema_utf8 = utf8ize_pricing($schema);
+$pricingTitleForSchema = ($_COOKIE['lang'] == "ar") ? $pricingSeo['title'] : $pricingSeo['title_en'];
+$pricingDescForSchema = ($_COOKIE['lang'] == "ar") ? $pricingSeo['description'] : $pricingSeo['description_en'];
+$catalogNode = $offers ? [
+    "@type" => "OfferCatalog",
+    "@id" => $pricingUrl . "#offers",
+    "name" => $pricingTitleForSchema,
+    "provider" => schemaOrgRef(),
+    "itemListElement" => $offers,
+] : null;
 
 // FAQ خاص بصفحة الأسعار + Schema FAQPage (لفرصة ظهور Rich Results)
 // قابلة للتعديل من لوحة التحكم عبر "باقات الأسعار" > "الأسئلة الشائعة لصفحة الأسعار"
-if ($_COOKIE['lang'] == "ar") {
-    $pricingFaqs = [
-        ["q" => "هل السعر شهري أم سنوي؟", "a" => "التسعير الظاهر أعلاه شهري لكل موظف فعّال في النظام. لخيارات الفوترة السنوية أو أي ترتيب مخصص، تواصلوا معنا مباشرة."],
-        ["q" => "هل يمكن تغيير الباقة لاحقاً؟", "a" => "نعم، يمكن الترقية أو تعديل الباقة حسب نمو عدد موظفيكم واحتياج فريقكم، بالتنسيق مع فريق الدعم."],
-        ["q" => "هل يوجد فرق بين التثبيت على سيرفركم أو سيرفرنا؟", "a" => "نعم، WorkUp يدعم التثبيت على سيرفر العميل الخاص لضمان سيطرة كاملة على البيانات، أو الاستضافة لدينا — التفاصيل والتسعير حسب الخيار عند التواصل."],
-        ["q" => "هل هناك حد أدنى لعدد الموظفين؟", "a" => "الباقة الأساسية مناسبة للفرق الصغيرة حتى 10 موظفين، وتوجد باقات أكبر للشركات المتوسطة والكبيرة حسب الحاجة."],
-        ["q" => "كيف أعرف السعر الدقيق لشركتي؟", "a" => "التسعير النهائي يعتمد على عدد الموظفين وعدد الفروع والخيارات المطلوبة. راسلونا عبر نموذج التواصل وسنرسل عرض سعر مفصّل."],
-    ];
-} else {
-    $pricingFaqs = [
-        ["q" => "Is the price monthly or annual?", "a" => "The prices shown above are billed monthly per active employee. For annual billing or a custom arrangement, please contact us directly."],
-        ["q" => "Can I change my plan later?", "a" => "Yes, you can upgrade or adjust your plan as your team grows, in coordination with our support team."],
-        ["q" => "Is there a difference between hosting on your server or ours?", "a" => "Yes, WorkUp supports installation on your own server for full data control, or hosting with us — pricing details depend on the option you choose when you contact us."],
-        ["q" => "Is there a minimum number of employees?", "a" => "The Basic plan suits small teams of up to 10 employees, with larger plans available for medium and large companies as needed."],
-        ["q" => "How do I get an exact price for my company?", "a" => "The final price depends on employee count, branch count, and the options you need. Contact us for a detailed quote."],
-    ];
-}
+// لا أسئلة افتراضية: تظهر فقط الأسئلة التي يضيفها صاحب الموقع (أسئلة ثابتة عن منتج بعينه كانت تظهر خطأً بكل موقع)
+$pricingFaqs = [];
 try {
     dbSelect("pricing_faqs", "question, question_en, answer, answer_en", "WHERE status = ? ORDER BY ordering ASC, id ASC", ["active"]);
     if ($countrows >= 1) {
@@ -184,8 +180,8 @@ try {
 $pricingCompare = [
     "eyebrow" => "مقارنة تفصيلية",
     "eyebrow_en" => "Detailed Comparison",
-    "title" => "أي باقة تناسب فريقكم؟",
-    "title_en" => "Which plan is right for your team?",
+    "title" => "أي باقة تناسبك؟",
+    "title_en" => "Which plan is right for you?",
     "description" => "مقارنة سريعة لأبرز الفروقات بين الباقات.",
     "description_en" => "A quick comparison of the key differences between the plans.",
 ];
@@ -202,35 +198,8 @@ try {
     // الجدول غير موجود بعد — استخدم القيم الافتراضية أعلاه
 }
 
-// صفوف افتراضية (تُستخدم فقط إن لم تكن جداول قاعدة البيانات جاهزة بعد أو فارغة)،
-// معبّأة بقيم افتراضية بحسب ترتيب الباقات الحالية بغض النظر عن عددها الفعلي.
-$defaultCompareFeatures = [
-    ["ar" => "عدد الفروع", "en" => "Number of branches", "vals" => ["فرع واحد", "حتى 5 فروع", "غير محدود"], "vals_en" => ["1 branch", "Up to 5 branches", "Unlimited"]],
-    ["ar" => "عدد الموظفين", "en" => "Number of employees", "vals" => ["10", "+10", "غير محدود"], "vals_en" => ["10", "10+", "Unlimited"]],
-    ["ar" => "صلاحيات دقيقة لكل موظف ووحدة", "en" => "Granular permissions for each employee and unit", "vals" => ["✓", "✓", "✓"], "vals_en" => ["✓", "✓", "✓"]],
-    ["ar" => "تفويض لوحة مصغّرة لقادة الفرق", "en" => "Delegate a mini dashboard to team leaders", "vals" => ["✓", "✓", "✓"], "vals_en" => ["✓", "✓", "✓"]],
-    ["ar" => "تخصيص تصميم التقارير وملفات PDF", "en" => "Custom report and PDF design", "vals" => ["✓", "✓", "✓"], "vals_en" => ["✓", "✓", "✓"]],
-    ["ar" => "سجل تدقيق كامل لكل إجراء", "en" => "Complete audit log for every action", "vals" => ["✓", "✓", "✓"], "vals_en" => ["✓", "✓", "✓"]],
-    ["ar" => "قاعدة معرفة داخلية قابلة للبحث", "en" => "Searchable internal knowledge base", "vals" => ["✓", "✓", "✓"], "vals_en" => ["✓", "✓", "✓"]],
-    ["ar" => "تثبيت كامل على سيرفركم الخاص", "en" => "Full installation on your own server", "vals" => ["✕", "✓", "✓"], "vals_en" => ["✕", "✓", "✓"]],
-    ["ar" => "مستوى الدعم", "en" => "Support level", "vals" => ["خلال ايام العمل", "خلال ايام العمل", "دعم ذو أولوية"], "vals_en" => ["During business days", "During business days", "Priority support"]],
-    ["ar" => "استملاك النظام", "en" => "System ownership", "vals" => ["✕", "✕", "✓"], "vals_en" => ["✕", "✕", "✓"]],
-];
+// لا صفوف افتراضية: الجدول يظهر فقط إن أضاف صاحب الموقع ميزات للمقارنة من لوحة التحكم
 $pricingCompareRows = [];
-foreach ($defaultCompareFeatures as $f) {
-    $rowValues = [];
-    foreach ($pricing as $i => $plan) {
-        if ($_COOKIE['lang'] == "ar") {
-            $rowValues[$plan['id']] = $f['vals'][$i] ?? '';
-        } else {
-            $rowValues[$plan['id']] = $f['vals_en'][$i] ?? '';
-        }
-    }
-    $pricingCompareRows[] = [
-        "feature" => ($_COOKIE['lang'] == "ar") ? $f['ar'] : $f['en'],
-        "values" => $rowValues,
-    ];
-}
 
 // الصفوف والقيم الفعلية من قاعدة البيانات — تحل محل الافتراضية أعلاه إن وُجدت
 try {
@@ -265,25 +234,32 @@ try {
     // الجداول غير موجودة بعد — استخدم الصفوف الافتراضية أعلاه
 }
 
-$faqSchema = [
-    "@context" => "https://schema.org",
-    "@type" => "FAQPage",
-    "mainEntity" => array_map(function ($item) {
-        return [
-            "@type" => "Question",
-            "name" => $item['q'],
-            "acceptedAnswer" => [
-                "@type" => "Answer",
-                "text" => $item['a'],
-            ]
-        ];
-    }, $pricingFaqs)
-];
-$faqSchema_utf8 = utf8ize_pricing($faqSchema);
-
-$combined_schema = json_encode($schema_utf8, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT)
-    . "\n</script>\n<script type=\"application/ld+json\">\n"
-    . json_encode($faqSchema_utf8, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+$faqNode = null;
+if (!empty($pricingFaqs)) {
+    $faqNode = [
+        "@type" => "FAQPage",
+        "@id" => $pricingUrl . "#faq",
+        "mainEntity" => array_map(function ($item) {
+            return [
+                "@type" => "Question",
+                "name" => schemaText($item['q'], 300),
+                "acceptedAnswer" => ["@type" => "Answer", "text" => schemaText($item['a'], 1000)],
+            ];
+        }, $pricingFaqs),
+    ];
+}
+$pageExtra = ["about" => schemaOrgRef(), "breadcrumb" => ["@id" => $pricingUrl . "#breadcrumb"]];
+if ($catalogNode) {
+    $pageExtra["mainEntity"] = ["@id" => $pricingUrl . "#offers"];
+}
+$combined_schema = schemaGraphJson([
+    schemaOrganization(),
+    schemaWebSite(),
+    schemaWebPage($pricingUrl, $pricingTitleForSchema . ' - ' . schemaSiteName(), $pricingDescForSchema, 'WebPage', $pageExtra),
+    schemaBreadcrumb($pricingUrl, [[$pricingTitleForSchema, null]]),
+    $catalogNode,
+    $faqNode,
+]);
 
 // default pricing page with language
 if ($_COOKIE['lang'] == "ar") {

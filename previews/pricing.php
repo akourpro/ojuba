@@ -15,14 +15,14 @@ if (isset($_POST) and !empty($_POST)) {
     // العنوان الرئيسي (الهيدر) وعنوان/وصف السيو — من القيم غير المحفوظة في النموذج،
     // بنفس أسماء الحقول المستخدمة في نموذج "باقات الأسعار" بلوحة التحكم
     $pricingPage = [
-        "title"        => safer($_POST['pp_title'] ?? '') ?: "أسعار خطط WorkUp",
-        "title_en"     => safer($_POST['pp_title_en'] ?? '') ?: "WorkUp Pricing Plans",
+        "title"        => safer($_POST['pp_title'] ?? '') ?: "الأسعار والباقات",
+        "title_en"     => safer($_POST['pp_title_en'] ?? '') ?: "Pricing & Plans",
         "description"  => $_POST['pp_description'] ?? '',
         "description_en" => $_POST['pp_description_en'] ?? '',
     ];
     $pricingSeo = [
-        "title"        => safer($_POST['pp_seo_title'] ?? '') ?: "أسعار نظام الموارد البشرية والحضور",
-        "title_en"     => safer($_POST['pp_seo_title_en'] ?? '') ?: "HR System Pricing Plans",
+        "title"        => safer($_POST['pp_seo_title'] ?? '') ?: "الأسعار والباقات",
+        "title_en"     => safer($_POST['pp_seo_title_en'] ?? '') ?: "Pricing & Plans",
         "description"  => $_POST['pp_seo_description'] ?? '',
         "description_en" => $_POST['pp_seo_description_en'] ?? '',
     ];

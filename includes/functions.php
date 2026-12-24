@@ -97,7 +97,7 @@ function safer($var)
 {
 	$config = HTMLPurifier_Config::createDefault();
 	$purifier = new HTMLPurifier($config);
-	$var_clean = $purifier->purify(trim($var));
+	$var_clean = $purifier->purify(trim((string) $var));
 	return htmlspecialchars($var_clean);
 }
 
