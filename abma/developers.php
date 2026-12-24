@@ -33,6 +33,7 @@ defined('OJUBA_BOOT') || require_once __DIR__ . '/autoload.php'; // بوتستر
             <div class="col-md-4"><a href="developers#spa">15. التنقّل بدون تحديث</a></div>
             <div class="col-md-4"><a href="developers#forms">16. باني النماذج</a></div>
             <div class="col-md-4"><a href="developers#landing">17. صفحات الهبوط</a></div>
+            <div class="col-md-4"><a href="developers#store">18. نشر قالبك في متجر القوالب</a></div>
         </div>
     </div>
 </div>
@@ -1218,5 +1219,28 @@ add_filter('ojuba_render_vars', function ($vars, $template) {
 <pre class="bg-light p-3 rounded" dir="ltr"><code>.ojl.is-embedded .ojl-btn { border-radius: 8px; }
 .ojl.is-embedded .ojl-head h2 { font-family: var(--font-display); }</code></pre>
         <p class="mb-0">الزيارات تُحسب في <code>landing_views</code> (مرة لكل زائر كل 12 ساعة، بلا الزواحف)، والتسجيلات = ردود النماذج التي أُرسلت من رابط الصفحة. الصفحات المنشورة تُضاف لـ <code>sitemap.xml</code> ما لم تُخفَ من محركات البحث. يمكن أيضاً تعيين صفحة هبوط واحدة كالصفحة الرئيسية للموقع (<code>settings.home_landing_id</code>)؛ حينها يعرضها <code>home.php</code> بدل <code>home.twig</code> للقالب، ولا يحتاج قالبك أي تعديل.</p>
+    </div>
+</div>
+
+<div class="card mb-4" id="store">
+    <div class="card-body">
+        <h5 class="card-title">18. نشر قالبك في متجر القوالب (styles.ojuba.net)</h5>
+        <p>أي موقع أُعجوبة يستطيع تصفّح القوالب وتثبيتها من <strong>المظهر ▸ القوالب ▸ متجر القوالب</strong>. المتجر نفسه موقع أُعجوبة فعّل وحدة <strong>«سجل القوالب»</strong> من الإضافات، ويُنشر فيه القالب بملف ZIP عادي (نفس صيغة الاستيراد اليدوي). أضف هذه المفاتيح لـ <code>theme.json</code> ليُقرأ كل شيء تلقائياً:</p>
+<pre class="bg-light p-3 rounded" dir="ltr"><code>{
+  "name": "My Theme",
+  "version": "1.2.0",          // إلزامي عملياً: المواقع تكتشف التحديث عندما يرتفع
+  "requires": "1.2.0",         // أقل إصدار أُعجوبة يعمل عليه القالب (اختياري)
+  "languages": ["ar", "en"],   // اللغات المدعومة — يُقارن بإعداد language_mode للموقع
+  "activity_type": "company",  // يُستخدم لاقتراح القالب للمواقع من نفس النشاط
+  "data": { "name": "...", "description": "...", "design": "...", "url": "..." },
+  "modules": { "blogs": true, "portfolio": true, "services": false }
+}</code></pre>
+        <ul>
+            <li><strong>تقرير التوافق</strong> قبل التثبيت يُبنى من <code>modules</code>: الوحدات المفعّلة التي فيها محتوى بالموقع («يعرض مقالاتك (24)»)، والمعطّلة التي فيها محتوى («لا يعرض الخدمات») — فأعلن الوحدات التي يعرضها قالبك فعلاً بدقة.</li>
+            <li><strong>صورة العرض</strong>: <code>screenshot.png</code> بجذر القالب (يُفضّل 1600×1000)، ويمكن استبدالها من سجل القوالب.</li>
+            <li><strong>الأمان</strong>: نفس فحوصات الاستيراد (لا PHP ولا <code>.htaccess</code> ولا امتدادات تنفيذية). الفهرس موقّع بمفتاح المتجر (RSA-SHA256)، وكل موقع يتحقق من التوقيع ومن SHA-256 للملف قبل الاستخراج.</li>
+            <li><strong>التحديث</strong>: ارفع ZIP جديداً لنفس القالب برقم <code>version</code> أعلى؛ تظهر شارة «تحديث متاح» بالمواقع المثبَّت بها، وتُحفظ نسخة من القديم في <code>backups/themes/</code> قبل الاستبدال. أي تعديل يدوي على ملفات قالب مثبَّت من المتجر يُستبدل عند تحديثه — للتخصيص الدائم انسخ القالب باسم آخر.</li>
+            <li>القالب المثبَّت من المتجر يحمل ملف <code>store.json</code> (المصدر والإصدار والبصمة) — لا تضعه في أرشيفك.</li>
+        </ul>
     </div>
 </div>

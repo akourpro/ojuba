@@ -3,6 +3,7 @@
 include_once 'includes/hooks.php';
 include_once __DIR__ . '/forms.php'; // باني النماذج (دوال فقط)
 include_once __DIR__ . '/landing.php'; // باني صفحات الهبوط (دوال فقط)
+include_once __DIR__ . '/themes.php'; // فحص/تثبيت القوالب + متجر القوالب (دوال فقط)
 
 include_once 'includes/libs/HTMLPurifier/HTMLPurifier.auto.php';
 
@@ -225,6 +226,7 @@ function customizableRoutes()
 function reservedRouteSlugs()
 {
 	return [
+		'themes',
 		'dashboard',
 		'index',
 		'en',
@@ -935,31 +937,7 @@ function themeManifest()
 
 	// القيم الافتراضية: الوحدات القديمة (الأساسية) مفعّلة افتراضياً حفاظاً على
 	// توافق القوالب القديمة التي لا تملك theme.json، والوحدات الجديدة معطّلة افتراضياً
-	$defaults = [
-		"pages"           => true,
-		"blogs"           => true,
-		"blog_categories" => true,
-		"services"        => true,
-		"portfolio"       => true,
-		"categories"      => true,
-		"contact"         => true,
-		"search"          => true,
-		"clients"         => true,
-		"team"            => false,
-		"testimonials"    => false,
-		"faq"             => false,
-		"stats"           => false,
-		"pricing"         => false,
-		"branches"        => false,
-		"certificates"    => false,
-		"mailing"         => false,
-		"ads"             => false,
-		"matches"         => false,
-		"standings"       => false,
-		"videos"          => false,
-		"forms"           => true,
-		"landing"         => true,
-	];
+	$defaults = themeModuleDefaults();
 
 	$manifest = [
 		"name"          => $site["theme"] ?? "",

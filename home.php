@@ -5,6 +5,11 @@ if (function_exists('landingHomePage') && ($__homeLanding = landingHomePage())) 
     landingServe($__homeLanding);
     exit;
 }
+// موقع متجر القوالب: معرض القوالب كرئيسية (سجل القوالب ▸ «اجعل المعرض الرئيسية»)
+if (!empty($site['themestore_home']) && moduleEnabled('themestore')) {
+    include __DIR__ . '/themes.php';
+    exit;
+}
 $blogs = [];
 if (moduleEnabled('blogs')) {
     dbSelect("blogs", "id, slug, name, name_en, " . blogsImageCols(), "WHERE status = ? ORDER BY id DESC LIMIT 3", ["active"]);

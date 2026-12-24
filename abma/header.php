@@ -90,7 +90,8 @@ $ojMenu = [
         ['mdi-youtube', 'الفيديوهات', 'videos', $ojCrud('videos'), $ojOwner && $ojMod('videos')],
     ]],
     'design' => ['المظهر', [
-        ['mdi-palette-swatch-outline', 'القوالب', 'templates', ['abma_templates'], $ojOwner],
+        ['mdi-palette-swatch-outline', 'القوالب', 'templates', ['abma_templates'], $ojOwner, ($ojOwner && ($ojThemeUpd = count(themeMarketUpdatesCached()))) ? (string) $ojThemeUpd : null],
+        ['mdi-storefront-outline', 'سجل القوالب (المتجر)', 'themestore', ['themestore_all', 'themestore_edit'], $ojOwner && $ojMod('themestore')],
         ['mdi-view-dashboard-edit-outline', 'ترتيب أقسام الرئيسية', 'home', ['home_index'], $ojOwner],
         ['mdi-code-tags', 'تحرير القالب', 'theme-editor', ['theme-editor_index'], $ojOwner],
         ['mdi-magic-staff', 'معالج نوع النشاط', 'wizard', ['abma_wizard'], $ojOwner],
