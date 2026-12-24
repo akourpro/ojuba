@@ -36,6 +36,12 @@ if (!login_check_admin()) {
 require_once $__ojubaRoot . '/includes/csrf.php';
 $csrf = new CSRF_Protect("_csrf", "OJUBA-abma");
 
+// إكمال آخر تحديث للسكربت (ترحيلات + تنظيف) في طلب جديد بكود الإصدار الجديد
+if (isOwner()) {
+	require_once $__ojubaRoot . '/includes/updater.php';
+	updaterFinalizeIfNeeded();
+}
+
 // الفوتر بدل auto_append_file: يُطبع بعد انتهاء الصفحة (مرة واحدة)
 register_shutdown_function(function () use ($__ojubaRoot) {
     global $site, $csrf;

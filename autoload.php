@@ -34,6 +34,10 @@ require_once $__ojubaRoot . '/includes/functions.php';
 // العامة مستثناة أيضاً (JSON، ليست صفحات زوار، وبعضها جزء من آلية التحديث
 // نفسها مثل api/update-check.php) — لا تلمس هذا الاستثناء بأي كود مستقبلي.
 $maintenanceFlag = getpath() . '.maintenance';
+// علامة صيانة أقدم من 20 دقيقة تعني تحديثاً انقطع قبل أن يُزيلها — تُحذف تلقائياً
+if (is_file($maintenanceFlag) && (time() - (int) @filemtime($maintenanceFlag)) > 1200) {
+	@unlink($maintenanceFlag);
+}
 $isApiRequest = strpos($_SERVER['SCRIPT_NAME'] ?? '', '/api/') !== false;
 if (is_file($maintenanceFlag) && !$isApiRequest) {
 	http_response_code(503);

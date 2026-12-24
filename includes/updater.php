@@ -751,7 +751,8 @@ function updaterApplyUpdate()
 	// قد تتجاوز max_execution_time الافتراضي (غالباً 30 ثانية) على استضافات
 	// مشتركة كثيرة — نحاول رفعه هنا احتياطياً، مع تجاهل صامت إن كانت الدالة
 	// معطَّلة عبر disable_functions بإعدادات PHP بالاستضافة.
-	@set_time_limit(300);
+	@set_time_limit(0);
+	@ignore_user_abort(true);
 
 	$log = [];
 	$push = function ($ok, $text) use (&$log) {
@@ -774,6 +775,13 @@ function updaterApplyUpdate()
 	// بغض النظر عن نجاح العملية أو فشلها بأي خطوة لاحقة، حتى لا يبقى الموقع
 	// عالقاً بصفحة "قيد الصيانة" للأبد بسبب خطأ غير متوقَّع.
 	updaterEnableMaintenanceMode('الموقع قيد الصيانة حالياً بسبب تحديث السكربت إلى الإصدار ' . $release['version'] . '، سنعود خلال دقائق.');
+	// إن انقطع الطلب (مهلة الخادم/خطأ قاتل) لا يُنفَّذ finally — دالة الإغلاق تُزيل وضع الصيانة دائماً.
+	$__updOk = false;
+	register_shutdown_function(function () use (&$__updOk) {
+		if (!$__updOk) {
+			updaterDisableMaintenanceMode();
+		}
+	});
 
 	try {
 		$tmpRoot = updaterTmpRoot();
@@ -821,11 +829,10 @@ function updaterApplyUpdate()
 			$push(true, 'تمت إعادة تطبيق روابط المسارات المخصَّصة على .htaccess');
 		}
 
-		$migrations = updaterRunCoreMigrations();
-		$failedMigrations = array_filter($migrations, function ($m) {
-			return !$m['ok'];
-		});
-		$push(empty($failedMigrations), 'تمت إعادة فحص/تحديث قاعدة البيانات لكل الوحدات (' . count($migrations) . ' وحدة)');
+		updaterCleanupObsoleteFiles($rootDir);
+		// ترحيلات قاعدة البيانات تعمل في طلب جديد بكود الإصدار الجديد كاملاً (updaterFinalizeIfNeeded)
+		// لا هنا — هذا الطلب ما زال يحمل دوال الإصدار القديم بالذاكرة فقد يتعطّل بخطأ قاتل.
+		$push(true, 'سيُستكمل تحديث قاعدة البيانات تلقائياً عند فتح الصفحة التالية في لوحة التحكم');
 
 		$newVersion = installedVersion(true);
 		saveSetting('update_last_applied_at', date('Y-m-d H:i:s'));
@@ -837,6 +844,7 @@ function updaterApplyUpdate()
 		}
 
 		$push(true, 'اكتمل التحديث بنجاح — الإصدار الحالي الآن: ' . $newVersion);
+		$__updOk = true; // وضع الصيانة يبقى حتى يكتمل updaterFinalizeIfNeeded() في الطلب التالي (أو تنتهي مهلته)
 
 		return [
 			'ok' => true,
@@ -845,6 +853,98 @@ function updaterApplyUpdate()
 			'backup_file' => $backup['file'],
 		];
 	} finally {
+		if (!$__updOk) {
+			updaterDisableMaintenanceMode();
+		}
+	}
+}
+
+
+/**
+ * ملفات إعداد خادم قديمة حُذفت من المستودع لكن التحديث (نسخ إضافي فقط) يتركها على المواقع
+ * القديمة: كانت تحمل php_value/auto_prepend_file وتسبب أخطاء 500 أو تحميلاً خاطئاً. تُحذف فقط
+ * إن كانت تحتوي توجيه auto_prepend_file/auto_append_file (أي لم يكتبها صاحب الموقع بنفسه).
+ */
+function updaterObsoleteFiles()
+{
+	return [
+		'api/.htaccess', 'api/.user.ini',
+		'abma/.user.ini',
+		'abma/api/.htaccess', 'abma/api/.user.ini',
+		'abma/auth/.htaccess', 'abma/auth/.user.ini',
+		'includes/lang/.htaccess', 'includes/lang/.user.ini',
+		'install/.user.ini',
+	];
+}
+
+function updaterCleanupObsoleteFiles($rootDir = null)
+{
+	$rootDir = rtrim($rootDir ?: getpath(), '/') . '/';
+	$removed = 0;
+	foreach (updaterObsoleteFiles() as $rel) {
+		$p = $rootDir . $rel;
+		if (!is_file($p)) {
+			continue;
+		}
+		$c = (string) @file_get_contents($p);
+		if (stripos($c, 'auto_prepend_file') !== false || stripos($c, 'auto_append_file') !== false) {
+			if (@unlink($p)) {
+				$removed++;
+			}
+		}
+	}
+	// .htaccess بجذر abma من الإصدارات القديمة قد يبقى بأسطر php_value إن فشل استبداله
+	foreach (['.htaccess', 'abma/.htaccess'] as $rel) {
+		$p = $rootDir . $rel;
+		$c = @file_get_contents($p);
+		if ($c !== false && preg_match('/^\s*php_(value|flag|admin_value|admin_flag)\s/mi', $c)) {
+			$clean = preg_replace('/<IfModule mod_php[0-9]*\.c>\s*(?:\s*php_[a-z_]+[^\n]*\n)*\s*<\/IfModule>\s*/i', '', $c);
+			$clean = preg_replace('/^\s*php_(value|flag|admin_value|admin_flag)\s[^\n]*\n?/mi', '', $clean);
+			if ($clean !== $c) {
+				@file_put_contents($p, $clean);
+			}
+		}
+	}
+	return $removed;
+}
+
+/**
+ * إكمال التحديث في طلب جديد (كل ملفات الإصدار الجديد محمَّلة فعلاً): ترحيلات قاعدة البيانات،
+ * حذف ملفات الإعداد القديمة، إعادة كتلة المسارات، ثم إزالة وضع الصيانة. يُستدعى من
+ * abma/autoload.php لحساب المالك، ويعمل مرة واحدة لكل إصدار (settings.update_finalized_version).
+ */
+function updaterFinalizeIfNeeded()
+{
+	global $site;
+	$ver = installedVersion(true);
+	if (($site['update_finalized_version'] ?? '') === $ver) {
+		if (is_file(updaterMaintenanceFlagPath()) && (time() - (int) @filemtime(updaterMaintenanceFlagPath())) > 120) {
+			updaterDisableMaintenanceMode();
+		}
+		return false;
+	}
+	$lock = getpath() . 'abma/tmp/updates/finalize.lock';
+	if (!is_dir(dirname($lock))) {
+		@mkdir(dirname($lock), 0755, true);
+	}
+	if (is_file($lock) && (time() - (int) @filemtime($lock)) < 300) {
+		return false;
+	}
+	@file_put_contents($lock, (string) time());
+	@set_time_limit(0);
+	@ignore_user_abort(true);
+	try {
+		updaterCleanupObsoleteFiles();
+		if (function_exists('regenerateRouteHtaccess')) {
+			regenerateRouteHtaccess();
+		}
+		updaterRunCoreMigrations();
+		saveSetting('update_finalized_version', $ver);
+		$site['update_finalized_version'] = $ver;
+	} catch (\Throwable $e) {
+	} finally {
+		@unlink($lock);
 		updaterDisableMaintenanceMode();
 	}
+	return true;
 }
