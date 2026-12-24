@@ -31,6 +31,70 @@ function dbSelect($table, $selects, $where = null, $vars = null)
 	// return results
 	$rows = $stmt->fetchAll();
 	$countrows = $stmt->rowCount();
+	if ($rows && langFallbackActive()) {
+		foreach ($rows as $i => $row) {
+			$rows[$i] = langFallbackRow($row);
+		}
+	}
+}
+
+/**
+ * الرجوع للّغة الأخرى عند غياب الترجمة (الموقع العام فقط)
+ * إن كان الحقل الإنجليزي (X_en) فارغاً يأخذ قيمة العربي (X)، والعكس — فلا يظهر محتوى فارغ لزائر اللغة الأخرى.
+ * لا يُطبَّق داخل لوحة التحكم (abma) حتى لا تُملأ حقول الترجمة الفارغة في نماذج التعديل. تعطيله: define('OJUBA_NO_LANG_FALLBACK', true).
+ */
+function langFallbackActive()
+{
+	if (defined('OJUBA_NO_LANG_FALLBACK') && OJUBA_NO_LANG_FALLBACK) {
+		return false;
+	}
+	return !(defined('OJUBA_BOOT') && in_array(OJUBA_BOOT, ['admin', 'admin-min'], true));
+}
+
+/** هل القيمة فارغة فعلياً؟ (يعامل <p><br></p> و&nbsp; والمسافات كفراغ، ويعتبر الصور/الفيديو محتوى) */
+function langValueEmpty($v)
+{
+	if ($v === null || $v === false) {
+		return true;
+	}
+	$s = (string) $v;
+	if (trim($s) === '') {
+		return true;
+	}
+	if (strpbrk($s, '<&') === false) {
+		return false;
+	}
+	$html = html_entity_decode($s, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+	if (preg_match('/<(img|iframe|video|audio|embed|object|svg|table|hr)\b/i', $html)) {
+		return false;
+	}
+	$t = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+	return preg_replace('/[\s\x{00A0}\x{200B}-\x{200F}\x{FEFF}]+/u', '', $t) === '';
+}
+
+/** يملأ كل زوج (X / X_en) فارغ الطرف من الطرف الآخر */
+function langFallbackRow($row)
+{
+	if (!is_array($row)) {
+		return $row;
+	}
+	foreach ($row as $k => $v) {
+		if (!is_string($k) || substr($k, -3) !== '_en' || strlen($k) < 4) {
+			continue;
+		}
+		$base = substr($k, 0, -3);
+		if (!array_key_exists($base, $row)) {
+			continue;
+		}
+		$enEmpty = langValueEmpty($v);
+		$arEmpty = langValueEmpty($row[$base]);
+		if ($enEmpty && !$arEmpty) {
+			$row[$k] = $row[$base];
+		} elseif ($arEmpty && !$enEmpty) {
+			$row[$base] = $v;
+		}
+	}
+	return $row;
 }
 
 /**
@@ -140,6 +204,10 @@ function gsite()
 	foreach ($rows as $site_setting) {
 		//
 		$site[$site_setting['name']] = $site_setting['value'];
+	}
+	// اسم الموقع ووصفه وكلماته الدلالية وغيرها: رجوع للّغة الأخرى إن لم تُترجم (الموقع العام فقط)
+	if (langFallbackActive()) {
+		$site = langFallbackRow($site);
 	}
 	// قيم افتراضية للإعدادات الجديدة (لغة الموقع / نوع الموقع) التي قد لا تملك بعد
 	// صفاً بجدول settings في التركيبات القديمة — تحافظ على السلوك الحالي تماماً كما هو

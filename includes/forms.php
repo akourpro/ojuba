@@ -95,6 +95,10 @@ function formPick($ar, $en, $lang = null)
 	if ($lang === 'en' && trim((string) $en) !== '') {
 		return (string) $en;
 	}
+	// عربي فارغ وإنجليزي موجود: اعرض الإنجليزي بدل الفراغ
+	if (trim((string) $ar) === '' && trim((string) $en) !== '') {
+		return (string) $en;
+	}
 	return (string) $ar;
 }
 
