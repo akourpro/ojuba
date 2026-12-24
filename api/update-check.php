@@ -1,4 +1,5 @@
 <?php
+defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/minimal.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
 /**
  * نقطة عامة (بدون تسجيل دخول، GET فقط) تُشغِّل الفحص الدوري التلقائي لوجود
  * إصدار جديد من السكربت على GitHub — تُستدعى كـ"نبضة" خفيفة (fetch بلا

@@ -1,15 +1,6 @@
 <?php
-// بوتستراب صريح بدل الاعتماد على auto_prepend_file (بعض الاستضافات لا تدعمه
-// إطلاقاً — راجع تعليق abma/autoload.php لتفاصيل كاملة). آمن حتى لو نجح
-// auto_prepend_file أيضاً على استضافات أخرى، لأن require_once يتجاهل أي
-// تحميل مكرَّر لنفس الملف تلقائياً.
-$__d = __DIR__;
-while (!is_file($__d . '/autoload.php') && $__d !== dirname($__d)) {
-    $__d = dirname($__d);
-}
-require_once $__d . '/autoload.php';
-?>
-<?php function h($v)
+defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/autoload.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
+ function h($v)
 {
   return htmlspecialchars($v ?? '', ENT_QUOTES, 'UTF-8');
 } ?>
@@ -35,16 +26,36 @@ if (isset($_POST['submit'])) {
       $image = $filename;
     }
     $url = safer($_POST['url'] ?? '');
+    $icon = safer($_POST['icon'] ?? '');
     if (!empty($_POST['completion_date'])) {
       $completion_date = safer($_POST['completion_date'] ?? '');
     } else {
       $completion_date = null;
     }
+    $category = null;
+    if (!empty($_POST['category'])) {
+      dbSelect("categories", "id", "WHERE id = ? LIMIT 1", [$_POST['category']]);
+      if ($countrows == 1) {
+        $category = (int) $_POST['category'];
+      }
+    }
     $status = safer($_POST['status'] ?? '');
     $date = date('Y-m-d H:i:s');
 
-    $columns = "name, name_en, description, description_en, slug, image, url, completion_date, status, date";
-    $values = [$name, $name_en, $description, $description_en, $slug, $image, $url, $completion_date, $status, $date];
+    $columns = "name, name_en, description, description_en, slug, image, url, completion_date, category, status, date";
+    $values = [$name, $name_en, $description, $description_en, $slug, $image, $url, $completion_date, $category, $status, $date];
+    if (portfolioIconColumnExists()) {
+      $columns .= ", icon";
+      $values[] = $icon;
+    }
+    if (portfolioGalleryColumnExists()) {
+      $columns .= ", gallery";
+      $values[] = json_encode(portfolioGalleryUpload('gallery', '../../files/portfolio'));
+    }
+    if (portfolioGalleryEnColumnExists()) {
+      $columns .= ", gallery_en";
+      $values[] = json_encode(portfolioGalleryUpload('gallery_en', '../../files/portfolio'));
+    }
     dbInsert("portfolio", $columns, $values);
     sweet("success", "تم", "تمت الإضافة بنجاح", "portfolio");
     die();
@@ -102,6 +113,29 @@ if (isset($_POST['submit'])) {
           <label>رابط المعاينة</label>
         </div>
       </div>
+      <?php if (portfolioGalleryColumnExists()): ?>
+      <div class="col-12">
+        <label class="form-label fw-semibold">لقطات الشاشة <small class="text-muted">(صور من داخل النظام/العمل — تُعرض بصفحة العمل، شاشات الكمبيوتر: عرض 1920 × ارتفاع 1200 بكسل (وكحد أدنى 1440 × 900). تطبيق الجوال: عرض 1080 × ارتفاع 2340 بكسل، أو لقطة الشاشة الأصلية من الجوال — تُعرض تلقائياً داخل إطار هاتف)</small></label>
+        <input type="file" class="form-control" name="gallery[]" accept="image/*" multiple>
+      </div>
+      <?php endif; ?>
+      <?php if (portfolioGalleryEnColumnExists()): ?>
+      <div class="col-12">
+        <label class="form-label fw-semibold">لقطات الشاشة (انجليزي) <small class="text-muted">(اختياري — إن تُركت فارغة تعرض النسخة الإنجليزية اللقطات العربية)</small></label>
+        <input type="file" class="form-control" name="gallery_en[]" accept="image/*" multiple>
+      </div>
+      <?php endif; ?>
+      <?php if (portfolioIconColumnExists()): ?>
+      <div class="col-md-6">
+        <div class="input-group">
+          <div class="form-floating form-floating-outline">
+            <input type="text" class="form-control" name="icon" id="portfolioIcon" dir="ltr" value="<?php echo htmlspecialchars($icon ?? '', ENT_QUOTES, 'UTF-8') ?>" placeholder="#704cf7">
+            <label>الأيقونة <small class="text-muted">(أو كود لون مثل #704cf7)</small></label>
+          </div>
+          <input type="color" class="form-control form-control-color" style="max-width:56px;height:auto" id="portfolioIconPicker" title="اختر لوناً" oninput="document.getElementById('portfolioIcon').value=this.value">
+        </div>
+      </div>
+      <?php endif; ?>
       <div class="col-md-6">
         <div class="form-floating form-floating-outline">
           <input type="text" class="form-control" name="slug" value="<?php echo $slug ?? ''; ?>" id="slug" data-id="" onkeyup="this.value = this.value.replace(/[^a-zA-Z0-9-_]/g, '')" placeholder="رابط العمل (slug)">
@@ -151,5 +185,11 @@ if (isset($_POST['submit'])) {
 <script>
   $('.select2').select2();
 </script>
-<script src="js/editor.js"></script>
+<script src="js/editor.js?v=3"></script>
 <script src="js/portfolio.js"></script>
+<script>
+  (function () {
+    var t = document.getElementById('portfolioIcon'), p = document.getElementById('portfolioIconPicker');
+    if (t && p && /^#[0-9a-f]{6}$/i.test(t.value.trim())) p.value = t.value.trim();
+  })();
+</script>

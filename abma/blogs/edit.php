@@ -1,15 +1,5 @@
 <?php
-// بوتستراب صريح بدل الاعتماد على auto_prepend_file (بعض الاستضافات لا تدعمه
-// إطلاقاً — راجع تعليق abma/autoload.php لتفاصيل كاملة). آمن حتى لو نجح
-// auto_prepend_file أيضاً على استضافات أخرى، لأن require_once يتجاهل أي
-// تحميل مكرَّر لنفس الملف تلقائياً.
-$__d = __DIR__;
-while (!is_file($__d . '/autoload.php') && $__d !== dirname($__d)) {
-    $__d = dirname($__d);
-}
-require_once $__d . '/autoload.php';
-?>
-<?php
+defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/autoload.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
 $id = numer($_GET['id']);
 dbSelect("blogs", "*", "WHERE id = ? LIMIT 1", [$id]);
 if ($countrows == 0) {
@@ -68,6 +58,22 @@ if (isset($_POST['submit'])) {
                 $up = up($image, "image", "../../files/blogs", 20);
                 if ($up) {
                     dbUpdate("blogs", "image = ?", [$filename, $id], "WHERE id = ? LIMIT 1");
+                }
+            }
+            if (blogsImageEnColumnExists()) {
+                // صورة المقال الإنجليزية (اختيارية): رفع جديدة، أو إزالة الحالية للرجوع للصورة العربية
+                if (!empty($_FILES['image_en']['name'])) {
+                    if (!empty($page['image_en'])) {
+                        @unlink("../../files/blogs/" . basename($page['image_en']));
+                    }
+                    $filename = null;
+                    up("post-" . $id . "-en", "image_en", "../../files/blogs", 20);
+                    if (!empty($filename)) {
+                        dbUpdate("blogs", "image_en = ?", [$filename, $id], "WHERE id = ? LIMIT 1");
+                    }
+                } elseif (!empty($_POST['image_en_remove']) && !empty($page['image_en'])) {
+                    @unlink("../../files/blogs/" . basename($page['image_en']));
+                    dbUpdate("blogs", "image_en = ?", [null, $id], "WHERE id = ? LIMIT 1");
                 }
             }
             if (function_exists('do_action')) {
@@ -177,6 +183,25 @@ if (isset($_POST['submit'])) {
                     <label>صورة المقالة الحالية</label>
                 </div>
             </div>
+            <?php if (blogsImageEnColumnExists()): ?>
+            <div class="col-md-6">
+                <div class="form-floating form-floating-outline">
+                    <input type="file" class="form-control" id="imageInputEn" name="image_en" accept="image/*">
+                    <label>صورة المقالة (انجليزي) <sup class="text-warning">(اختياري — إن تُركت فارغة تُستخدم الصورة العربية)</sup></label>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-secondary mt-2 media-picker-btn" data-target="#imageInputEn"><i class="mdi mdi-image-multiple-outline"></i> اختر من المكتبة</button>
+            </div>
+            <div class="col-md-6">
+                <?php if (!empty($page['image_en'])): ?>
+                <img src="../files/blogs/<?php echo htmlspecialchars($page['image_en'], ENT_QUOTES, 'UTF-8') ?>" alt="" class="img-fluid rounded" style="max-width:100%;height:auto">
+                <div class="form-check mt-2"><input class="form-check-input" type="checkbox" name="image_en_remove" value="1" id="imageEnRemove"><label class="form-check-label" for="imageEnRemove">إزالة الصورة الإنجليزية واستخدام العربية</label></div>
+                <?php else: ?>
+                <div class="text-muted small pt-3">لا توجد صورة إنجليزية — النسخة الإنجليزية تعرض الصورة العربية.</div>
+                <?php endif; ?>
+            </div>
+            <?php elseif (isOwner()): ?>
+            <div class="col-12"><div class="alert alert-warning mb-0">لتخصيص صورة مختلفة للنسخة الإنجليزية شغّل ترحيل المقالات مرة واحدة: <a href="<?php echo htmlspecialchars($site['site_url'], ENT_QUOTES, 'UTF-8') ?>abma/blogs/migrate">تجهيز الآن</a></div></div>
+            <?php endif; ?>
             <?php if (blogsFeaturedColumnExists()): ?>
             <div class="col-md-6">
                 <div class="form-check form-switch mt-2">
@@ -217,5 +242,5 @@ if (isset($_POST['submit'])) {
 <script>
     $('.select2').select2();
 </script>
-<script src="js/editor.js"></script>
+<script src="js/editor.js?v=3"></script>
 <script src="js/blogs.js"></script>

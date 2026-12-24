@@ -1,11 +1,4 @@
-<?php
-
-$__d = __DIR__;
-while (!is_file($__d . '/autoload.php') && $__d !== dirname($__d)) {
-    $__d = dirname($__d);
-}
-require_once $__d . '/autoload.php';
-?>
+<?php defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/autoload.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini) ?>
 <title>انشاء مقالة جديدة</title>
 <?php
 $status = '';
@@ -61,6 +54,13 @@ if (isset($_POST['submit'])) {
                 }
             }
 
+            if (blogsImageEnColumnExists() && !empty($_FILES['image_en']['name'])) {
+                $filename = null;
+                up("post-" . $id . "-en", "image_en", "../../files/blogs", 20);
+                if (!empty($filename)) {
+                    dbUpdate("blogs", "image_en = ?", [$filename, $id], "WHERE id = ? LIMIT 1");
+                }
+            }
             if (function_exists('do_action')) {
                 do_action('ojuba_blog_saved', $id, true);
             }
@@ -163,6 +163,15 @@ if (isset($_POST['submit'])) {
                 </div>
                 <button type="button" class="btn btn-sm btn-outline-secondary mt-2 media-picker-btn" data-target="#imageInputNew"><i class="mdi mdi-image-multiple-outline"></i> اختر من المكتبة</button>
             </div>
+            <?php if (blogsImageEnColumnExists()): ?>
+            <div class="col-md-6">
+                <div class="form-floating form-floating-outline">
+                    <input type="file" class="form-control" id="imageInputEn" name="image_en" accept="image/*">
+                    <label>صورة المقالة (انجليزي) <sup class="text-warning">(اختياري — إن تُركت فارغة تُستخدم الصورة العربية)</sup></label>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-secondary mt-2 media-picker-btn" data-target="#imageInputEn"><i class="mdi mdi-image-multiple-outline"></i> اختر من المكتبة</button>
+            </div>
+            <?php endif; ?>
             <?php if (blogsFeaturedColumnExists()): ?>
                 <div class="col-md-6">
                     <label class="switch switch-lg">
@@ -205,5 +214,5 @@ if (isset($_POST['submit'])) {
 <script>
     $('.select2').select2();
 </script>
-<script src="js/editor.js"></script>
+<script src="js/editor.js?v=3"></script>
 <script src="js/blogs.js"></script>

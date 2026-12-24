@@ -1,15 +1,6 @@
 <?php
-// بوتستراب صريح بدل الاعتماد على auto_prepend_file (بعض الاستضافات لا تدعمه
-// إطلاقاً — راجع تعليق abma/autoload.php لتفاصيل كاملة). آمن حتى لو نجح
-// auto_prepend_file أيضاً على استضافات أخرى، لأن require_once يتجاهل أي
-// تحميل مكرَّر لنفس الملف تلقائياً.
-$__d = __DIR__;
-while (!is_file($__d . '/autoload.php') && $__d !== dirname($__d)) {
-    $__d = dirname($__d);
-}
-require_once $__d . '/autoload.php';
-?>
-<?php function h($v)
+defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/autoload.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
+ function h($v)
 {
   return htmlspecialchars($v ?? '', ENT_QUOTES, 'UTF-8');
 } ?>
@@ -134,7 +125,7 @@ if (isset($_POST['submit'])) {
   </form>
 </div>
 
-<script src="js/editor.js"></script>
+<script src="js/editor.js?v=3"></script>
 <script src="js/services.js"></script>
 <script>
   function previewSelectedImage(event) {

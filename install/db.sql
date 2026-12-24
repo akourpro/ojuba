@@ -264,6 +264,7 @@ CREATE TABLE `portfolio` (
   `slug` varchar(255) DEFAULT NULL,
   `image` varchar(255) DEFAULT NULL,
   `url` varchar(255) DEFAULT NULL,
+  `icon` varchar(100) DEFAULT NULL,
   `completion_date` date DEFAULT NULL,
   `category` int(11) DEFAULT NULL,
   `status` varchar(30) DEFAULT NULL,

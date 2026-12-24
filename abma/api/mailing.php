@@ -1,10 +1,5 @@
 <?php
-// بوتستراب صريح خفيف (بدون تسجيل دخول تلقائي أو هيدر/فوتر إداري — هذا الملف
-// صفحة دخول/خروج أو نقطة AJAX تتحقق من الصلاحيات بنفسها) بدل الاعتماد على
-// auto_prepend_file. راجع تعليق abma/minimal.php لتفاصيل كاملة.
-require_once dirname(__DIR__) . '/minimal.php';
-?>
-<?php
+defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/minimal.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
 header('Content-Type: application/json; charset=utf-8');
 
 /**
@@ -138,7 +133,7 @@ function mailing_render_template($templateHtml, $email, $contactData)
 }
 
 if ($action === 'delete_list') {
-
+    $csrf->verify('ajax');
     $id = numer($data['id'] ?? 0);
 
     dbSelect("email_campaigns", "id", "WHERE list_id = ? LIMIT 1", [$id]);
@@ -158,7 +153,7 @@ if ($action === 'delete_list') {
 }
 
 if ($action === 'add_campaign_list') {
-
+    $csrf->verify('ajax');
     $campaignId = numer($data['campaign_id'] ?? 0);
     $listId = numer($data['list_id'] ?? 0);
 
@@ -191,7 +186,7 @@ if ($action === 'add_campaign_list') {
 }
 
 if ($action === 'remove_campaign_list') {
-
+    $csrf->verify('ajax');
     $campaignId = numer($data['campaign_id'] ?? 0);
     $listId = numer($data['list_id'] ?? 0);
 
@@ -230,7 +225,7 @@ if ($action === 'get_list_contacts_for_campaign') {
 }
 
 if ($action === 'add_recipients') {
-
+    $csrf->verify('ajax');
     $campaignId = numer($data['campaign_id'] ?? 0);
     $listId = numer($data['list_id'] ?? 0);
     $contactIds = $data['contact_ids'] ?? [];
@@ -298,7 +293,7 @@ if ($action === 'add_recipients') {
 }
 
 if ($action === 'delete_contact') {
-
+    $csrf->verify('ajax');
     $id = numer($data['id'] ?? 0);
     dbDelete("email_list_contacts", "WHERE id = ? LIMIT 1", [$id]);
     echo json_encode(['status' => true, 'message' => 'تم الحذف']);
@@ -306,7 +301,7 @@ if ($action === 'delete_contact') {
 }
 
 if ($action === 'delete_campaign') {
-
+    $csrf->verify('ajax');
     $id = numer($data['id'] ?? 0);
     dbSelect("email_campaigns", "*", "WHERE id = ? LIMIT 1", [$id]);
     if ($countrows === 1) {
@@ -337,7 +332,7 @@ if ($action === 'delete_campaign') {
 }
 
 if ($action === 'send_batch') {
-
+    $csrf->verify('ajax');
     $campaignId = numer($data['campaign_id'] ?? 0);
 
     dbSelect("email_campaigns", "*", "WHERE id = ? LIMIT 1", [$campaignId]);
@@ -445,6 +440,96 @@ if ($action === 'send_batch') {
         'sent_total' => $sentTotal,
         'total' => $total,
         'done' => $isDone,
+    ]);
+    exit;
+}
+
+// إرسال مباشر لإيميل/إيميلات محدَّدة يدوياً — بدون إنشاء حملة، وبدون إضافتهم
+// كجهات اتصال بأي قائمة بريدية. الحد الأقصى للمستلمين بالطلب الواحد محدود
+// (متغيّر $maxDirectRecipients أدناه) تفادياً لتجاوز حد وقت تنفيذ PHP
+// بالاستضافات المشتركة، بما أن الإرسال هنا متزامن بالكامل (لا يوجد نظام
+// دفعات/استكمال لاحق كالحملات) — لعدد أكبر، يُقسَّم على أكثر من عملية إرسال يدوية.
+if ($action === 'send_direct') {
+    $csrf->verify('ajax');
+    $maxDirectRecipients = 30;
+
+    $subject = safer(trim((string)($data['subject'] ?? '')));
+    $contentType = (($data['content_type'] ?? 'text') === 'html') ? 'html' : 'text';
+    $bodyRaw = (string)($data['body'] ?? '');
+    $emailsInput = $data['emails'] ?? [];
+
+    if ($subject === '') {
+        echo json_encode(['status' => false, 'message' => 'عنوان الرسالة مطلوب']);
+        exit;
+    }
+    if (trim($bodyRaw) === '') {
+        echo json_encode(['status' => false, 'message' => 'محتوى الرسالة مطلوب']);
+        exit;
+    }
+
+    // يقبل مصفوفة (المتوقع من الواجهة) أو نصاً خاماً كاحتياط، مفصولاً بفواصل/أسطر جديدة
+    if (!is_array($emailsInput)) {
+        $emailsInput = preg_split('/[\s,;]+/', (string)$emailsInput, -1, PREG_SPLIT_NO_EMPTY);
+    }
+
+    $validEmails = [];
+    $invalidEmails = [];
+    foreach ($emailsInput as $e) {
+        $e = trim((string)$e);
+        if ($e === '') continue;
+        if (filter_var($e, FILTER_VALIDATE_EMAIL)) {
+            $validEmails[$e] = true; // مفتاح المصفوفة يمنع التكرار تلقائياً
+        } else {
+            $invalidEmails[] = $e;
+        }
+    }
+    $validEmails = array_keys($validEmails);
+
+    if (empty($validEmails)) {
+        echo json_encode(['status' => false, 'message' => 'لا يوجد بريد إلكتروني صالح واحد على الأقل بالقائمة المُدخَلة', 'invalid_emails' => $invalidEmails]);
+        exit;
+    }
+    if (count($validEmails) > $maxDirectRecipients) {
+        echo json_encode(['status' => false, 'message' => 'الحد الأقصى ' . $maxDirectRecipients . ' بريداً إلكترونياً بالإرسال المباشر الواحد — قسّم القائمة على أكثر من عملية إرسال']);
+        exit;
+    }
+
+    // نص عادي: تُرمَّز الحروف الخاصة ثم تُحوَّل الأسطر الجديدة لـ<br> (نفس ما يراه
+    // المستخدم بخانة الإدخال، دون أي HTML فعلي). كود HTML: يُرسَل كما هو خاماً بدون
+    // أي تنقية (بدون safer()/HTMLPurifier) — نفس اصطلاح حقل "code" بوحدة الإعلانات
+    // وحقل "bio" بفريق العمل: موثوق لأن هذه الصفحة owner-only بالكامل.
+    if ($contentType === 'text') {
+        $finalBody = nl2br(htmlspecialchars($bodyRaw, ENT_QUOTES, 'UTF-8'));
+    } else {
+        $finalBody = $bodyRaw;
+    }
+
+    $sendPayload = [];
+    foreach ($validEmails as $email) {
+        $sendPayload[] = ['email' => $email, 'body' => $finalBody];
+    }
+
+    $sendResults = sendBulkBatch($subject, $sendPayload, [], MAILING_DELAY_MICROSECONDS);
+    $sentCount = 0;
+    $failedCount = 0;
+    foreach ($sendResults as $r) {
+        if ($r['ok']) {
+            $sentCount++;
+        } else {
+            $failedCount++;
+        }
+    }
+
+    logAction(
+        'mailing_direct_send',
+        'إرسال مباشر: ' . $sentCount . ' بريد ناجح' . ($failedCount ? '، ' . $failedCount . ' فشل' : '') . ' — الموضوع: ' . $subject
+    );
+
+    echo json_encode([
+        'status' => true,
+        'message' => 'تم الإرسال: ' . $sentCount . ' ناجح' . ($failedCount ? '، ' . $failedCount . ' فشل' : '') . (!empty($invalidEmails) ? ' (تم تجاهل ' . count($invalidEmails) . ' بريد غير صالح)' : ''),
+        'results' => $sendResults,
+        'invalid_emails' => $invalidEmails,
     ]);
     exit;
 }

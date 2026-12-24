@@ -1,26 +1,38 @@
 <?php
 
 /**
- * AUTO LOAD WITH HEADER
+ * AUTO LOAD WITH HEADER (الموقع العام)
  */
-
-set_include_path(__DIR__ . PATH_SEPARATOR . get_include_path());
-
-if (!is_file(__DIR__ . '/includes/config.php')) {
-	$__docRoot = rtrim(str_replace('\\', '/', $_SERVER['DOCUMENT_ROOT'] ?? ''), '/');
-	$__siteRoot = rtrim(str_replace('\\', '/', __DIR__), '/');
-	$__basePath = '';
-	if ($__docRoot !== '' && strpos($__siteRoot, $__docRoot) === 0) {
-		$__basePath = substr($__siteRoot, strlen($__docRoot));
-	}
+/*
+ * بوتستراب صريح — لا يعتمد على auto_prepend_file/include_path من .htaccess أو .user.ini
+ * (كلاهما غير مضمون عبر الاستضافات وكان سبب أخطاء 500). كل ملف دخول يبدأ بسطر
+ * `defined('OJUBA_BOOT') || require_once .../<هذا الملف>;` فيعمل الموقع على أي سيرفر.
+ */
+if (defined('OJUBA_BOOT')) {
+	return;
+}
+define('OJUBA_BOOT', 'site');
+$__ojubaRoot = __DIR__;
+set_include_path($__ojubaRoot . PATH_SEPARATOR . get_include_path());
+if (!is_file($__ojubaRoot . '/includes/config.php')) {
+	// موقع لم يُثبَّت بعد: توجيه لمعالج التثبيت بدل خطأ قاتل
+	$__docRoot = rtrim(str_replace('\\', '/', (string) ($_SERVER['DOCUMENT_ROOT'] ?? '')), '/');
+	$__siteRoot = rtrim(str_replace('\\', '/', $__ojubaRoot), '/');
+	$__basePath = ($__docRoot !== '' && strpos($__siteRoot, $__docRoot) === 0) ? substr($__siteRoot, strlen($__docRoot)) : '';
 	header('Location: ' . $__basePath . '/install/');
 	exit;
 }
 
-require_once __DIR__ . '/includes/config.php';
+require_once $__ojubaRoot . '/includes/config.php';
+require_once $__ojubaRoot . '/includes/functions.php';
 
-require_once __DIR__ . '/includes/functions.php';
-
+// وضع "الصيانة" أثناء تحديث السكربت: ملف علامة .maintenance بجذر الموقع
+// (يُنشئه/يُزيله updaterApplyUpdate() تلقائياً بـ includes/updater.php أثناء
+// نسخ ملفات الإصدار الجديد فعلياً). يخص الموقع العام فقط — لوحة التحكم
+// (abma/*) تستخدم سلسلة auto_prepend_file منفصلة تماماً (abma/autoload.php)
+// فتبقى تعمل دائماً حتى يتابع صاحب الموقع تقدّم التحديث. نقاط api/*.php
+// العامة مستثناة أيضاً (JSON، ليست صفحات زوار، وبعضها جزء من آلية التحديث
+// نفسها مثل api/update-check.php) — لا تلمس هذا الاستثناء بأي كود مستقبلي.
 $maintenanceFlag = getpath() . '.maintenance';
 $isApiRequest = strpos($_SERVER['SCRIPT_NAME'] ?? '', '/api/') !== false;
 if (is_file($maintenanceFlag) && !$isApiRequest) {
@@ -35,12 +47,14 @@ if (is_file($maintenanceFlag) && !$isApiRequest) {
 	exit;
 }
 
+// وضع معاينة القوالب: يبدّل $site['theme'] مؤقتاً (owner فقط) قبل تحميل Twig
+// إن كانت المعاينة مفعّلة بجلسة لوحة التحكم — انظر previewModeInit() بـ functions.php
 previewModeInit();
 
-require_once __DIR__ . '/includes/csrf.php';
+require_once $__ojubaRoot . '/includes/csrf.php';
 $csrf = new CSRF_Protect('_csrf', "OJUBA-abma");
 
 
 
 // Load the Twig functions
-require_once __DIR__ . '/twigload.php';
+require_once $__ojubaRoot . '/twigload.php';

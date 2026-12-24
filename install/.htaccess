@@ -1,16 +1,4 @@
-<IfModule mod_php.c>
-	php_value auto_prepend_file none
-	php_value auto_append_file none
-</IfModule>
-<IfModule mod_php7.c>
-	php_value auto_prepend_file none
-	php_value auto_append_file none
-</IfModule>
-<IfModule mod_php8.c>
-	php_value auto_prepend_file none
-	php_value auto_append_file none
-</IfModule>
-
-DirectoryIndex index.php
-
-Options -Indexes -MultiViews
+# ملاحظة توافق: هذا الملف يحتوي توجيهات Apache الأساسية فقط (إعادة كتابة الروابط والحجب).
+# لا php_value/php_flag ولا Options ولا ErrorDocument بمسار مطلق — كلها تختلف من استضافة
+# لأخرى وتسبب خطأ 500. تحميل السكربت يتم داخل كود PHP نفسه (OJUBA_BOOT)، فلا يحتاج أي إعداد.
+# معالج التثبيت مستقل تماماً (لا يحمّل autoload.php)، فلا يحتاج أي إعداد هنا.

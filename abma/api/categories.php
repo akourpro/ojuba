@@ -1,10 +1,5 @@
 <?php
-// بوتستراب صريح خفيف (بدون تسجيل دخول تلقائي أو هيدر/فوتر إداري — هذا الملف
-// صفحة دخول/خروج أو نقطة AJAX تتحقق من الصلاحيات بنفسها) بدل الاعتماد على
-// auto_prepend_file. راجع تعليق abma/minimal.php لتفاصيل كاملة.
-require_once dirname(__DIR__) . '/minimal.php';
-?>
-<?php
+defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/minimal.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
 if (!login_check_admin()) {
     http_response_code(403);
     die("غير مصرح لك الوصول إلى هذه الصفحة");
@@ -17,7 +12,7 @@ $action = safer(@$data->action);
 
 if (!empty($action)) {
     if ($action === "add") {
-
+        $csrf->verify('ajax');
         $name = safer($data->name);
         $name_en = safer($data->name_en);
 
@@ -35,7 +30,7 @@ if (!empty($action)) {
     }
 
     if ($action === "edit") {
-
+        $csrf->verify('ajax');
         $id = numer($data->id);
         $name = safer($data->name);
         $name_en = safer($data->name_en);
@@ -80,7 +75,7 @@ if (!empty($action)) {
     }
 
     if ($action === "delete") {
-
+        $csrf->verify('ajax');
         $id = numer($data->id);
 
         if (!empty($id)) {

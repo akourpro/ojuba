@@ -1,15 +1,17 @@
 <?php
-// بوتستراب صريح خفيف (بدون تسجيل دخول تلقائي أو هيدر/فوتر إداري — هذا الملف
-// صفحة دخول/خروج أو نقطة AJAX تتحقق من الصلاحيات بنفسها) بدل الاعتماد على
-// auto_prepend_file. راجع تعليق abma/minimal.php لتفاصيل كاملة.
-require_once dirname(__DIR__) . '/minimal.php';
-?>
-<?php
+defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/minimal.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
 header('Content-Type: application/json; charset=utf-8');
 
 // DB CONFIG & FUNCTIONS
 include_once 'includes/config.php';
 include_once 'includes/functions.php';
+
+// كانت قائمة الرسائل (action=list) متاحة بلا تسجيل دخول — أصبحت تتطلب حساب لوحة تحكم
+if (!login_check_admin()) {
+    http_response_code(403);
+    echo json_encode(['status' => false, 'message' => 'سجّل دخولك أولاً']);
+    exit;
+}
 
 $raw = file_get_contents('php://input');
 $data  = json_decode($raw, true);
@@ -61,7 +63,7 @@ if ($action === 'list') {
 }
 
 if ($action === 'reply') {
-
+    $csrf->verify('ajax');
     $id = numer($data['id'] ?? 0);
     $subjectRaw = trim($data['subject'] ?? '');
     $messageRaw = trim($data['message'] ?? '');
@@ -137,7 +139,7 @@ if ($action === 'reply') {
 }
 
 if ($action === 'mark_seen') {
-
+    $csrf->verify('ajax');
     $id = numer($data['id'] ?? 0);
     if (!$id) {
         echo json_encode(['status' => false, 'message' => 'معرّف غير صالح']);

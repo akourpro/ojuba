@@ -1,6 +1,8 @@
 <?php
 
 include_once 'includes/hooks.php';
+include_once __DIR__ . '/forms.php'; // باني النماذج (دوال فقط)
+include_once __DIR__ . '/landing.php'; // باني صفحات الهبوط (دوال فقط)
 
 include_once 'includes/libs/HTMLPurifier/HTMLPurifier.auto.php';
 
@@ -428,6 +430,366 @@ function businessTypeOptions()
  * قيمة Schema.org @type المناسبة لنوع الموقع الحالي (إعداد business_type)،
  * تُستخدم بدل القيمة الثابتة "Organization" في كل صفحات schema.org.
  */
+/* ============================================================
+ * Schema.org (JSON-LD) — دوال مشتركة لكل الصفحات
+ * ------------------------------------------------------------
+ * كل صفحة تبني "@graph" واحداً: Organization (بمعرّف ثابت #organization) + WebSite (#website)
+ * + WebPage للصفحة + BreadcrumbList + الكيان الرئيسي (مقال/عمل/قائمة...). العُقد تُربط ببعضها
+ * عبر "@id" بدل تكرار بيانات الجهة في كل كائن. الروابط تُبنى بنفس قاعدة الـcanonical بالقوالب
+ * (إضافة ?lang=ar للنسخة العربية) حتى يتطابق "url" بالـschema مع canonical الصفحة.
+ * ============================================================ */
+
+/** لغة المحتوى الحالية لـ inLanguage. */
+function schemaLang()
+{
+	return (($_COOKIE['lang'] ?? 'ar') === 'ar') ? 'ar' : 'en';
+}
+
+/** اسم ووصف الموقع بلغة الصفحة الحالية. */
+function schemaSiteName()
+{
+	global $site;
+	return unescapeSafe(schemaLang() === 'en' ? (($site['name_en'] ?? '') ?: $site['name']) : $site['name']);
+}
+function schemaSiteDescription()
+{
+	global $site;
+	return schemaText(schemaLang() === 'en' ? (($site['description_en'] ?? '') ?: ($site['description'] ?? '')) : ($site['description'] ?? ''), 400);
+}
+
+/** رابط الصفحة كما يظهر بـ canonical (يُضاف ?lang=ar للعربية). */
+function schemaPageUrl($url)
+{
+	return schemaLang() === 'ar' ? $url . (strpos($url, '?') === false ? '?' : '&') . 'lang=ar' : $url;
+}
+
+/** رابط شعار الموقع الفعلي (الملون إن وُجد) — '' إن لم يُرفع شعار. */
+function schemaLogoUrl()
+{
+	global $site;
+	foreach (['logo_color', 'logo'] as $k) {
+		if (!empty($site[$k]) && is_file(getpath() . 'files/images/' . $site[$k])) {
+			return $site['site_url'] . 'files/images/' . $site[$k];
+		}
+	}
+	return '';
+}
+
+/** حسابات التواصل كروابط كاملة (تقبل اسم مستخدم أو رابطاً كاملاً)، الفارغ يُتجاهل. */
+function schemaSameAs()
+{
+	global $site;
+	$bases = [
+		'facebook' => 'https://www.facebook.com/', 'twitter' => 'https://x.com/', 'instagram' => 'https://www.instagram.com/',
+		'linkedin' => 'https://www.linkedin.com/company/', 'youtube' => 'https://www.youtube.com/', 'snapchat' => 'https://www.snapchat.com/add/',
+		'telegram' => 'https://t.me/', 'github' => 'https://github.com/',
+	];
+	$out = [];
+	foreach ($bases as $k => $base) {
+		$v = trim((string)($site[$k] ?? ''));
+		if ($v === '' || $v === '#') {
+			continue;
+		}
+		$out[] = preg_match('#^https?://#i', $v) ? $v : $base . ltrim($v, '@/');
+	}
+	return array_values(array_unique($out));
+}
+
+/** مرجع مختصر لعقدة الجهة (يُستخدم بـ author/publisher/provider). */
+function schemaOrgRef()
+{
+	global $site;
+	return ['@id' => $site['site_url'] . '#organization'];
+}
+
+/** عقدة الجهة (صاحب الموقع) كاملة — نوعها حسب إعداد "نوع الموقع" (businessSchemaType()). */
+function schemaOrganization()
+{
+	global $site;
+	$node = [
+		'@type' => businessSchemaType(),
+		'@id' => $site['site_url'] . '#organization',
+		'name' => schemaSiteName(),
+		'url' => $site['site_url'],
+	];
+	if (schemaSiteDescription() !== '') {
+		$node['description'] = schemaSiteDescription();
+	}
+	$isPerson = ($node['@type'] === 'Person');
+	$logo = $isPerson ? '' : schemaLogoUrl(); // شعار الموقع خاصية للجهات فقط — الشخص يأخذ image من schemaPersonExtra()
+	if ($logo !== '') {
+		$node['logo'] = ['@type' => 'ImageObject', '@id' => $site['site_url'] . '#logo', 'url' => $logo, 'contentUrl' => $logo, 'caption' => schemaSiteName()];
+		if ($node['@type'] !== 'Person') {
+			$node['image'] = ['@id' => $site['site_url'] . '#logo'];
+		}
+	}
+	$email = trim((string)($site['site_mail'] ?? ''));
+	$phone = preg_replace('/[^0-9+]/', '', (string)($site['site_phone'] ?? ''));
+	if ($phone === '' && !empty($site['whatsapp_number'])) {
+		$phone = '+' . ltrim(preg_replace('/[^0-9]/', '', $site['whatsapp_number']), '0');
+	}
+	if ($email !== '') {
+		$node['email'] = $email;
+	}
+	if ($phone !== '' && strlen($phone) > 5) {
+		$node['telephone'] = $phone;
+	}
+	if (!$isPerson && ($email !== '' || ($phone !== '' && strlen($phone) > 5))) {
+		$cp = ['@type' => 'ContactPoint', 'contactType' => 'customer support', 'availableLanguage' => ogLanguages() === ['ar'] ? ['Arabic'] : (ogLanguages() === ['en'] ? ['English'] : ['Arabic', 'English'])];
+		if ($email !== '') {
+			$cp['email'] = $email;
+		}
+		if (isset($node['telephone'])) {
+			$cp['telephone'] = $node['telephone'];
+		}
+		$node['contactPoint'] = [$cp];
+	}
+	$location = trim(strip_tags((string)(schemaLang() === 'en' ? (($site['location_en'] ?? '') ?: ($site['location'] ?? '')) : ($site['location'] ?? ''))));
+	if ($location !== '' && $node['@type'] !== 'Person') {
+		// حقل الموقع نص حر (مثل "الرياض - المملكة العربية السعودية") فيُمرَّر كنص كما هو بدل تقسيمه تخميناً
+		$node['address'] = $location;
+	}
+	$same = schemaSameAs();
+	if ($same) {
+		$node['sameAs'] = $same;
+	}
+	if ($isPerson) {
+		$node = array_merge($node, schemaPersonExtra());
+	}
+	return $node;
+}
+
+/**
+ * حقول الشخص الإضافية (موقع شخصي/سيرة ذاتية) من theme.json ← "schema": {"person": {...}}.
+ * كل قيمة نصية تقبل نصاً واحداً أو {"ar": ..., "en": ...}. الحقول المدعومة:
+ * given_name, family_name, job_title, image (مسار داخل الموقع), knows_about (مصفوفة),
+ * languages [{name, code}], alumni_of [{name, url}], credentials [{name, issuer}],
+ * occupation {name, skills[]}, address {locality, region, country (رمز ISO), country_name},
+ * nationality (رمز أو اسم دولة), seeks (وصف نوع العمل المطلوب — schema.org/Demand).
+ */
+function schemaPersonExtra()
+{
+	global $site;
+	$cfg = themeSchemaConfig();
+	$p = (isset($cfg['person']) && is_array($cfg['person'])) ? $cfg['person'] : [];
+	if (!$p) {
+		return [];
+	}
+	$en = schemaLang() === 'en';
+	$t = function ($v) use ($en) {
+		if (is_array($v) && (isset($v['ar']) || isset($v['en']))) {
+			$v = $en ? ($v['en'] ?? $v['ar'] ?? '') : ($v['ar'] ?? $v['en'] ?? '');
+		}
+		return is_scalar($v) ? trim((string)$v) : $v;
+	};
+	$out = [];
+	foreach (['given_name' => 'givenName', 'family_name' => 'familyName', 'job_title' => 'jobTitle'] as $k => $prop) {
+		if (!empty($p[$k]) && $t($p[$k]) !== '') {
+			$out[$prop] = $t($p[$k]);
+		}
+	}
+	if (!empty($p['image'])) {
+		$rel = ltrim(str_replace('..', '', (string)$p['image']), '/');
+		if (is_file(getpath() . $rel)) {
+			$img = schemaImage($site['site_url'] . $rel, $site['site_url'] . '#personimage');
+			if ($img) {
+				$out['image'] = $img;
+			}
+		}
+	}
+	if (!empty($p['knows_about'])) {
+		$ka = $t($p['knows_about']);
+		if (is_array($ka) && $ka) {
+			$out['knowsAbout'] = array_values(array_filter(array_map('strval', $ka)));
+		}
+	}
+	if (!empty($p['languages']) && is_array($p['languages'])) {
+		$out['knowsLanguage'] = array_values(array_map(function ($l) use ($t) {
+			$n = ['@type' => 'Language', 'name' => $t($l['name'] ?? '')];
+			if (!empty($l['code'])) {
+				$n['alternateName'] = (string)$l['code'];
+			}
+			return $n;
+		}, $p['languages']));
+	}
+	if (!empty($p['alumni_of']) && is_array($p['alumni_of'])) {
+		$out['alumniOf'] = array_values(array_map(function ($o) use ($t) {
+			$n = ['@type' => 'EducationalOrganization', 'name' => $t($o['name'] ?? '')];
+			if (!empty($o['url'])) {
+				$n['url'] = (string)$o['url'];
+			}
+			return $n;
+		}, $p['alumni_of']));
+	}
+	if (!empty($p['credentials']) && is_array($p['credentials'])) {
+		$out['hasCredential'] = array_values(array_map(function ($c) use ($t) {
+			$n = ['@type' => 'EducationalOccupationalCredential', 'name' => $t($c['name'] ?? ''), 'credentialCategory' => 'certificate'];
+			if (!empty($c['issuer']) && $t($c['issuer']) !== '') {
+				$n['recognizedBy'] = ['@type' => 'Organization', 'name' => $t($c['issuer'])];
+			}
+			return $n;
+		}, $p['credentials']));
+	}
+	$addr = null;
+	if (!empty($p['address']) && is_array($p['address'])) {
+		$addr = ['@type' => 'PostalAddress'];
+		foreach (['locality' => 'addressLocality', 'region' => 'addressRegion', 'country' => 'addressCountry'] as $k => $prop) {
+			if (!empty($p['address'][$k]) && $t($p['address'][$k]) !== '') {
+				$addr[$prop] = $t($p['address'][$k]);
+			}
+		}
+		$out['address'] = $addr;
+	}
+	if (!empty($p['occupation']) && is_array($p['occupation'])) {
+		$o = $p['occupation'];
+		$occ = ['@type' => 'Occupation', 'name' => $t($o['name'] ?? ($out['jobTitle'] ?? ''))];
+		if (!empty($o['skills'])) {
+			$sk = $t($o['skills']);
+			if (is_array($sk)) {
+				$occ['skills'] = implode(', ', array_map('strval', $sk));
+			}
+		}
+		if ($addr && !empty($addr['addressCountry'])) {
+			$cName = !empty($p['address']['country_name']) ? $t($p['address']['country_name']) : $addr['addressCountry'];
+			$occ['occupationLocation'] = ['@type' => 'City', 'name' => $addr['addressLocality'] ?? '', 'containedInPlace' => ['@type' => 'Country', 'name' => $cName]];
+		}
+		$out['hasOccupation'] = $occ;
+	}
+	if (!empty($p['nationality'])) {
+		$out['nationality'] = ['@type' => 'Country', 'name' => $t($p['nationality'])];
+	}
+	if (!empty($p['seeks']) && $t($p['seeks']) !== '') {
+		$out['seeks'] = ['@type' => 'Demand', 'description' => $t($p['seeks'])];
+	}
+	return $out;
+}
+
+/** عقدة الموقع (WebSite) مع مربع البحث (SearchAction) إن كانت وحدة البحث مفعّلة. */
+function schemaWebSite()
+{
+	global $site;
+	$node = [
+		'@type' => 'WebSite',
+		'@id' => $site['site_url'] . '#website',
+		'url' => $site['site_url'],
+		'name' => schemaSiteName(),
+		'inLanguage' => ogLanguages() === ['ar', 'en'] ? ['ar', 'en'] : ogLanguages()[0],
+		'publisher' => schemaOrgRef(),
+	];
+	if (schemaSiteDescription() !== '') {
+		$node['description'] = schemaSiteDescription();
+	}
+	if (moduleEnabled('search')) {
+		$node['potentialAction'] = [
+			'@type' => 'SearchAction',
+			'target' => ['@type' => 'EntryPoint', 'urlTemplate' => routeUrl('search') . '?search={search_term_string}'],
+			'query-input' => 'required name=search_term_string',
+		];
+	}
+	return $node;
+}
+
+/** مسار التنقل: $items = [[الاسم, الرابط], ...] — الرئيسية تُضاف تلقائياً أولاً. */
+function schemaBreadcrumb($pageUrl, array $items)
+{
+	global $site, $lang;
+	$list = [['@type' => 'ListItem', 'position' => 1, 'name' => $lang['home'] ?? 'Home', 'item' => schemaPageUrl($site['site_url'])]];
+	$pos = 2;
+	foreach ($items as $it) {
+		$li = ['@type' => 'ListItem', 'position' => $pos++, 'name' => $it[0]];
+		if (!empty($it[1])) {
+			$li['item'] = schemaPageUrl($it[1]);
+		}
+		$list[] = $li;
+	}
+	return ['@type' => 'BreadcrumbList', '@id' => $pageUrl . '#breadcrumb', 'itemListElement' => $list];
+}
+
+/** عقدة WebPage للصفحة الحالية. $type: WebPage / CollectionPage / ContactPage / AboutPage / ItemPage. */
+function schemaWebPage($pageUrl, $name, $description = '', $type = 'WebPage', $extra = [])
+{
+	global $site;
+	$node = [
+		'@type' => $type,
+		'@id' => $pageUrl . '#webpage',
+		'url' => $pageUrl,
+		'name' => $name,
+		'isPartOf' => ['@id' => $site['site_url'] . '#website'],
+		'inLanguage' => schemaLang(),
+	];
+	if ($description !== '') {
+		$node['description'] = $description;
+	}
+	return array_merge($node, $extra);
+}
+
+/** ImageObject بأبعاد حقيقية إن كان الملف محلياً (لا أبعاد ثابتة مفترضة). */
+function schemaImage($url, $id = null)
+{
+	global $site;
+	if (empty($url)) {
+		return null;
+	}
+	$img = ['@type' => 'ImageObject', 'url' => $url, 'contentUrl' => $url];
+	if ($id) {
+		$img['@id'] = $id;
+	}
+	$path = strtok($url, '?');
+	if (strpos($path, $site['site_url']) === 0) {
+		$local = getpath() . substr($path, strlen($site['site_url']));
+		if (is_file($local)) {
+			$sz = @getimagesize($local);
+			if ($sz) {
+				$img['width'] = $sz[0];
+				$img['height'] = $sz[1];
+			}
+		}
+	}
+	return $img;
+}
+
+/** نص مختصر نظيف للوصف (بدون وسوم، مسافات موحّدة، حد أقصى للطول). */
+function schemaText($html, $max = 300)
+{
+	$t = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(str_replace(['</p>', '</li>', '<br>', '<br />', '</h2>', '</h3>'], ' ', (string)$html)), ENT_QUOTES, 'UTF-8')));
+	if (mb_strlen($t) > $max) {
+		$t = rtrim(mb_substr($t, 0, $max - 1)) . '…';
+	}
+	return $t;
+}
+
+/** يجمع العُقد في @graph واحد ويُعيد JSON جاهزاً لـ schema_json (العُقد null تُحذف). */
+function schemaGraphJson(array $nodes)
+{
+	$nodes = array_values(array_filter($nodes));
+	$fix = function ($v) use (&$fix) {
+		if (is_array($v)) {
+			return array_map($fix, $v);
+		}
+		return is_string($v) ? mb_convert_encoding($v, 'UTF-8', 'UTF-8') : $v;
+	};
+	return json_encode($fix(['@context' => 'https://schema.org', '@graph' => $nodes]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+}
+
+/** إعدادات الـschema الخاصة بالقالب النشط (مفتاح "schema" اختياري بـ theme.json). */
+function themeSchemaConfig()
+{
+	global $site;
+	static $cfg = null;
+	if ($cfg !== null) {
+		return $cfg;
+	}
+	$cfg = [];
+	$file = getpath() . 'templates/' . preg_replace('/[^a-zA-Z0-9_-]/', '', (string)($site['theme'] ?? '')) . '/theme.json';
+	if (is_file($file)) {
+		$j = json_decode((string)file_get_contents($file), true);
+		if (!empty($j['schema']) && is_array($j['schema'])) {
+			$cfg = $j['schema'];
+		}
+	}
+	return $cfg;
+}
+
 function businessSchemaType()
 {
 	global $site;
@@ -595,6 +957,8 @@ function themeManifest()
 		"matches"         => false,
 		"standings"       => false,
 		"videos"          => false,
+		"forms"           => true,
+		"landing"         => true,
 	];
 
 	$manifest = [
@@ -1010,6 +1374,69 @@ function readingTimeMinutes($text)
  * أُضيفت عبر ترحيل abma/blogs/migrate.php). النتيجة تُخزَّن بمتغيّر ثابت (static)
  * لتفادي تكرار استعلام SHOW COLUMNS أكثر من مرة بنفس الطلب.
  */
+/**
+ * صورة المقال الإنجليزية (image_en) — عمود اختياري بجدول blogs يُضاف عبر abma/blogs/migrate.php.
+ * إن كان فارغاً تُستخدم الصورة العربية (image) تلقائياً، فلا يتغيّر شيء لأي مقال قديم.
+ */
+function blogsImageEnColumnExists()
+{
+	global $con;
+	static $exists = null;
+	if ($exists !== null) {
+		return $exists;
+	}
+	try {
+		$chk = $con->query("SHOW COLUMNS FROM blogs LIKE 'image_en'");
+		$exists = $chk && $chk->rowCount() > 0;
+	} catch (Exception $e) {
+		$exists = false;
+	}
+	return $exists;
+}
+
+/** أعمدة الصورة لاستخدامها داخل قائمة أعمدة dbSelect("blogs", ...) — "image" أو "image, image_en". */
+function blogsImageCols()
+{
+	return blogsImageEnColumnExists() ? "image, image_en" : "image";
+}
+
+/**
+ * اسم ملف صورة المقال المناسب للغة الحالية (أو $lang المُمرَّرة): image_en للإنجليزية إن وُجدت، وإلا image.
+ * استخدمها بدل $row['image'] في أي مكان يبني رابط files/blogs/ للعرض.
+ */
+function blogImageFor($row, $lang = null)
+{
+	if ($lang === null) {
+		$lang = $_COOKIE['lang'] ?? 'ar';
+	}
+	if ($lang === 'en' && !empty($row['image_en'])) {
+		return $row['image_en'];
+	}
+	return $row['image'] ?? '';
+}
+
+/**
+ * إصلاح ذاتي لترميز جدول pages: التركيبات القديمة أنشأت name_en/description_en بترميز latin1
+ * فيفشل حفظ أي حرف عربي/خاص فيها (خطأ 1366). تُحوِّل الجدول كاملاً إلى utf8mb4 مرة واحدة
+ * عند أول حفظ — تُستدعى من abma/pages/new.php و edit.php قبل الإدراج/التعديل.
+ */
+function pagesEnsureUtf8()
+{
+	global $con;
+	static $done = false;
+	if ($done) {
+		return;
+	}
+	$done = true;
+	try {
+		$chk = $con->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pages' AND CHARACTER_SET_NAME IS NOT NULL AND CHARACTER_SET_NAME <> 'utf8mb4'");
+		if ($chk && (int) $chk->fetchColumn() > 0) {
+			$con->exec("ALTER TABLE `pages` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci");
+		}
+	} catch (Exception $e) {
+	}
+}
+
 function blogsFeaturedColumnExists()
 {
 	global $con;
@@ -1045,6 +1472,269 @@ function blogsRelatedMatchColumnExists()
 		$exists = false;
 	}
 	return $exists;
+}
+
+/**
+ * عمود "الأيقونة" (icon) بجدول portfolio — يُضاف عبر ترحيل abma/portfolio/migrate.php
+ * (نفس حقل الأيقونة بجدول services؛ قالب showcase يستخدمه ككود لون hex). تحقّق
+ * منه دائماً قبل قراءة/كتابة العمود لأن التركيبات القديمة لن تملكه قبل الترحيل.
+ */
+function portfolioIconColumnExists()
+{
+	global $con;
+	static $exists = null;
+	if ($exists !== null) {
+		return $exists;
+	}
+	try {
+		$chk = $con->query("SHOW COLUMNS FROM portfolio LIKE 'icon'");
+		$exists = $chk && $chk->rowCount() > 0;
+	} catch (Exception $e) {
+		$exists = false;
+	}
+	return $exists;
+}
+
+/**
+ * عمود "لقطات الشاشة" (gallery) بجدول portfolio — مصفوفة JSON بأسماء ملفات صور
+ * محفوظة بـ files/portfolio/، يُضاف عبر abma/portfolio/migrate.php. تحقّق منه دائماً
+ * قبل القراءة/الكتابة (نفس اصطلاح portfolioIconColumnExists()).
+ */
+function portfolioGalleryColumnExists()
+{
+	global $con;
+	static $exists = null;
+	if ($exists !== null) {
+		return $exists;
+	}
+	try {
+		$chk = $con->query("SHOW COLUMNS FROM portfolio LIKE 'gallery'");
+		$exists = $chk && $chk->rowCount() > 0;
+	} catch (Exception $e) {
+		$exists = false;
+	}
+	return $exists;
+}
+
+/** عمود "لقطات الشاشة الإنجليزية" (gallery_en) — إن كان فارغاً تُعرض اللقطات العربية بالنسخة الإنجليزية. */
+function portfolioGalleryEnColumnExists()
+{
+	global $con;
+	static $exists = null;
+	if ($exists !== null) {
+		return $exists;
+	}
+	try {
+		$chk = $con->query("SHOW COLUMNS FROM portfolio LIKE 'gallery_en'");
+		$exists = $chk && $chk->rowCount() > 0;
+	} catch (Exception $e) {
+		$exists = false;
+	}
+	return $exists;
+}
+
+/* ============================================================
+ * صور المشاركة المولَّدة تلقائياً (og:image) لصفحات الأعمال
+ * ------------------------------------------------------------
+ * الصورة تُرسم داخل متصفح لوحة التحكم (abma/js/og-card.js عبر <canvas>) لأن المتصفح
+ * يشكّل الحروف العربية ويستخدم خطوط القالب الفعلية، بعكس GD الذي لا يدعم تشكيل العربية.
+ * تُحفظ بـ files/og/portfolio-{id}-{lang}-{hash}.png — الـhash يتغيّر مع أي تغيير بالاسم/التصنيف/
+ * الوصف/اللون/الصورة/القالب، فتُعتبر الصورة قديمة تلقائياً ويُعاد توليدها عند فتح صفحة
+ * معرض الأعمال بلوحة التحكم. إن لم توجد صورة بعد، تُستخدم صورة العمل العادية كما كان سابقاً.
+ * ============================================================ */
+
+/** إعدادات القالب النشط لصورة المشاركة (templates/<theme>/og.json) مع قيم افتراضية. */
+function ogThemeConfig()
+{
+	global $site;
+	static $cfg = null;
+	if ($cfg !== null) {
+		return $cfg;
+	}
+	$cfg = [
+		'fonts' => ['css' => '', 'display' => 'sans-serif', 'display_weight' => 800, 'body' => 'sans-serif', 'body_weight' => 500, 'body_bold' => 700],
+		'colors' => ['bg' => '#111214', 'surface' => '#1a1c1f', 'line' => '#2a2d32', 'text' => '#f4f2ec', 'muted' => '#a3a097', 'brand' => '#e3a008'],
+		'version' => 0,
+		'theme' => preg_replace('/[^a-zA-Z0-9_-]/', '', (string)($site['theme'] ?? '')),
+	];
+	$file = getpath() . 'templates/' . $cfg['theme'] . '/og.json';
+	if ($cfg['theme'] !== '' && is_file($file)) {
+		$j = json_decode((string)file_get_contents($file), true);
+		if (is_array($j)) {
+			foreach (['fonts', 'colors'] as $k) {
+				if (!empty($j[$k]) && is_array($j[$k])) {
+					$cfg[$k] = array_merge($cfg[$k], $j[$k]);
+				}
+			}
+			$cfg['version'] = (int)($j['version'] ?? 0);
+			// تخطيط بديل للبطاقة يرسمه og-card.js (مثال: "cv" لقالب akour) + سطر تعريفي اختياري بكل لغة
+			if (!empty($j['layout']) && is_string($j['layout'])) {
+				$cfg['layout'] = preg_replace('/[^a-z0-9_-]/', '', strtolower($j['layout']));
+			}
+			if (!empty($j['byline']) && is_array($j['byline'])) {
+				$cfg['byline'] = array_map('strval', array_intersect_key($j['byline'], ['ar' => 1, 'en' => 1]));
+			}
+			// شعار خاص بالبطاقة (مسار نسبي داخل مجلد القالب) — مفيد للقوالب الفاتحة التي تحتاج شعاراً داكن النص
+			if (!empty($j['logo']) && is_string($j['logo'])) {
+				$rel = ltrim(str_replace('..', '', $j['logo']), '/');
+				if (is_file(getpath() . 'templates/' . $cfg['theme'] . '/' . $rel)) {
+					$cfg['logo'] = $site['site_url'] . 'templates/' . $cfg['theme'] . '/' . $rel;
+				}
+			}
+		}
+	}
+	return $cfg;
+}
+
+/** لون العمل من حقل icon (hex) أو لون القالب الافتراضي. */
+function ogPortfolioColor($row, $index = 0)
+{
+	$ic = trim((string)($row['icon'] ?? ''));
+	if (preg_match('/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/', $ic)) {
+		return $ic;
+	}
+	$palette = ['#704cf7', '#14a982', '#3d7bff', '#ff5e7e', '#2ec5ff', '#ff7a1a', '#9b6bff', '#3ee08f'];
+	return $palette[$index % count($palette)];
+}
+
+/** البيانات النصية للبطاقة بلغة محددة: name, category, lead (الفقرة الأولى من الوصف). */
+function ogPortfolioCardData($row, $lang)
+{
+	global $site;
+	$en = ($lang === 'en');
+	$name = unescapeSafe($en ? (($row['name_en'] ?? '') ?: $row['name']) : $row['name']);
+	$desc = (string)($en ? (($row['description_en'] ?? '') ?: $row['description']) : $row['description']);
+	$first = explode('</p>', $desc, 2)[0];
+	$lead = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($first), ENT_QUOTES, 'UTF-8')));
+	$category = '';
+	if (!empty($row['category']) && (int)$row['category'] >= 1) {
+		global $con;
+		try {
+			$st = $con->prepare("SELECT name, name_en FROM categories WHERE id = ? LIMIT 1");
+			$st->execute([(int)$row['category']]);
+			$c = $st->fetch(PDO::FETCH_ASSOC);
+			if ($c) {
+				$category = unescapeSafe($en ? ($c['name_en'] ?: $c['name']) : $c['name']);
+			}
+		} catch (Exception $e) {
+		}
+	}
+	$siteName = $en ? (($site['name_en'] ?? '') ?: ($site['name'] ?? '')) : ($site['name'] ?? '');
+	return [
+		'lang' => $en ? 'en' : 'ar',
+		'name' => $name,
+		'category' => $category,
+		'lead' => $lead,
+		'color' => ogPortfolioColor($row),
+		'image' => !empty($row['image']) ? $site['site_url'] . 'files/portfolio/' . $row['image'] : '',
+		'site_name' => unescapeSafe($siteName),
+		'logo' => !empty(ogThemeConfig()['logo']) ? ogThemeConfig()['logo'] : (!empty($site['logo']) ? $site['site_url'] . 'files/images/' . $site['logo'] : ''),
+		'domain' => preg_replace('#^https?://|/$#', '', rtrim((string)$site['site_url'], '/')),
+	] + ogPortfolioCardExtra($row, $lang);
+}
+
+/**
+ * حقول إضافية للبطاقة تُرسل فقط للقوالب التي تعلن تخطيطاً بديلاً في og.json (layout) —
+ * حتى لا تتغيّر بصمة (hash) بطاقات القوالب الأخرى. تخطيط "cv": أول لقطة شاشة من المعرض
+ * (gallery_en للإنجليزية إن وُجدت) + نطاق رابط المعاينة + السطر التعريفي (byline).
+ */
+function ogPortfolioCardExtra($row, $lang)
+{
+	global $site;
+	$cfg = ogThemeConfig();
+	if (($cfg['layout'] ?? '') !== 'cv') {
+		return [];
+	}
+	$en = ($lang === 'en');
+	$shots = [];
+	if ($en && !empty($row['gallery_en'])) {
+		$shots = portfolioGalleryList($row['gallery_en']);
+	}
+	if (!$shots && !empty($row['gallery'])) {
+		$shots = portfolioGalleryList($row['gallery']);
+	}
+	$url = trim((string)($row['url'] ?? ''));
+	return [
+		'layout' => 'cv',
+		'shot' => $shots ? $site['site_url'] . 'files/portfolio/' . $shots[0] : '',
+		'link' => $url !== '' ? preg_replace('#^https?://(www\.)?|/$#', '', $url) : '',
+		'byline' => (string)($cfg['byline'][$en ? 'en' : 'ar'] ?? ''),
+	];
+}
+
+/** بصمة محتوى البطاقة — أي تغيير بها يعني أن الصورة الحالية قديمة. */
+function ogPortfolioHash($row, $lang)
+{
+	$cfg = ogThemeConfig();
+	$d = ogPortfolioCardData($row, $lang);
+	return substr(sha1(json_encode([$d, $cfg['theme'], $cfg['version'], $cfg['colors'], $cfg['fonts']])), 0, 10);
+}
+
+/** اللغات المطلوب توليد صور لها حسب إعداد لغة الموقع. */
+function ogLanguages()
+{
+	global $site;
+	$mode = $site['language_mode'] ?? 'both';
+	return $mode === 'ar' ? ['ar'] : ($mode === 'en' ? ['en'] : ['ar', 'en']);
+}
+
+/** رابط صورة المشاركة الجاهزة للعمل بهذه اللغة، أو '' إن لم تُولَّد بعد أو كانت قديمة. */
+function ogPortfolioImageUrl($row, $lang)
+{
+	global $site;
+	$lang = ($lang === 'en') ? 'en' : 'ar';
+	$file = 'files/og/portfolio-' . (int)$row['id'] . '-' . $lang . '-' . ogPortfolioHash($row, $lang) . '.png';
+	return is_file(getpath() . $file) ? $site['site_url'] . $file : '';
+}
+
+/** يحوّل قيمة عمود gallery المخزَّنة إلى مصفوفة أسماء ملفات نظيفة (بدون مسارات). */
+function portfolioGalleryList($raw)
+{
+	$list = json_decode((string)$raw, true);
+	if (!is_array($list)) {
+		return [];
+	}
+	$out = [];
+	foreach ($list as $f) {
+		$f = basename((string)$f);
+		if ($f !== '' && preg_match('/^[A-Za-z0-9._-]+$/', $f)) {
+			$out[] = $f;
+		}
+	}
+	return array_values(array_unique($out));
+}
+
+/**
+ * يرفع كل الملفات المرسلة بحقل متعدد (name="gallery[]") إلى files/portfolio/ عبر
+ * up() نفسها (نفس فحوصات النوع والحجم) ويُعيد أسماء الملفات التي نجح رفعها.
+ */
+function portfolioGalleryUpload($input, $dir)
+{
+	global $filename;
+	$saved = [];
+	if (empty($_FILES[$input]['name']) || !is_array($_FILES[$input]['name'])) {
+		return $saved;
+	}
+	$count = count($_FILES[$input]['name']);
+	for ($i = 0; $i < $count && $i < 20; $i++) {
+		if (empty($_FILES[$input]['name'][$i]) || !empty($_FILES[$input]['error'][$i])) {
+			continue;
+		}
+		$_FILES['__gallery_one'] = [
+			'name' => $_FILES[$input]['name'][$i],
+			'type' => $_FILES[$input]['type'][$i],
+			'tmp_name' => $_FILES[$input]['tmp_name'][$i],
+			'error' => $_FILES[$input]['error'][$i],
+			'size' => $_FILES[$input]['size'][$i],
+		];
+		$filename = null;
+		up(genCode('portfolio', 'image', 'id', 12) . '-s' . $i, '__gallery_one', $dir, 20);
+		if (!empty($filename) && is_file($dir . '/' . $filename)) {
+			$saved[] = $filename;
+		}
+	}
+	unset($_FILES['__gallery_one']);
+	return $saved;
 }
 
 /**
@@ -1856,10 +2546,11 @@ function sweet($type, $title, $text, $link = null)
 	if (!$link) {
 		$result =  "window.close()";
 	} else {
+		// داخل لوحة التحكم: الانتقال بدون تحديث (OJ.go من abma/assets/js/ojuba-admin.js) إن كان متاحاً
 		if ($link == "here") {
-			$result = "window . location = window.location.href";
+			$result = "(window.OJ && OJ.go ? OJ.go(window.location.href) : (window.location = window.location.href))";
 		} else {
-			$result = "window . location = '" . $link . "'";
+			$result = "(window.OJ && OJ.go ? OJ.go(new URL('" . $link . "', document.baseURI).href) : (window.location = '" . $link . "'))";
 		}
 	}
 	echo "<script>Swal.fire({icon: '$type',title: `$title`,html: `$text`, confirmButtonText: '" . $lang['ok'] . "',confirmButtonColor: '$colorbtn',showCloseButton: true}).then((result)=>{if(result.isConfirmed){" . $result . "}else{" . $result . "}})</script>";

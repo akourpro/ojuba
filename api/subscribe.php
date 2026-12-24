@@ -1,4 +1,5 @@
 <?php
+defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/minimal.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
 /**
  * اشتراك عام (بدون تسجيل دخول) بالنشرة البريدية — يُستخدم من نموذج "النشرة
  * البريدية" بالموقع العام (id="newsletterForm"). يُدرج المشترك مباشرة داخل نظام

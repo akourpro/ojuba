@@ -1,10 +1,5 @@
 <?php
-// بوتستراب صريح خفيف (بدون تسجيل دخول تلقائي أو هيدر/فوتر إداري — هذا الملف
-// صفحة دخول/خروج أو نقطة AJAX تتحقق من الصلاحيات بنفسها) بدل الاعتماد على
-// auto_prepend_file. راجع تعليق abma/minimal.php لتفاصيل كاملة.
-require_once dirname(__DIR__) . '/minimal.php';
-?>
-<?php
+defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/minimal.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
 header('Content-Type: application/json; charset=utf-8');
 
 /**
@@ -19,28 +14,10 @@ if (!isOwner()) {
 // قائمة بيضاء بمفاتيح الوحدات المسموح تبديلها (تطابق $defaults في themeManifest())
 // حتى لا يمكن حقن أي مفتاح عشوائي داخل theme.json عبر هذا الـ API
 $allowedModules = [
-    "pages",
-    "blogs",
-    "blog_categories",
-    "services",
-    "portfolio",
-    "categories",
-    "contact",
-    "search",
-    "clients",
-    "team",
-    "testimonials",
-    "faq",
-    "stats",
-    "pricing",
-    "branches",
-    "certificates",
-    "mailing",
-    "ads",
-    "matches",
-    "standings",
-    "videos",
-    "feeds",
+    "pages", "blogs", "blog_categories", "services", "portfolio", "categories",
+    "contact", "search", "clients", "team", "testimonials", "faq", "stats",
+    "pricing", "branches", "certificates", "mailing", "ads",
+    "matches", "standings", "videos", "feeds", "forms", "landing",
 ];
 
 $raw = file_get_contents('php://input');
@@ -48,7 +25,7 @@ $data = json_decode($raw, true);
 $action = safer($data['action'] ?? ($_POST['action'] ?? ''));
 
 if ($action === 'toggle') {
-
+    $csrf->verify('ajax');
 
     $module = safer($data['module'] ?? '');
     $enabled = !empty($data['enabled']);

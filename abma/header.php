@@ -1,534 +1,321 @@
 <?php
-// مطلوب هنا فقط لدالة updaterAvailableInfo() (شارة إشعار "الإصدار والتحديثات"
-// بالقائمة الجانبية أدناه) — قراءة خفيفة من settings المخزَّنة مسبقاً بدون أي
-// اتصال شبكة، راجع includes/updater.php.
+/**
+ * =====================================================================
+ *  غلاف لوحة التحكم (Ojuba Admin Shell) — قائمة جانبية + شريط علوي
+ * ---------------------------------------------------------------------
+ *  - الصفحات نفسها لم تتغيّر: تُطبع داخل <main class="oj-page"> كما كانت
+ *    داخل .container-xxl، وتبقى مكوّنات Materialize/Bootstrap (core.css)
+ *    متاحة لها كما هي.
+ *  - الهوية: assets/vendor/css/rtl/theme-ojuba(-dark).css (مولَّدة من
+ *    theme-semi-dark بتدوير لون Materialize البنفسجي إلى بنفسجي أُعجوبة)
+ *    + assets/css/ojuba-admin.css (الغلاف وتحسين المكوّنات والوضع الليلي).
+ *  - القائمة معرَّفة كمصفوفة واحدة $ojMenu أدناه: لإضافة رابط جديد أضف
+ *    عنصراً بنفس الشكل (لا HTML يدوي).
+ *  - النسخة القديمة محفوظة في _backup-admin-ui/ بجذر الموقع.
+ * =====================================================================
+ */
+// مطلوب لشارة "الإصدار والتحديثات" فقط — قراءة من settings بلا اتصال شبكة.
 require_once 'includes/updater.php';
+
+$ojSelf = setTitle(escUrl($_SERVER['PHP_SELF']));
+$ojAdmin = currentAdmin();
+$ojOwner = isOwner();
+
+// صندوق الوارد الموحّد (رسائل التواصل + ردود النماذج): العدد غير المقروء + آخر 5 (للشارة وقائمة الإشعارات)
+require_once getpath() . 'includes/inbox.php';
+$ojUnseen = inboxCounts()['total'];
+$ojUnseenList = $ojUnseen ? inboxLatestUnread(5) : [];
+
+$ojUpdate = false;
+if ($ojOwner && function_exists('updaterAvailableInfo')) {
+    $ojUpd = updaterAvailableInfo();
+    $ojUpdate = !empty($ojUpd['available']);
+}
+
+/*
+ * عنصر القائمة: [أيقونة mdi, العنوان, الرابط, [مفاتيح الصفحات الفعّالة], شرط الظهور, شارة اختيارية]
+ * مفتاح الصفحة = setTitle(PHP_SELF) مثل "blogs_all" أو "abma_templates".
+ */
+$ojMod = function ($k) { return moduleEnabled($k); };
+$ojCrud = function ($m) { return [$m . '_all', $m . '_edit', $m . '_new']; };
+$ojMail = function ($keys) { return array_map(function ($k) { return 'mailing_' . $k; }, $keys); };
+/*
+ * المجموعات: 'مفتاح' => ['العنوان', [العناصر]]. المفتاح يُستخدم لحفظ حالة الطيّ (localStorage: oj-nav).
+ * عنصر فرعي: ضع مصفوفة العناصر الأبناء بالموضع 7 (الرابط يصبح null) — يُفتح تلقائياً إن كان أحد أبنائه نشطاً.
+ */
+$ojMenu = [
+    'home' => ['', [
+        ['mdi-view-dashboard-outline', 'الرئيسية', 'dashboard', ['abma_index'], true],
+        ['mdi-inbox-arrow-down-outline', 'صندوق الوارد', 'inbox', ['abma_inbox', 'contacts_all'], true, $ojUnseen ?: null],
+    ]],
+    'content' => ['المحتوى', [
+        ['mdi-book-open-page-variant-outline', 'الصفحات', 'pages', $ojCrud('pages'), $ojMod('pages')],
+        ['mdi-post-outline', 'المقالات', null, [], $ojMod('blogs'), null, false, [
+            ['mdi-format-list-bulleted', 'كل المقالات', 'blogs', ['blogs_all', 'blogs_edit'], true],
+            ['mdi-plus', 'مقالة جديدة', 'blogs/new', ['blogs_new'], true],
+            ['mdi-shape-outline', 'التصنيفات', 'blog-categories', ['abma_blog_categories'], $ojMod('blog_categories')],
+            ['mdi-rss', 'سحب المقالات (RSS)', 'feeds', $ojCrud('feeds'), $ojOwner && $ojMod('feeds')],
+        ]],
+        ['mdi-account-wrench-outline', 'الخدمات', 'services', $ojCrud('services'), $ojMod('services')],
+        ['mdi-briefcase-outline', 'معرض الأعمال', null, [], $ojMod('portfolio'), null, false, [
+            ['mdi-format-list-bulleted', 'كل الأعمال', 'portfolio', ['portfolio_all', 'portfolio_edit'], true],
+            ['mdi-plus', 'عمل جديد', 'portfolio/new', ['portfolio_new'], true],
+            ['mdi-folder-outline', 'الفئات', 'categories', ['abma_categories'], $ojMod('categories')],
+        ]],
+        ['mdi-image-multiple-outline', 'مكتبة الوسائط', 'media', ['media_index'], true],
+    ]],
+    'sections' => ['أقسام الموقع', [
+        ['mdi-account-group-outline', 'فريق العمل', 'team', $ojCrud('team'), $ojMod('team')],
+        ['mdi-comment-quote-outline', 'آراء العملاء', 'testimonials', $ojCrud('testimonials'), $ojMod('testimonials')],
+        ['mdi-domain', 'العملاء', 'clients', $ojCrud('clients'), $ojMod('clients')],
+        ['mdi-help-circle-outline', 'الأسئلة الشائعة', 'faq', $ojCrud('faq'), $ojMod('faq')],
+        ['mdi-chart-box-outline', 'الإحصائيات', 'stats', $ojCrud('stats'), $ojMod('stats')],
+        ['mdi-tag-outline', 'باقات الأسعار', 'pricing', $ojCrud('pricing'), $ojMod('pricing')],
+        ['mdi-map-marker-outline', 'الفروع', 'branches', $ojCrud('branches'), $ojMod('branches')],
+        ['mdi-certificate-outline', 'الشهادات والجوائز', 'certificates', $ojCrud('certificates'), $ojMod('certificates')],
+    ]],
+    'marketing' => ['التسويق', [
+        ['mdi-email-fast-outline', 'مراسلة البريد', null, [], $ojOwner && $ojMod('mailing'), null, false, [
+            ['mdi-account-multiple-outline', 'القوائم وجهات الاتصال', 'mailing/lists', $ojMail(['lists', 'lists-new', 'lists-edit', 'contacts', 'contacts-new', 'contacts-edit', 'contacts-bulk', 'contacts-import']), true],
+            ['mdi-send-outline', 'الحملات', 'mailing/campaigns', $ojMail(['campaigns', 'campaigns-new', 'campaigns-view']), true],
+            ['mdi-email-edit-outline', 'إرسال مباشر', 'mailing/direct', $ojMail(['direct']), true],
+        ]],
+        ['mdi-form-select', 'النماذج', 'forms', ['forms_all', 'forms_edit', 'forms_entries'], $ojOwner && $ojMod('forms')],
+        ['mdi-rocket-launch-outline', 'صفحات الهبوط', 'landing', ['landing_all', 'landing_edit'], $ojOwner && $ojMod('landing')],
+        ['mdi-bullhorn-outline', 'الإعلانات', 'ads', $ojCrud('ads'), $ojOwner && $ojMod('ads')],
+    ]],
+    'sport' => ['الرياضة', [
+        ['mdi-soccer', 'جدول المباريات', 'matches', $ojCrud('matches'), $ojOwner && $ojMod('matches')],
+        ['mdi-podium-gold', 'جدول الترتيب', 'standings', $ojCrud('standings'), $ojOwner && $ojMod('standings')],
+        ['mdi-youtube', 'الفيديوهات', 'videos', $ojCrud('videos'), $ojOwner && $ojMod('videos')],
+    ]],
+    'design' => ['المظهر', [
+        ['mdi-palette-swatch-outline', 'القوالب', 'templates', ['abma_templates'], $ojOwner],
+        ['mdi-view-dashboard-edit-outline', 'ترتيب أقسام الرئيسية', 'home', ['home_index'], $ojOwner],
+        ['mdi-code-tags', 'تحرير القالب', 'theme-editor', ['theme-editor_index'], $ojOwner],
+        ['mdi-magic-staff', 'معالج نوع النشاط', 'wizard', ['abma_wizard'], $ojOwner],
+    ]],
+    'system' => ['الإعدادات والنظام', [
+        ['mdi-cog-outline', 'إعدادات الموقع', 'settings', ['settings_settings'], $ojOwner],
+        ['mdi-puzzle-outline', 'الإضافات', 'addons', ['addons_index'], $ojOwner],
+        ['mdi-account-key-outline', 'المستخدمون', 'users', $ojCrud('users'), $ojOwner],
+        ['mdi-history', 'سجل النشاط', 'logs', ['logs_all'], $ojOwner],
+        ['mdi-cloud-download-outline', 'النسخ الاحتياطي', 'backup', ['backup_index'], $ojOwner],
+        ['mdi-update', 'الإصدار والتحديثات', 'updates', ['updates_index'], $ojOwner, $ojUpdate ? 'جديد' : null],
+        ['mdi-code-braces', 'دليل المصممين', 'developers', ['abma_developers'], $ojOwner],
+    ]],
+];
+
+/* رابط واحد بالقائمة */
+$ojLink = function ($it, $cls = '') use ($ojSelf) {
+    $active = in_array($ojSelf, $it[3], true);
+    $h = '<a href="' . $it[2] . '" class="' . trim($cls . ($active ? ' active' : '')) . '"'
+        . (!empty($it[6]) ? ' target="_blank" rel="noopener"' : '') . ($active ? ' aria-current="page"' : '') . '>'
+        . '<i class="mdi ' . $it[0] . '"></i><span>' . $it[1] . '</span>';
+    if ($it[2] === 'inbox') $h .= '<b class="oj-nav-badge" data-oj-inbox-count' . (empty($it[5]) ? ' hidden' : '') . '>' . (int) $it[5] . '</b>';
+    elseif (!empty($it[5])) $h .= '<b class="oj-nav-badge' . (is_numeric($it[5]) ? '' : ' is-new') . '">' . $it[5] . '</b>';
+    if (!empty($it[6])) $h .= '<i class="mdi mdi-open-in-new oj-ext"></i>';
+    return $h . '</a>';
+};
+$ojName = $ojAdmin['username'] ?? 'المدير';
+$ojRole = ($ojAdmin['role'] ?? '') === 'owner' ? 'مالك الموقع' : 'محرّر';
+$ojInitial = mb_substr(trim($ojName), 0, 1, 'UTF-8');
+$ojSiteName = $site['name'] ?? 'أُعجوبة';
 ?>
 <!DOCTYPE html>
 
-<html lang="ar" class="light-style layout-navbar-fixed layout-menu-fixed layout-compact" dir="rtl" data-theme="theme-default" data-assets-path="assets/">
+<html lang="ar" class="light-style" dir="rtl" data-theme="theme-default" data-assets-path="assets/">
 
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0" />
-    <META NAME="ROBOTS" CONTENT="NOARCHIVE">
-    <META NAME="GOOGLEBOT" CONTENT="NOARCHIVE">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow, noarchive">
     <meta name="_csrf" content="<?php echo $csrf->header(); ?>">
+    <meta name="theme-color" content="#1b1440">
 
     <base href="<?php echo $site["site_url"]; ?>abma/" />
 
-    <style>
-        @font-face {
-            font-family: 'Tajawal';
-            src: url('assets/vendor/fonts/Tajawal.ttf');
-        }
-    </style>
+    <!-- المظهر قبل الرسم (بلا وميض): نفس مفتاح localStorage "theme" القديم -->
+    <script>
+        (function () {
+            var t = 'light';
+            try { t = localStorage.getItem('theme') || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}
+            window.__ojTheme = t;
+            var h = document.documentElement;
+            h.className = t === 'dark' ? 'dark-style' : 'light-style';
+            h.setAttribute('data-oj-theme', t);
+        })();
+    </script>
 
-    <!-- Icons -->
     <link rel="stylesheet" href="assets/vendor/fonts/materialdesignicons.css" />
     <link rel="stylesheet" href="assets/vendor/fonts/flag-icons.css" />
-
-    <!-- Menu waves for no-customizer fix -->
     <link rel="stylesheet" href="assets/vendor/libs/node-waves/node-waves.css" />
 
-    <!-- Core CSS -->
     <link rel="stylesheet" href="assets/vendor/css/rtl/core.css" class="template-customizer-core-css" />
-    <!-- <link rel="stylesheet" href="assets/vendor/css/rtl/theme-default.css" class="template-customizer-theme-css" /> -->
-    <link rel="stylesheet" href="assets/vendor/css/rtl/theme-semi-dark.css" class="template-customizer-theme-css" />
-    <link rel="stylesheet" href="assets/css/demo.css" />
+    <link rel="stylesheet" href="assets/vendor/css/rtl/theme-ojuba.css" class="template-customizer-theme-css" />
+    <script>
+        if (window.__ojTheme === 'dark') {
+            document.querySelector('.template-customizer-core-css').href = 'assets/vendor/css/rtl/core-dark.css';
+            document.querySelector('.template-customizer-theme-css').href = 'assets/vendor/css/rtl/theme-ojuba-dark.css';
+        }
+    </script>
 
-    <!-- Vendors CSS -->
     <link rel="stylesheet" href="assets/vendor/libs/perfect-scrollbar/perfect-scrollbar.css" />
     <link rel="stylesheet" href="assets/vendor/libs/typeahead-js/typeahead.css" />
-    <!-- <link rel="stylesheet" href="assets/vendor/libs/bootstrap-maxlength/bootstrap-maxlength.css" /> -->
     <link rel="stylesheet" href="assets/vendor/libs/datatables-bs5/datatables.bootstrap5.css" />
     <link rel="stylesheet" href="assets/vendor/libs/datatables-responsive-bs5/responsive.bootstrap5.css" />
     <link rel="stylesheet" href="assets/vendor/libs/datatables-buttons-bs5/buttons.bootstrap5.css" />
     <link rel="stylesheet" href="assets/vendor/libs/datatables-checkboxes-jquery/datatables.checkboxes.css" />
-    <style>
-        .swal2-container {
-            z-index: 100000000;
-        }
+    <link rel="stylesheet" href="assets/css/ojuba-admin.css?v=27" />
 
-        .note-editor {
-            z-index: 1000000 !important;
-        }
-
-        .note-editable {
-            background: #fff !important;
-        }
-
-        .modal {
-            z-index: 10000000 !important;
-        }
-    </style>
-
-    <!-- Page CSS -->
     <script src="assets/vendor/libs/jquery/jquery.js"></script>
-
-    <!-- Helpers -->
+    <script src="assets/js/ojuba-pjax-guard.js?v=1"></script>
+    <script src="js/csrf-header.js"></script>
     <script src="assets/vendor/js/helpers.js"></script>
-    <!-- <script src="assets/vendor/js/template-customizer.js"></script> -->
     <script src="assets/js/config.js"></script>
     <script src="../js/sweetalert2.all.min.js"></script>
     <script src="../js/js.cookie.min.js"></script>
     <script src="../js/functions.js"></script>
 </head>
 
-<body>
-    <!-- Layout wrapper -->
-    <div class="layout-wrapper layout-content-navbar">
-        <div class="layout-container">
-            <!-- Menu -->
+<body class="oj-body">
+    <div class="oj-progress" id="ojProgress"></div>
+    <div class="oj-app">
 
-            <aside id="layout-menu" class="layout-menu menu-vertical menu bg-menu-theme">
-                <div class="app-brand demo">
-                    <a href="dashboard" class="app-brand-link">
-                        <span class="app-brand-logo demo">
-                            <span style="color: var(--bs-primary)">
-                                <svg width="268" height="150" viewBox="0 0 38 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M30.0944 2.22569C29.0511 0.444187 26.7508 -0.172113 24.9566 0.849138C23.1623 1.87039 22.5536 4.14247 23.5969 5.92397L30.5368 17.7743C31.5801 19.5558 33.8804 20.1721 35.6746 19.1509C37.4689 18.1296 38.0776 15.8575 37.0343 14.076L30.0944 2.22569Z" fill="currentColor" />
-                                    <path d="M30.171 2.22569C29.1277 0.444187 26.8274 -0.172113 25.0332 0.849138C23.2389 1.87039 22.6302 4.14247 23.6735 5.92397L30.6134 17.7743C31.6567 19.5558 33.957 20.1721 35.7512 19.1509C37.5455 18.1296 38.1542 15.8575 37.1109 14.076L30.171 2.22569Z" fill="url(#paint0_linear_2989_100980)" fill-opacity="0.4" />
-                                    <path d="M22.9676 2.22569C24.0109 0.444187 26.3112 -0.172113 28.1054 0.849138C29.8996 1.87039 30.5084 4.14247 29.4651 5.92397L22.5251 17.7743C21.4818 19.5558 19.1816 20.1721 17.3873 19.1509C15.5931 18.1296 14.9843 15.8575 16.0276 14.076L22.9676 2.22569Z" fill="currentColor" />
-                                    <path d="M14.9558 2.22569C13.9125 0.444187 11.6122 -0.172113 9.818 0.849138C8.02377 1.87039 7.41502 4.14247 8.45833 5.92397L15.3983 17.7743C16.4416 19.5558 18.7418 20.1721 20.5361 19.1509C22.3303 18.1296 22.9391 15.8575 21.8958 14.076L14.9558 2.22569Z" fill="currentColor" />
-                                    <path d="M14.9558 2.22569C13.9125 0.444187 11.6122 -0.172113 9.818 0.849138C8.02377 1.87039 7.41502 4.14247 8.45833 5.92397L15.3983 17.7743C16.4416 19.5558 18.7418 20.1721 20.5361 19.1509C22.3303 18.1296 22.9391 15.8575 21.8958 14.076L14.9558 2.22569Z" fill="url(#paint1_linear_2989_100980)" fill-opacity="0.4" />
-                                    <path d="M7.82901 2.22569C8.87231 0.444187 11.1726 -0.172113 12.9668 0.849138C14.7611 1.87039 15.3698 4.14247 14.3265 5.92397L7.38656 17.7743C6.34325 19.5558 4.04298 20.1721 2.24875 19.1509C0.454514 18.1296 -0.154233 15.8575 0.88907 14.076L7.82901 2.22569Z" fill="currentColor" />
-                                    <defs>
-                                        <linearGradient id="paint0_linear_2989_100980" x1="5.36642" y1="0.849138" x2="10.532" y2="24.104" gradientUnits="userSpaceOnUse">
-                                            <stop offset="0" stop-opacity="1" />
-                                            <stop offset="1" stop-opacity="0" />
-                                        </linearGradient>
-                                        <linearGradient id="paint1_linear_2989_100980" x1="5.19475" y1="0.849139" x2="10.3357" y2="24.1155" gradientUnits="userSpaceOnUse">
-                                            <stop offset="0" stop-opacity="1" />
-                                            <stop offset="1" stop-opacity="0" />
-                                        </linearGradient>
-                                    </defs>
-                                </svg>
-                            </span>
-                        </span>
-                        <span class="app-brand-text demo menu-text fw-bold ms-2">لوحة التحكم</span>
-                    </a>
+        <!-- ===================== القائمة الجانبية ===================== -->
+        <aside class="oj-side" id="ojSide" aria-label="القائمة الرئيسية">
+            <a class="oj-brand" href="dashboard">
+                <span class="oj-brand-mark">
+                    <svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
+                        <defs><linearGradient id="ojg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8f7bff" /><stop offset="1" stop-color="#5b3df6" /></linearGradient></defs>
+                        <rect width="48" height="48" rx="14" fill="url(#ojg)" />
+                        <path d="M24 11c7.2 0 13 5.8 13 13s-5.8 13-13 13-13-5.8-13-13 5.8-13 13-13zm0 6.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13z" fill="#fff" />
+                        <circle cx="35.5" cy="12.5" r="3.5" fill="#ffd36b" />
+                    </svg>
+                </span>
+                <span class="oj-brand-text"><b>أُعجوبة</b><small><?php echo htmlspecialchars($ojSiteName, ENT_QUOTES, 'UTF-8'); ?></small></span>
+            </a>
 
-                    <a href="javascript:void(0);" class="layout-menu-toggle menu-link text-large ms-auto">
-                        <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M11.4854 4.88844C11.0081 4.41121 10.2344 4.41121 9.75715 4.88844L4.51028 10.1353C4.03297 10.6126 4.03297 11.3865 4.51028 11.8638L9.75715 17.1107C10.2344 17.5879 11.0081 17.5879 11.4854 17.1107C11.9626 16.6334 11.9626 15.8597 11.4854 15.3824L7.96672 11.8638C7.48942 11.3865 7.48942 10.6126 7.96672 10.1353L11.4854 6.61667C11.9626 6.13943 11.9626 5.36568 11.4854 4.88844Z" fill="currentColor" fill-opacity="0.6" />
-                            <path d="M15.8683 4.88844L10.6214 10.1353C10.1441 10.6126 10.1441 11.3865 10.6214 11.8638L15.8683 17.1107C16.3455 17.5879 17.1192 17.5879 17.5965 17.1107C18.0737 16.6334 18.0737 15.8597 17.5965 15.3824L14.0778 11.8638C13.6005 11.3865 13.6005 10.6126 14.0778 10.1353L17.5965 6.61667C18.0737 6.13943 18.0737 5.36568 17.5965 4.88844C17.1192 4.41121 16.3455 4.41121 15.8683 4.88844Z" fill="currentColor" fill-opacity="0.38" />
-                        </svg>
-                    </a>
+            <button type="button" class="oj-find" data-oj-palette>
+                <i class="mdi mdi-magnify"></i><span>بحث سريع…</span><kbd class="ltr">Ctrl K</kbd>
+            </button>
+
+            <nav class="oj-nav" id="ojNav" data-page="<?php echo htmlspecialchars($ojSelf, ENT_QUOTES, 'UTF-8'); ?>">
+                <?php foreach ($ojMenu as $ojKey => $ojGrp):
+                    list($ojGroupTitle, $ojItems) = $ojGrp;
+                    $ojVisible = array_filter($ojItems, function ($it) { return !empty($it[4]); });
+                    if (!$ojVisible) continue;
+                    $ojGrpActive = false;
+                    foreach ($ojVisible as $it) {
+                        if (in_array($ojSelf, $it[3], true)) $ojGrpActive = true;
+                        if (!empty($it[7])) foreach ($it[7] as $k) if (!empty($k[4]) && in_array($ojSelf, $k[3], true)) $ojGrpActive = true;
+                    } ?>
+                    <div class="oj-nav-g<?php echo $ojGrpActive ? ' has-active' : ''; ?>" data-g="<?php echo $ojKey; ?>">
+                        <?php if ($ojGroupTitle !== ''): ?>
+                            <button type="button" class="oj-nav-h" aria-expanded="true"><span><?php echo $ojGroupTitle; ?></span><i class="mdi mdi-chevron-down"></i></button>
+                        <?php endif; ?>
+                        <div class="oj-nav-c"><div>
+                            <?php foreach ($ojVisible as $it):
+                                if (!empty($it[7])):
+                                    $ojKids = array_filter($it[7], function ($k) { return !empty($k[4]); });
+                                    if (!$ojKids) continue;
+                                    $ojOpen = false;
+                                    foreach ($ojKids as $k) if (in_array($ojSelf, $k[3], true)) $ojOpen = true; ?>
+                                    <div class="oj-nav-sub<?php echo $ojOpen ? ' is-open has-active' : ''; ?>" data-s="<?php echo $ojKey . '-' . md5($it[1]); ?>">
+                                        <button type="button" class="oj-nav-p" aria-expanded="<?php echo $ojOpen ? 'true' : 'false'; ?>"><i class="mdi <?php echo $it[0]; ?>"></i><span><?php echo $it[1]; ?></span><i class="mdi mdi-chevron-down oj-chev"></i></button>
+                                        <div class="oj-nav-kids"><div>
+                                            <?php foreach ($ojKids as $k) echo $ojLink($k, 'oj-kid'); ?>
+                                        </div></div>
+                                    </div>
+                                <?php else:
+                                    echo $ojLink($it);
+                                endif;
+                            endforeach; ?>
+                        </div></div>
+                    </div>
+                <?php endforeach; ?>
+            </nav>
+            <script>
+                /* حالة طيّ المجموعات/القوائم الفرعية (قبل الرسم لتفادي الوميض) */
+                window.ojNavState = function () {
+                    var st = {}; try { st = JSON.parse(localStorage.getItem('oj-nav') || '{}') || {}; } catch (e) {}
+                    document.querySelectorAll('#ojNav .oj-nav-g').forEach(function (g) {
+                        var closed = st['g:' + g.dataset.g] === 0 && !g.classList.contains('has-active');
+                        g.classList.toggle('is-closed', closed);
+                        var h = g.querySelector('.oj-nav-h'); if (h) h.setAttribute('aria-expanded', closed ? 'false' : 'true');
+                    });
+                    document.querySelectorAll('#ojNav .oj-nav-sub').forEach(function (s) {
+                        var open = s.classList.contains('has-active') || st['s:' + s.dataset.s] === 1;
+                        s.classList.toggle('is-open', open);
+                        s.querySelector('.oj-nav-p').setAttribute('aria-expanded', open ? 'true' : 'false');
+                    });
+                };
+                ojNavState();
+            </script>
+
+            <div class="oj-side-foot">
+                <a class="oj-foot-site" href="../" target="_blank" rel="noopener">
+                    <i class="mdi mdi-rocket-launch-outline"></i>
+                    <span><b>عرض الموقع</b><small class="ltr"><?php echo htmlspecialchars(preg_replace('#^https?://#', '', rtrim($site['site_url'], '/')), ENT_QUOTES, 'UTF-8'); ?></small></span>
+                </a>
+                <?php if (function_exists('installedVersion')): ?><div class="oj-ver">الإصدار <span class="ltr"><?php echo htmlspecialchars(installedVersion(), ENT_QUOTES, 'UTF-8'); ?></span></div><?php endif; ?>
+            </div>
+        </aside>
+        <div class="oj-scrim" data-side-close></div>
+
+        <!-- ===================== المحتوى ===================== -->
+        <div class="oj-main">
+            <header class="oj-top">
+                <button class="oj-icon-btn oj-burger" type="button" data-side-open aria-label="القائمة"><i class="mdi mdi-menu"></i></button>
+                <div class="oj-crumb">
+                    <small><a href="dashboard">لوحة التحكم</a></small>
+                    <b id="ojTitle">&nbsp;</b>
                 </div>
 
-                <div class="menu-inner-shadow"></div>
+                <div class="oj-top-actions">
+                    <button class="oj-icon-btn d-none d-md-grid" type="button" data-oj-palette title="بحث سريع (Ctrl K)" aria-label="بحث سريع"><i class="mdi mdi-magnify"></i></button>
+                    <a class="oj-icon-btn" href="../" target="_blank" rel="noopener" title="عرض الموقع" aria-label="عرض الموقع"><i class="mdi mdi-open-in-new"></i></a>
+                    <button class="oj-icon-btn oj-theme-btn" type="button" id="theme-toggle" title="الوضع الفاتح / الداكن" aria-label="تبديل المظهر"><i class="mdi mdi-weather-night"></i><i class="mdi mdi-white-balance-sunny"></i></button>
 
-                <ul class="menu-inner py-1">
-                    <!-- Dashboards -->
-                    <li class="menu-header fw-medium mt-4">
-                        <span class="menu-header-text">البداية</span>
-                    </li>
-                    <li class="menu-item">
-                        <a href="../" class="menu-link" target="_blank">
-                            <i class="menu-icon tf-icons mdi mdi-web"></i>رئيسية الموقع</a>
-                    </li>
-                    <li class="menu-item <?php if (setTitle(escUrl($_SERVER['PHP_SELF'])) == "abma_index") echo "active"; ?>">
-                        <a href="dashboard" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-home"></i>الرئيسية</a>
-                    </li>
-
-                    <li class="menu-header fw-medium mt-4">
-                        <span class="menu-header-text">المحتويات</span>
-                    </li>
-                    <?php if (moduleEnabled('pages')): ?>
-                    <?php
-                    $pages_array = ["pages_all", "pages_edit", "pages_new"];
-                    ?>
-                    <li class="menu-item <?php if (in_array(setTitle(escUrl($_SERVER['PHP_SELF'])), $pages_array)) echo "active"; ?>">
-                        <a href="pages" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-book-open-page-variant"></i>الصفحات
-                        </a>
-                    </li>
-                    <?php endif; ?>
-                    <li class="menu-item <?php if (setTitle(escUrl($_SERVER['PHP_SELF'])) == "media_index") echo "active"; ?>">
-                        <a href="media" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-image-multiple-outline"></i> مكتبة الوسائط
-                        </a>
-                    </li>
-                    <?php if (moduleEnabled('blogs')): ?>
-                    <?php
-                    $blogs_array = ["blogs_all", "blogs_edit", "blogs_new"];
-                    ?>
-                    <li class="menu-item <?php if (in_array(setTitle(escUrl($_SERVER['PHP_SELF'])), $blogs_array)) echo "active"; ?>">
-                        <a href="blogs" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-post"></i> المقالات
-                        </a>
-                    </li>
-                    <?php endif; ?>
-                    <?php if (moduleEnabled('blog_categories')): ?>
-                    <li class="menu-item <?php if (setTitle(escUrl($_SERVER['PHP_SELF'])) == "abma_blog_categories") echo "active"; ?>">
-                        <a href="blog-categories" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-shape-outline"></i> تصنيفات المقالات
-                        </a>
-                    </li>
-                    <?php endif; ?>
-                    <?php if (moduleEnabled('feeds')): ?>
-                    <?php
-                    $feeds_array = ["feeds_all", "feeds_new", "feeds_edit"];
-                    ?>
-                    <li class="menu-item <?php if (in_array(setTitle(escUrl($_SERVER['PHP_SELF'])), $feeds_array)) echo "active"; ?>">
-                        <a href="feeds" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-rss"></i> سحب المقالات (RSS)
-                        </a>
-                    </li>
-                    <?php endif; ?>
-                    <?php if (moduleEnabled('services')): ?>
-                    <?php
-                    $services_array = ["services_all", "services_edit", "services_new"];
-                    ?>
-                    <li class="menu-item <?php if (in_array(setTitle(escUrl($_SERVER['PHP_SELF'])), $services_array)) echo "active"; ?>">
-                        <a href="services" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-account-wrench"></i> الخدمات
-                        </a>
-                    </li>
-                    <?php endif; ?>
-                    <?php if (moduleEnabled('portfolio')): ?>
-                    <?php
-                    $portfolio_array = ["portfolio_all", "portfolio_edit", "portfolio_new"];
-                    ?>
-                    <li class="menu-item <?php if (in_array(setTitle(escUrl($_SERVER['PHP_SELF'])), $portfolio_array)) echo "active"; ?>">
-                        <a href="portfolio" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-network-pos"></i> معرض الأعمال
-                        </a>
-                    </li>
-                    <?php endif; ?>
-                    <?php if (moduleEnabled('categories')): ?>
-                    <li class="menu-item <?php if (setTitle(escUrl($_SERVER['PHP_SELF'])) == "abma_categories") echo "active"; ?>">
-                        <a href="categories" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-network-pos"></i> فئات معرض الأعمال
-                        </a>
-                    </li>
-                    <?php endif; ?>
-                    <?php if (moduleEnabled('team')): ?>
-                    <?php
-                    $team_array = ["team_all", "team_edit", "team_new"];
-                    ?>
-                    <li class="menu-item <?php if (in_array(setTitle(escUrl($_SERVER['PHP_SELF'])), $team_array)) echo "active"; ?>">
-                        <a href="team" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-account-group"></i> فريق العمل
-                        </a>
-                    </li>
-                    <?php endif; ?>
-                    <?php if (moduleEnabled('testimonials')): ?>
-                    <?php
-                    $testimonials_array = ["testimonials_all", "testimonials_edit", "testimonials_new"];
-                    ?>
-                    <li class="menu-item <?php if (in_array(setTitle(escUrl($_SERVER['PHP_SELF'])), $testimonials_array)) echo "active"; ?>">
-                        <a href="testimonials" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-comment-quote"></i> آراء العملاء
-                        </a>
-                    </li>
-                    <?php endif; ?>
-                    <?php if (moduleEnabled('faq')): ?>
-                    <?php
-                    $faq_array = ["faq_all", "faq_edit", "faq_new"];
-                    ?>
-                    <li class="menu-item <?php if (in_array(setTitle(escUrl($_SERVER['PHP_SELF'])), $faq_array)) echo "active"; ?>">
-                        <a href="faq" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-help-circle-outline"></i> الأسئلة الشائعة
-                        </a>
-                    </li>
-                    <?php endif; ?>
-                    <?php if (moduleEnabled('stats')): ?>
-                    <?php
-                    $stats_array = ["stats_all", "stats_edit", "stats_new"];
-                    ?>
-                    <li class="menu-item <?php if (in_array(setTitle(escUrl($_SERVER['PHP_SELF'])), $stats_array)) echo "active"; ?>">
-                        <a href="stats" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-chart-box-outline"></i> الإحصائيات
-                        </a>
-                    </li>
-                    <?php endif; ?>
-                    <?php if (moduleEnabled('pricing')): ?>
-                    <?php
-                    $pricing_array = ["pricing_all", "pricing_edit", "pricing_new"];
-                    ?>
-                    <li class="menu-item <?php if (in_array(setTitle(escUrl($_SERVER['PHP_SELF'])), $pricing_array)) echo "active"; ?>">
-                        <a href="pricing" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-tag-outline"></i> باقات الأسعار
-                        </a>
-                    </li>
-                    <?php endif; ?>
-                    <?php if (moduleEnabled('branches')): ?>
-                    <?php
-                    $branches_array = ["branches_all", "branches_edit", "branches_new"];
-                    ?>
-                    <li class="menu-item <?php if (in_array(setTitle(escUrl($_SERVER['PHP_SELF'])), $branches_array)) echo "active"; ?>">
-                        <a href="branches" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-map-marker-outline"></i> الفروع
-                        </a>
-                    </li>
-                    <?php endif; ?>
-                    <?php if (moduleEnabled('certificates')): ?>
-                    <?php
-                    $certificates_array = ["certificates_all", "certificates_edit", "certificates_new"];
-                    ?>
-                    <li class="menu-item <?php if (in_array(setTitle(escUrl($_SERVER['PHP_SELF'])), $certificates_array)) echo "active"; ?>">
-                        <a href="certificates" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-certificate-outline"></i> الشهادات والجوائز
-                        </a>
-                    </li>
-                    <?php endif; ?>
-                    <?php if (moduleEnabled('clients')): ?>
-                    <?php
-                    $clients_array = ["clients_all", "clients_edit", "clients_new"];
-                    ?>
-                    <li class="menu-item <?php if (in_array(setTitle(escUrl($_SERVER['PHP_SELF'])), $clients_array)) echo "active"; ?>">
-                        <a href="clients" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-domain"></i> العملاء
-                        </a>
-                    </li>
-                    <?php endif; ?>
-                    <?php
-                    $contacts_array = ["contacts_all"];
-                    ?>
-                    <li class="menu-item <?php if (in_array(setTitle(escUrl($_SERVER['PHP_SELF'])), $contacts_array)) echo "active"; ?>">
-                        <a href="contacts" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-email"></i> رسائل التواصل
-                            <?php dbSelect("contact", "id", "WHERE seen = ?", [0]);
-                            if ($countrows >= 1) {
-                                echo '<span class="badge bg-danger rounded-pill ms-auto">' . $countrows . '</span>';
-                            } ?>
-                        </a>
-                    </li>
-
-                    <?php if (isOwner()): ?>
-                    <?php if (moduleEnabled('mailing')): ?>
-                    <li class="menu-header fw-medium mt-4">
-                        <span class="menu-header-text">التسويق</span>
-                    </li>
-                    <?php
-                    $mailing_array = ["mailing_lists", "mailing_lists-new", "mailing_lists-edit", "mailing_contacts", "mailing_contacts-new", "mailing_contacts-edit", "mailing_contacts-bulk", "mailing_contacts-import", "mailing_campaigns", "mailing_campaigns-new", "mailing_campaigns-view"];
-                    ?>
-                    <li class="menu-item <?php if (in_array(setTitle(escUrl($_SERVER['PHP_SELF'])), $mailing_array)) echo "active"; ?>">
-                        <a href="mailing" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-email-fast-outline"></i> مراسلة البريد
-                        </a>
-                    </li>
-                    <?php endif; ?>
-
-                    <?php if (moduleEnabled('ads')): ?>
-                    <?php
-                    $ads_array = ["ads_all", "ads_new", "ads_edit"];
-                    ?>
-                    <li class="menu-item <?php if (in_array(setTitle(escUrl($_SERVER['PHP_SELF'])), $ads_array)) echo "active"; ?>">
-                        <a href="ads" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-bullhorn-outline"></i> الإعلانات
-                        </a>
-                    </li>
-                    <?php endif; ?>
-
-                    <?php if (moduleEnabled('matches') or moduleEnabled('standings') or moduleEnabled('videos')): ?>
-                    <li class="menu-header fw-medium mt-4">
-                        <span class="menu-header-text">الرياضة</span>
-                    </li>
-                    <?php endif; ?>
-
-                    <?php if (moduleEnabled('matches')): ?>
-                    <?php
-                    $matches_array = ["matches_all", "matches_new", "matches_edit"];
-                    ?>
-                    <li class="menu-item <?php if (in_array(setTitle(escUrl($_SERVER['PHP_SELF'])), $matches_array)) echo "active"; ?>">
-                        <a href="matches" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-soccer"></i> جدول المباريات
-                        </a>
-                    </li>
-                    <?php endif; ?>
-
-                    <?php if (moduleEnabled('standings')): ?>
-                    <?php
-                    $standings_array = ["standings_all", "standings_new", "standings_edit"];
-                    ?>
-                    <li class="menu-item <?php if (in_array(setTitle(escUrl($_SERVER['PHP_SELF'])), $standings_array)) echo "active"; ?>">
-                        <a href="standings" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-podium-gold"></i> جدول الترتيب
-                        </a>
-                    </li>
-                    <?php endif; ?>
-
-                    <?php if (moduleEnabled('videos')): ?>
-                    <?php
-                    $videos_array = ["videos_all", "videos_new", "videos_edit"];
-                    ?>
-                    <li class="menu-item <?php if (in_array(setTitle(escUrl($_SERVER['PHP_SELF'])), $videos_array)) echo "active"; ?>">
-                        <a href="videos" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-youtube"></i> الفيديوهات
-                        </a>
-                    </li>
-                    <?php endif; ?>
-
-                    <li class="menu-header fw-medium mt-4">
-                        <span class="menu-header-text">الإعدادات</span>
-                    </li>
-
-                    <li class="menu-item <?php if (setTitle(escUrl($_SERVER['PHP_SELF'])) == "settings_settings") echo "active"; ?>">
-                        <a href="settings" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-cog"></i>اعدادات الموقع</a>
-                    </li>
-                    <li class="menu-item <?php if (setTitle(escUrl($_SERVER['PHP_SELF'])) == "abma_templates") echo "active"; ?>">
-                        <a href="templates" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-panorama-variant-outline"></i>القوالب</a>
-                    </li>
-                    <li class="menu-item <?php if (setTitle(escUrl($_SERVER['PHP_SELF'])) == "addons_index") echo "active"; ?>">
-                        <a href="addons" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-puzzle-outline"></i>الإضافات</a>
-                    </li>
-                    <li class="menu-item <?php if (setTitle(escUrl($_SERVER['PHP_SELF'])) == "theme-editor_index") echo "active"; ?>">
-                        <a href="theme-editor" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-code-tags"></i>تحرير القالب</a>
-                    </li>
-                    <li class="menu-item <?php if (setTitle(escUrl($_SERVER['PHP_SELF'])) == "home_index") echo "active"; ?>">
-                        <a href="home" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-pencil"></i>ترتيب أقسام الرئيسية</a>
-                    </li>
-                    <li class="menu-item <?php if (setTitle(escUrl($_SERVER['PHP_SELF'])) == "abma_developers") echo "active"; ?>">
-                        <a href="developers" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-code-braces"></i>دليل المصممين</a>
-                    </li>
-                    <li class="menu-item <?php if (setTitle(escUrl($_SERVER['PHP_SELF'])) == "abma_wizard") echo "active"; ?>">
-                        <a href="wizard" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-magic-staff"></i>معالج نوع النشاط</a>
-                    </li>
-
-                    <li class="menu-header fw-medium mt-4">
-                        <span class="menu-header-text">النظام</span>
-                    </li>
-                    <?php
-                    $users_array = ["users_all", "users_edit", "users_new"];
-                    ?>
-                    <li class="menu-item <?php if (in_array(setTitle(escUrl($_SERVER['PHP_SELF'])), $users_array)) echo "active"; ?>">
-                        <a href="users" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-account-key-outline"></i> المستخدمون</a>
-                    </li>
-                    <li class="menu-item <?php if (setTitle(escUrl($_SERVER['PHP_SELF'])) == "logs_all") echo "active"; ?>">
-                        <a href="logs" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-history"></i> سجل النشاط</a>
-                    </li>
-                    <li class="menu-item <?php if (setTitle(escUrl($_SERVER['PHP_SELF'])) == "backup_index") echo "active"; ?>">
-                        <a href="backup" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-cloud-download-outline"></i> نسخة احتياطية</a>
-                    </li>
-                    <li class="menu-item <?php if (setTitle(escUrl($_SERVER['PHP_SELF'])) == "updates_index") echo "active"; ?>">
-                        <a href="updates" class="menu-link">
-                            <i class="menu-icon tf-icons mdi mdi-update"></i> الإصدار والتحديثات
-                            <?php
-                            // شارة إشعار خفيفة (بدون أي اتصال شبكة هنا — قراءة من settings
-                            // المخزَّنة مسبقاً فقط عبر آخر فحص تلقائي/يدوي، راجع includes/updater.php)
-                            if (function_exists('updaterAvailableInfo')) {
-                                $updInfo = updaterAvailableInfo();
-                                if (!empty($updInfo['available'])) {
-                                    echo '<span class="badge bg-success rounded-pill ms-1">جديد</span>';
-                                }
-                            }
-                            ?>
-                        </a>
-                    </li>
-                    <?php endif; ?>
-
-                </ul>
-            </aside>
-            <!-- / Menu -->
-
-            <!-- Layout container -->
-            <div class="layout-page">
-                <!-- Navbar -->
-
-                <nav class="layout-navbar container-xxl navbar navbar-expand-xl navbar-detached align-items-center bg-navbar-theme" id="layout-navbar">
-                    <div class="layout-menu-toggle navbar-nav align-items-xl-center me-3 me-xl-0 d-xl-none">
-                        <a class="nav-item nav-link px-0 me-xl-4" href="javascript:void(0)">
-                            <i class="mdi mdi-menu mdi-24px"></i>
-                        </a>
+                    <div class="dropdown">
+                        <button class="oj-icon-btn" type="button" data-bs-toggle="dropdown" aria-label="صندوق الوارد">
+                            <i class="mdi mdi-bell-outline"></i>
+                            <b class="oj-dot" data-oj-inbox-count<?php echo $ojUnseen ? '' : ' hidden'; ?>><?php echo $ojUnseen > 99 ? '99+' : $ojUnseen; ?></b>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end oj-drop oj-notif">
+                            <div class="oj-drop-h"><b>صندوق الوارد</b><?php if ($ojUnseen): ?><span class="oj-pill"><?php echo $ojUnseen; ?> جديدة</span><?php endif; ?></div>
+                            <?php if ($ojUnseenList): foreach ($ojUnseenList as $m): ?>
+                                <a class="oj-notif-i" href="inbox?open=<?php echo $m['key']; ?>">
+                                    <span class="oj-notif-ic"><i class="mdi <?php echo $m['key'][0] === 'c' ? 'mdi-email-outline' : 'mdi-form-select'; ?>"></i></span>
+                                    <span class="grow">
+                                        <b><?php echo htmlspecialchars($m['name'], ENT_QUOTES, 'UTF-8'); ?></b>
+                                        <p><?php echo htmlspecialchars($m['preview'], ENT_QUOTES, 'UTF-8'); ?></p>
+                                        <small><?php echo htmlspecialchars($m['source'], ENT_QUOTES, 'UTF-8'); ?> · <?php echo function_exists('ago') ? ago($m['date']) : $m['date']; ?></small>
+                                    </span>
+                                </a>
+                            <?php endforeach; else: ?>
+                                <div class="oj-empty-s"><i class="mdi mdi-check-circle-outline"></i>لا رسائل جديدة</div>
+                            <?php endif; ?>
+                            <a class="oj-drop-all" href="inbox">فتح صندوق الوارد <i class="mdi mdi-arrow-left"></i></a>
+                        </div>
                     </div>
 
-                    <div class="navbar-nav-right d-flex align-items-center" id="navbar-collapse">
-
-                        <ul class="navbar-nav flex-row align-items-center ms-auto">
-
-                            <!-- Style Switcher -->
-                            <li class="nav-item me-1">
-                                <a id="theme-toggle" class="nav-link btn btn-text-white waves-light waves-effect waves-light" href="javascript:void(0);">
-                                    <i id="theme-icon" class="mdi mdi-theme-light-dark"></i>
-                                </a>
-                            </li>
-                            <!-- / Style Switcher-->
-
-                            <!-- User -->
-                            <li class="nav-item navbar-dropdown dropdown-user dropdown">
-                                <a class="nav-link dropdown-toggle hide-arrow" href="javascript:void(0);" data-bs-toggle="dropdown">
-                                    <div class="avatar avatar-online">
-                                        <img src="assets/img/man.png" alt class="w-px-40 h-auto rounded-circle" />
-                                    </div>
-                                </a>
-                                <ul class="dropdown-menu dropdown-menu-end">
-
-                                    <li>
-                                        <a class="dropdown-item" href="account">
-                                            <i class="mdi mdi-account-outline me-2"></i>
-                                            <span class="align-middle">حسابي</span>
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <div class="dropdown-divider"></div>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item" href="auth/logout" target="">
-                                            <i class="mdi mdi-logout me-2"></i>
-                                            <span class="align-middle">تسجيل الخروج</span>
-                                        </a>
-                                    </li>
-                                </ul>
-                            </li>
-                            <!--/ User -->
-                        </ul>
+                    <div class="dropdown">
+                        <button class="oj-me" type="button" data-bs-toggle="dropdown">
+                            <span class="oj-avatar"><?php echo htmlspecialchars($ojInitial, ENT_QUOTES, 'UTF-8'); ?></span>
+                            <span class="oj-me-t"><b><?php echo htmlspecialchars($ojName, ENT_QUOTES, 'UTF-8'); ?></b><small><?php echo $ojRole; ?></small></span>
+                            <i class="mdi mdi-chevron-down"></i>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end oj-drop">
+                            <a class="dropdown-item" href="account"><i class="mdi mdi-account-outline"></i> حسابي</a>
+                            <?php if ($ojOwner): ?><a class="dropdown-item" href="settings"><i class="mdi mdi-cog-outline"></i> إعدادات الموقع</a><?php endif; ?>
+                            <div class="dropdown-divider"></div>
+                            <a class="dropdown-item text-danger" href="auth/logout"><i class="mdi mdi-logout"></i> تسجيل الخروج</a>
+                        </div>
                     </div>
+                </div>
+            </header>
 
-                </nav>
-
-                <!-- / Navbar -->
-                <!-- Content wrapper -->
+            <main class="oj-page" id="ojPage">
                 <div class="content-wrapper">
-                    <div class="container-xxl flex-grow-1 container-p-y">
-                        <script>
-                            var $html = $("html");
-                            var $themeIcon = $("#theme-icon");
-
-                            // استرجاع الإعدادات المخزنة عند تحميل الصفحة
-                            var savedTheme = localStorage.getItem("theme") || "light";
-                            applyTheme(savedTheme);
-
-                            $("#theme-toggle").on("click", function() {
-                                var newTheme = $html.hasClass("light-style") ? "dark" : "light";
-                                localStorage.setItem("theme", newTheme); // حفظ الإعداد في localStorage
-                                applyTheme(newTheme);
-                            });
-
-                            function applyTheme(theme) {
-                                if (theme === "light") {
-                                    $html.attr("class", "light-style layout-navbar-fixed layout-menu-fixed layout-compact")
-                                        .attr("data-theme", "theme-default")
-                                        .attr("data-assets-path", "assets/");
-
-                                    $(".template-customizer-core-css").attr("href", "assets/vendor/css/rtl/core.css");
-                                    $(".template-customizer-theme-css").attr("href", "assets/vendor/css/rtl/theme-semi-dark.css");
-
-                                    $themeIcon.attr("class", "mdi mdi-brightness-5"); // تغيير الأيقونة إلى الشمس
-                                } else {
-                                    $html.attr("class", "layout-navbar-fixed layout-compact dark-style layout-menu-fixed")
-                                        .attr("data-theme", "theme-default")
-                                        .attr("data-assets-path", "assets/")
-                                        .attr("data-template", "vertical-menu-template")
-                                        .attr("data-style", "dark");
-
-                                    $(".template-customizer-core-css").attr("href", "assets/vendor/css/rtl/core-dark.css");
-                                    $(".template-customizer-theme-css").attr("href", "assets/vendor/css/rtl/theme-semi-dark-dark.css");
-
-                                    $themeIcon.attr("class", "mdi mdi-brightness-4"); // تغيير الأيقونة إلى القمر
-                                }
-                            }
-                        </script>
+                    <div class="container-xxl flex-grow-1 container-p-y" id="ojContent">

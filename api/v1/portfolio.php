@@ -1,4 +1,5 @@
 <?php
+defined('OJUBA_BOOT') || require_once dirname(__DIR__, 2) . '/minimal.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
 include_once dirname(__DIR__, 2) . '/includes/config.php';
 include_once dirname(__DIR__, 2) . '/includes/functions.php';
 

@@ -1,14 +1,4 @@
-<?php
-// بوتستراب صريح بدل الاعتماد على auto_prepend_file (بعض الاستضافات لا تدعمه
-// إطلاقاً — راجع تعليق abma/autoload.php لتفاصيل كاملة). آمن حتى لو نجح
-// auto_prepend_file أيضاً على استضافات أخرى، لأن require_once يتجاهل أي
-// تحميل مكرَّر لنفس الملف تلقائياً.
-$__d = __DIR__;
-while (!is_file($__d . '/autoload.php') && $__d !== dirname($__d)) {
-    $__d = dirname($__d);
-}
-require_once $__d . '/autoload.php';
-?>
+<?php defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/autoload.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini) ?>
 <title>معرض الأعمال</title>
 <h4 class="py-3 mb-4"><span class="text-muted fw-light">معرض الأعمال /</span> عرض الكل</h4>
 <style>
@@ -21,6 +11,12 @@ require_once $__d . '/autoload.php';
     <a href="portfolio/new" class="btn btn-secondary waves-effect waves-light"><i class="mdi mdi-plus"></i> إضافة عمل جديد</a>
   </div>
 </div>
+<?php if (!portfolioIconColumnExists() && isOwner()): ?>
+<div class="alert alert-warning mt-3 mb-0">
+  حقل "الأيقونة / اللون" لمعرض الأعمال غير مجهّز بعد في قاعدة البيانات.
+  <a href="portfolio/migrate" class="btn btn-sm btn-warning ms-2">تشغيل الترحيل الآن</a>
+</div>
+<?php endif; ?>
 <div class="card mt-2">
   <div class="table-responsive">
     <table width="100%" border="0" cellspacing="0" cellpadding="0" class="table table-bordered orders_table">
@@ -62,5 +58,18 @@ require_once $__d . '/autoload.php';
     </table>
   </div>
 </div>
+<div class="d-flex align-items-center gap-2 mt-3 small text-muted" data-og-autorun>
+  <i class="mdi mdi-image-auto-adjust"></i>
+  <span data-og-status>صور المشاركة (og:image) لصفحات الأعمال تُولَّد تلقائياً بخط وألوان القالب عند حفظ أي عمل.</span>
+  <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" id="ogRegenAll"><i class="mdi mdi-refresh"></i> إعادة توليد صور المشاركة</button>
+</div>
+<script src="js/og-card.js?v=6"></script>
+<script>
+document.getElementById('ogRegenAll').addEventListener('click', function () {
+  var b = this, st = document.querySelector('[data-og-status]'); b.disabled = true;
+  window.OjubaOgCards.run({ force: true, onProgress: function (i, n) { st.textContent = 'جارٍ التوليد… ' + i + ' / ' + n; } })
+    .then(function (r) { st.textContent = 'تم توليد ' + r.done + ' من ' + r.total + ' صورة مشاركة'; b.disabled = false; });
+});
+</script>
 <script src="js/portfolio.js"></script>
 <script src="js/tables.js"></script>

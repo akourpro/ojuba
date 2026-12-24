@@ -1,10 +1,5 @@
 <?php
-// بوتستراب صريح خفيف (بدون تسجيل دخول تلقائي أو هيدر/فوتر إداري — هذا الملف
-// صفحة دخول/خروج أو نقطة AJAX تتحقق من الصلاحيات بنفسها) بدل الاعتماد على
-// auto_prepend_file. راجع تعليق abma/minimal.php لتفاصيل كاملة.
-require_once dirname(__DIR__) . '/minimal.php';
-?>
-<?php
+defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/minimal.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
 header('Content-Type: application/json; charset=utf-8');
 requireOwner();
 
@@ -89,7 +84,7 @@ if ($action === 'read') {
 }
 
 if ($action === 'save') {
-
+    $csrf->verify('ajax');
     $rel = $data['path'] ?? '';
     $content = $data['content'] ?? '';
     $full = te_resolve_existing($rel);
@@ -108,7 +103,7 @@ if ($action === 'save') {
 }
 
 if ($action === 'create_file') {
-
+    $csrf->verify('ajax');
     $rel = trim($data['path'] ?? '', '/');
     if (!te_ext_allowed($rel)) {
         echo json_encode(['status' => false, 'message' => 'امتداد الملف غير مسموح به']);
@@ -125,7 +120,7 @@ if ($action === 'create_file') {
 }
 
 if ($action === 'create_folder') {
-
+    $csrf->verify('ajax');
     $rel = trim($data['path'] ?? '', '/');
     $full = te_resolve_new($rel);
     if (!$full) {
@@ -139,7 +134,7 @@ if ($action === 'create_folder') {
 }
 
 if ($action === 'delete') {
-
+    $csrf->verify('ajax');
     $rel = $data['path'] ?? '';
     $full = te_resolve_existing($rel);
     if (!$full) {
@@ -169,7 +164,7 @@ if ($action === 'delete') {
 }
 
 if ($action === 'rename') {
-
+    $csrf->verify('ajax');
     $rel = $data['path'] ?? '';
     $newName = basename(trim($data['new_name'] ?? '', '/'));
     $fullOld = te_resolve_existing($rel);

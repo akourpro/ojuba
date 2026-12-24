@@ -1,15 +1,5 @@
 <?php
-// بوتستراب صريح بدل الاعتماد على auto_prepend_file (بعض الاستضافات لا تدعمه
-// إطلاقاً — راجع تعليق autoload.php بجذر الموقع لتفاصيل كاملة). آمن حتى لو
-// نجح auto_prepend_file أيضاً على استضافات أخرى، لأن require_once يتجاهل أي
-// تحميل مكرَّر لنفس الملف تلقائياً.
-$__d = __DIR__;
-while (!is_file($__d . '/autoload.php') && $__d !== dirname($__d)) {
-    $__d = dirname($__d);
-}
-require_once $__d . '/autoload.php';
-?>
-<?php
+defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/autoload.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
 if (!moduleEnabled('portfolio')) {
     echo safeRender('404.twig', [
         "error_type"        => "404",
@@ -63,9 +53,28 @@ foreach ($categories as &$category) {
     }
 }
 
+// Schema.org: صفحة مجموعة (CollectionPage) + قائمة الأعمال المعروضة + مسار التنقل
+$plUrl = schemaPageUrl(routeUrl('portfolio') . (!empty($pagination['page']) && $pagination['page'] > 1 ? '?page=' . (int)$pagination['page'] : ''));
+$plName = $lang['portfolio'] ?? 'Portfolio';
+$plItems = [];
+foreach (array_values($portfolios) as $i => $it) {
+    $plItems[] = ['@type' => 'ListItem', 'position' => $i + 1, 'url' => schemaPageUrl($it['url']), 'name' => $it['name']];
+}
+$plSchemaJson = schemaGraphJson([
+    schemaOrganization(),
+    schemaWebSite(),
+    schemaWebPage($plUrl, $plName . ' - ' . schemaSiteName(), '', 'CollectionPage', [
+        'breadcrumb' => ['@id' => $plUrl . '#breadcrumb'],
+        'mainEntity' => ['@id' => $plUrl . '#list'],
+    ]),
+    schemaBreadcrumb($plUrl, [[$plName, null]]),
+    ['@type' => 'ItemList', '@id' => $plUrl . '#list', 'numberOfItems' => count($plItems), 'itemListElement' => $plItems],
+]);
+
 echo safeRender('portfolio/all.twig', [
     'portfolios' => $portfolios,
     'projects' => $portfolios,
     'categories' => $categories,
     'pagination' => $pagination,
+    'schema_json' => $plSchemaJson,
 ]);

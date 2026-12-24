@@ -1,4 +1,5 @@
 <?php
+defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/minimal.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
 // DB CONFIG & FUNCTIONS
 include_once dirname(__DIR__) . '/includes/config.php';
 include_once dirname(__DIR__) . '/includes/functions.php';
@@ -6,7 +7,7 @@ include_once dirname(__DIR__) . '/includes/functions.php';
 // POST DATA
 $request_body = file_get_contents('php://input');
 $data = json_decode($request_body);
-$action = safer($data->action);
+$action = is_object($data) && isset($data->action) ? safer((string)$data->action) : '';
 
 if (!empty($action)) {
 

@@ -1,18 +1,13 @@
 <?php
-// بوتستراب صريح بدل الاعتماد على auto_prepend_file (بعض الاستضافات لا تدعمه
-// إطلاقاً — راجع تعليق autoload.php بجذر الموقع لتفاصيل كاملة). آمن حتى لو
-// نجح auto_prepend_file أيضاً على استضافات أخرى، لأن require_once يتجاهل أي
-// تحميل مكرَّر لنفس الملف تلقائياً.
-$__d = __DIR__;
-while (!is_file($__d . '/autoload.php') && $__d !== dirname($__d)) {
-    $__d = dirname($__d);
+defined('OJUBA_BOOT') || require_once __DIR__ . '/autoload.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
+// صفحة هبوط معيّنة كرئيسية للموقع (صفحات الهبوط ▸ «اجعلها الصفحة الرئيسية»)
+if (function_exists('landingHomePage') && ($__homeLanding = landingHomePage())) {
+    landingServe($__homeLanding);
+    exit;
 }
-require_once $__d . '/autoload.php';
-?>
-<?php
 $blogs = [];
 if (moduleEnabled('blogs')) {
-    dbSelect("blogs", "id, slug, name, name_en, image", "WHERE status = ? ORDER BY id DESC LIMIT 3", ["active"]);
+    dbSelect("blogs", "id, slug, name, name_en, " . blogsImageCols(), "WHERE status = ? ORDER BY id DESC LIMIT 3", ["active"]);
     if ($countrows >= 1) {
         foreach ($rows as $row) {
             if ($_COOKIE['lang'] == "ar") {
@@ -21,7 +16,7 @@ if (moduleEnabled('blogs')) {
                 $row['name'] = $row['name_en'] ?? $row['name'];
             }
             $row['name'] = unescapeSafe($row['name']);
-            $row['image'] = $site['site_url'] . "files/blogs/" . $row['image'];
+            $row['image'] = $site['site_url'] . "files/blogs/" . blogImageFor($row);
             $row['url'] = routeUrl('blog', $row['slug']);
             $blogs[] = $row;
         }
@@ -42,7 +37,7 @@ if (moduleEnabled('blogs')) {
     $newsOrderBy = blogsFeaturedColumnExists() ? "featured DESC, id DESC" : "id DESC";
     dbSelect(
         "blogs",
-        "id, slug, name, name_en, image, category, description, description_en, date, views" . (blogsFeaturedColumnExists() ? ", featured" : ""),
+        "id, slug, name, name_en, " . blogsImageCols() . ", category, description, description_en, date, views" . (blogsFeaturedColumnExists() ? ", featured" : ""),
         "WHERE status = ? ORDER BY " . $newsOrderBy . " LIMIT 13",
         ["active"]
     );
@@ -74,7 +69,7 @@ if (moduleEnabled('blogs')) {
             }
 
             $row['date_human'] = ago($row['date']);
-            $row['image'] = $site['site_url'] . "files/blogs/" . $row['image'];
+            $row['image'] = $site['site_url'] . "files/blogs/" . blogImageFor($row);
             $row['url'] = routeUrl('blog', $row['slug']);
             $news_latest[] = $row;
         }
@@ -82,7 +77,7 @@ if (moduleEnabled('blogs')) {
 
     dbSelect(
         "blogs",
-        "id, slug, name, name_en, image, views",
+        "id, slug, name, name_en, " . blogsImageCols() . ", views",
         "WHERE status = ? ORDER BY views DESC, id DESC LIMIT 5",
         ["active"]
     );
@@ -94,7 +89,7 @@ if (moduleEnabled('blogs')) {
                 $row['name'] = $row['name_en'] ?? $row['name'];
             }
             $row['name'] = unescapeSafe($row['name']);
-            $row['image'] = $site['site_url'] . "files/blogs/" . $row['image'];
+            $row['image'] = $site['site_url'] . "files/blogs/" . blogImageFor($row);
             $row['url'] = routeUrl('blog', $row['slug']);
             $news_trending[] = $row;
         }
@@ -141,42 +136,62 @@ if (moduleEnabled('services')) {
 }
 
 // Get portfolio
+// $portfolio     : آخر 3 أعمال بوصف مختصر 80 حرفاً (السلوك القديم — تعتمد عليه القوالب الحالية)
+// $portfolioAll  : كل الأعمال النشطة بوصف كامل (HTML) + demo (رابط المعاينة) + url (صفحة العمل)
+//                  + icon (عند وجود العمود) — متغيّر Twig: portfolios_all (يستخدمه قالب showcase)
 $portfolio = [];
+$portfolioAll = [];
 if (moduleEnabled('portfolio')) {
-    dbSelect("portfolio", "id, slug, name, name_en, description, description_en, image, url, completion_date, category", "WHERE status = ? ORDER BY id DESC LIMIT 3", ["active"]);
+    $portfolioCols = "id, slug, name, name_en, description, description_en, image, url, completion_date, category";
+    if (portfolioIconColumnExists()) {
+        $portfolioCols .= ", icon";
+    }
+    dbSelect("portfolio", $portfolioCols, "WHERE status = ? ORDER BY id DESC", ["active"]);
     if ($countrows >= 1) {
-        foreach ($rows as $row) {
+        $portfolioRows = $rows;
+        $categoryNames = [];
+        foreach ($portfolioRows as $row) {
             if ($row['category'] >= 1) {
-                dbSelect("categories", "id, name, name_en", "WHERE id = ? LIMIT 1", [$row['category']]);
-                if ($countrows == 1) {
-                    if ($_COOKIE['lang'] == "ar") {
-                        $row['category'] = $rows[0]['name'];
-                    } else {
-                        $row['category'] = $rows[0]['name_en'];
-                    }
-                    $row['category'] = unescapeSafe($row['category']);
-                } else {
-                    $row['category'] = "";
+                $catId = (int) $row['category'];
+                if (!array_key_exists($catId, $categoryNames)) {
+                    dbSelect("categories", "id, name, name_en", "WHERE id = ? LIMIT 1", [$catId]);
+                    $categoryNames[$catId] = ($countrows == 1)
+                        ? unescapeSafe($_COOKIE['lang'] == "ar" ? $rows[0]['name'] : $rows[0]['name_en'])
+                        : "";
                 }
+                $row['category'] = $categoryNames[$catId];
             }
             if ($_COOKIE['lang'] == "ar") {
-                $row['name'] = $row['name'];
-                // give 80 characters of description
-                $row['description'] = mb_substr($row['description'], 0, 80) . '...';
+                $fullDescription = $row['description'];
             } else {
                 $row['name'] = $row['name_en'] ?? $row['name'];
-                $row['description'] = mb_substr($row['description_en'] ?? $row['description'], 0, 80) . '...';
+                $fullDescription = $row['description_en'] ?? $row['description'];
             }
             $row['name'] = unescapeSafe($row['name']);
-            if ($row['slug'] != "" and $row['slug'] != null) {
-                $row['slug'] = $row['slug'];
-            } else {
-                $row['slug'] =  $row['id'];
+            if ($row['slug'] == "" or $row['slug'] == null) {
+                $row['slug'] = $row['id'];
             }
             $row['image'] = !empty($row['image'])
                 ? $site['site_url'] . "files/portfolio/" . $row['image']
                 : "";
-            $portfolio[] = $row;
+            $row['icon'] = $row['icon'] ?? '';
+
+            // النسخة الكاملة
+            $full = $row;
+            $full['description'] = $fullDescription;
+            $full['demo'] = $row['url'];
+            if (!empty($row['slug']) and $row['slug'] != "") {
+                $full['url'] = routeUrl('portfolio', $row['slug']);
+            } else {
+                $full['url'] = routeUrl('portfolio', $row['id']);
+            }
+            $portfolioAll[] = $full;
+
+            // النسخة القديمة المختصرة (أول 3 فقط)
+            if (count($portfolio) < 3) {
+                $row['description'] = mb_substr($fullDescription ?? '', 0, 80) . '...';
+                $portfolio[] = $row;
+            }
         }
     }
 }
@@ -368,34 +383,45 @@ if ($_COOKIE['lang'] == "ar") {
     $site['description'] = $site['description_en'];
 }
 
-$schemaAvailableLanguages = ($site['language_mode'] === 'ar') ? ["ar"] : (($site['language_mode'] === 'en') ? ["en"] : ["ar", "en"]);
-
-$schema = [
-    "@context" => "https://schema.org",
-    "@type" => businessSchemaType(),
-    "name" => $site['name'],
-    "url" => $site['site_url'],
-    "logo" => $site['site_url'] . "images/logo-color.png",
-    "description" => $site['description'],
-    "address" => [
-        "@type" => "PostalAddress",
-        "addressRegion" => $lang['all_over_the_world']
-    ],
-    "contactPoint" => [
-        "@type" => "ContactPoint",
-        "telephone" => "+" . $site['whatsapp_number'],
-        "contactType" => $lang['technical_support'],
-        "areaServed" => "SA,AE,JO,EG,MA,DZ,LB,PS,IS,SY,TN,QA,KW,OM,IQ,BH,YM,LY,SD,MY,TH,TR",
-        "availableLanguage" => $schemaAvailableLanguages
-    ],
-    "sameAs" => [
-        "https://facebook.com/" . $site['facebook'],
-        "https://instagram.com/" . $site['instagram'],
-        "https://x.com/" . $site['twitter']
-    ]
-];
-
-$schema_utf8 = utf8ize($schema);
+// Schema.org للرئيسية: @graph موحّد (الجهة + الموقع مع مربع البحث + الصفحة + قائمة الأعمال + الأسئلة الشائعة)
+// راجع دوال schema*() بـ includes/functions.php
+$homeUrl = schemaPageUrl($site['site_url']);
+$homePage = schemaWebPage($homeUrl, schemaSiteName(), schemaSiteDescription(), 'WebPage', [
+    'about' => schemaOrgRef(),
+    'primaryImageOfPage' => schemaImage($site['site_url'] . 'files/images/banner' . (schemaLang() === 'en' ? '-en' : '') . '.png'),
+]);
+if (empty($homePage['primaryImageOfPage'])) {
+    unset($homePage['primaryImageOfPage']);
+}
+$homeNodes = [schemaOrganization(), schemaWebSite()];
+if (!empty($faqs)) {
+    // الأسئلة الشائعة المعروضة بالرئيسية — الصفحة نفسها تصبح WebPage + FAQPage
+    $homePage['@type'] = ['WebPage', 'FAQPage'];
+    $homePage['mainEntity'] = array_map(function ($f) {
+        return [
+            '@type' => 'Question',
+            'name' => schemaText($f['question'], 300),
+            'acceptedAnswer' => ['@type' => 'Answer', 'text' => schemaText($f['answer'], 1000)],
+        ];
+    }, $faqs);
+}
+if (businessSchemaType() === 'Person') {
+    // موقع شخصي / سيرة ذاتية: الرئيسية صفحة ملف شخصي (ProfilePage) كيانها الرئيسي هو الشخص
+    $homePage['@type'] = is_array($homePage['@type']) ? array_merge(['ProfilePage'], array_diff($homePage['@type'], ['WebPage'])) : 'ProfilePage';
+    $homePage['mainEntity'] = $homePage['mainEntity'] ?? schemaOrgRef();
+}
+$homeNodes[] = $homePage;
+if (!empty($portfolioAll)) {
+    $homeNodes[] = [
+        '@type' => 'ItemList',
+        '@id' => $homeUrl . '#portfolio',
+        'name' => $lang['portfolio'] ?? 'Portfolio',
+        'itemListElement' => array_values(array_map(function ($it, $i) {
+            return ['@type' => 'ListItem', 'position' => $i + 1, 'url' => schemaPageUrl($it['url']), 'name' => $it['name']];
+        }, $portfolioAll, array_keys($portfolioAll))),
+    ];
+}
+$homeSchemaJson = schemaGraphJson($homeNodes);
 
 
 // default home page with language
@@ -414,6 +440,7 @@ echo safeRender($home, [
     'services' => $services,
     'portfolios' => $portfolio,
     'projects' => $portfolio,
+    'portfolios_all' => $portfolioAll,
     'team' => $team,
     'testimonials' => $testimonials,
     'faqs' => $faqs,
@@ -426,7 +453,7 @@ echo safeRender($home, [
     'matches' => $matches,
     'standings' => $standings,
     'videos' => $videos,
-    'schema_json' => json_encode($schema_utf8, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT)
+    'schema_json' => $homeSchemaJson
 
     // 'home_page' => html_entity_decode($site['home_page'])
 

@@ -1,10 +1,5 @@
 <?php
-// بوتستراب صريح خفيف (بدون تسجيل دخول تلقائي أو هيدر/فوتر إداري — هذا الملف
-// صفحة دخول/خروج أو نقطة AJAX تتحقق من الصلاحيات بنفسها) بدل الاعتماد على
-// auto_prepend_file. راجع تعليق abma/minimal.php لتفاصيل كاملة.
-require_once dirname(__DIR__) . '/minimal.php';
-?>
-<?php
+defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/minimal.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
 if (login_check_admin()) {
     echo "<meta http-equiv='Refresh' content='0 url=../dashboard'>";
     exit;
@@ -50,7 +45,7 @@ if (isset($_POST['verify_2fa']) && $pending2faId) {
 ?>
 <!DOCTYPE html>
 
-<html lang="ar" class="light-style layout-navbar-fixed layout-menu-fixed layout-compact" dir="rtl" data-theme="theme-default" data-assets-path="../assets/">
+<html lang="ar" class="light-style" dir="rtl" data-theme="theme-default" data-assets-path="../assets/">
 
 <head>
     <meta charset="utf-8" />
@@ -60,12 +55,14 @@ if (isset($_POST['verify_2fa']) && $pending2faId) {
     <meta name="_csrf" content="<?php echo $csrf->header(); ?>">
     <title>الدخول</title>
 
-    <style>
-        @font-face {
-            font-family: 'Tajawal';
-            src: url('../assets/vendor/fonts/Tajawal.ttf');
-        }
-    </style>
+    <script>
+        (function () {
+            var t = 'light';
+            try { t = localStorage.getItem('theme') || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}
+            window.__ojTheme = t;
+            document.documentElement.className = t === 'dark' ? 'dark-style' : 'light-style';
+        })();
+    </script>
 
     <!-- Icons -->
     <link rel="stylesheet" href="../assets/vendor/fonts/materialdesignicons.css" />
@@ -77,7 +74,13 @@ if (isset($_POST['verify_2fa']) && $pending2faId) {
     <!-- Core CSS -->
     <link rel="stylesheet" href="../assets/vendor/css/rtl/core.css" class="template-customizer-core-css" />
     <!-- <link rel="stylesheet" href="../assets/vendor/css/rtl/theme-default.css" class="template-customizer-theme-css" /> -->
-    <link rel="stylesheet" href="../assets/vendor/css/rtl/theme-semi-dark.css" class="template-customizer-theme-css" />
+    <link rel="stylesheet" href="../assets/vendor/css/rtl/theme-ojuba.css" class="template-customizer-theme-css" />
+    <script>
+        if (window.__ojTheme === 'dark') {
+            document.querySelector('.template-customizer-core-css').href = '../assets/vendor/css/rtl/core-dark.css';
+            document.querySelector('.template-customizer-theme-css').href = '../assets/vendor/css/rtl/theme-ojuba-dark.css';
+        }
+    </script>
     <link rel="stylesheet" href="../assets/css/demo.css" />
 
     <!-- Vendors CSS -->
@@ -87,37 +90,47 @@ if (isset($_POST['verify_2fa']) && $pending2faId) {
 
     <!-- Page CSS -->
     <script src="../assets/vendor/libs/jquery/jquery.js"></script>
-    <link rel="stylesheet" href="../assets/vendor/css/pages/page-auth.css" />
+    <link rel="stylesheet" href="../assets/css/ojuba-admin.css?v=27" />
 
     <!-- Helpers -->
     <script src="../assets/vendor/js/helpers.js"></script>
     <!-- <script src="../assets/vendor/js/template-customizer.js"></script> -->
     <script src="../assets/js/config.js"></script>
     <script src="../../js/sweetalert2.all.min.js"></script>
+    <script src="../../js/js.cookie.min.js"></script>
     <script src="../../js/functions.js"></script>
 </head>
 
-<body>
-    <!-- Content -->
+<body class="oj-body oj-auth-body">
+    <main class="oj-auth">
+        <section class="oj-auth-side" aria-hidden="true">
+            <a class="oj-brand" href="../../">
+                <span class="oj-brand-mark">
+                    <svg viewBox="0 0 48 48" width="44" height="44"><defs><linearGradient id="ojg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8f7bff" /><stop offset="1" stop-color="#5b3df6" /></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#ojg)" /><path d="M24 11c7.2 0 13 5.8 13 13s-5.8 13-13 13-13-5.8-13-13 5.8-13 13-13zm0 6.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13z" fill="#fff" /><circle cx="35.5" cy="12.5" r="3.5" fill="#ffd36b" /></svg>
+                </span>
+                <span class="oj-brand-text"><b>أُعجوبة</b><small>نظام إدارة المحتوى</small></span>
+            </a>
+            <div>
+                <h2>موقعك كله من مكان واحد</h2>
+                <p>المحتوى، القوالب، المقالات، الرسائل والإعدادات — في لوحة تحكم واحدة سريعة وبسيطة.</p>
+                <div class="oj-auth-feats">
+                    <div><i class="mdi mdi-palette-swatch-outline"></i><span>قوالب متعددة بمعاينة حية</span></div>
+                    <div><i class="mdi mdi-translate"></i><span>عربي وإنجليزي من نفس اللوحة</span></div>
+                    <div><i class="mdi mdi-shield-check-outline"></i><span>تحقق بخطوتين ونسخ احتياطي تلقائي</span></div>
+                </div>
+            </div>
+            <small class="oj-auth-copy">© <?php echo date('Y'); ?> أُعجوبة</small>
+        </section>
 
-    <div class="position-relative">
-        <div class="authentication-wrapper authentication-basic container-p-y">
-            <div class="authentication-inner py-4">
-                <!-- Login -->
-                <div class="card p-2">
-                    <!-- Logo -->
-                    <div class="app-brand justify-content-center mt-5">
-                        <a href="../../" class="app-brand-link gap-2">
-                            <span class="app-brand-logo demo">
-                                <img src="../../files/images/<?php echo $site['logo']; ?>" alt="" width="150">
-                            </span>
-                        </a>
-                    </div>
-                    <!-- /Logo -->
+        <section class="oj-auth-main">
+            <div class="oj-auth-card">
+                <a class="oj-auth-logo" href="../../">
+                    <?php if (!empty($site['logo'])): ?><img src="../../files/images/<?php echo $site['logo']; ?>" alt="<?php echo htmlspecialchars($site['name'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"><?php endif; ?>
+                </a>
+                <div>
 
-                    <div class="card-body mt-2">
-                        <h4 class="mb-2">مرحبًا بك من جديد 👋</h4>
-                        <p class="mb-4">قم بتعبئة البيانات للدخول</p>
+                        <h1 class="oj-auth-h">مرحبًا بك من جديد 👋</h1>
+                        <p class="oj-auth-sub">سجّل دخولك لإدارة موقع <b><?php echo htmlspecialchars($site['name'] ?? '', ENT_QUOTES, 'UTF-8'); ?></b></p>
                         <?php
 
                         if (isset($_POST['submit']) && !$pending2faId) {
@@ -201,36 +214,22 @@ if (isset($_POST['verify_2fa']) && $pending2faId) {
                             </div>
                         </form>
                         <?php endif; ?>
+                        <script>
+                            document.querySelectorAll('.form-password-toggle .input-group-text').forEach(function (t) {
+                                t.addEventListener('click', function () {
+                                    var i = t.parentNode.querySelector('input'), ic = t.querySelector('i');
+                                    var show = i.type === 'password'; i.type = show ? 'text' : 'password';
+                                    ic.className = 'mdi ' + (show ? 'mdi-eye-outline' : 'mdi-eye-off-outline');
+                                });
+                            });
+                        </script>
 
 
-                        <div class="divider my-4">
-                            <div class="divider-text"><span class="text-danger"><i class="tf-icons mdi mdi-heart"></i></span></div>
-                        </div>
-
-                        <div class="d-flex justify-content-center gap-2">
-                            <p>برمجة وتطوير: <a href="#" target="_blank">محمد عكور</a></p>
-                        </div>
-                    </div>
+                        <p class="oj-auth-foot">برمجة وتطوير: <a href="https://akour.sy" target="_blank" rel="noopener">محمد عكور</a></p>
                 </div>
-                <!-- /Login -->
             </div>
-        </div>
-    </div>
-
-
-
-    <div class="content-backdrop fade"></div>
-    </div>
-    <!-- Content wrapper -->
-    </div>
-    <!-- / Layout page -->
-    </div>
-
-    <!-- Overlay -->
-    <div class="layout-overlay layout-menu-toggle"></div>
-
-    <div class="drag-target"></div>
-    </div>
+        </section>
+    </main>
 
     <script src="../assets/vendor/libs/popper/popper.js"></script>
     <script src="../assets/vendor/js/bootstrap.js"></script>
@@ -245,8 +244,7 @@ if (isset($_POST['verify_2fa']) && $pending2faId) {
     <!-- endbuild -->
 
     <!-- Vendors JS -->
-    <script src="../assets/vendor/libs/bootstrap-maxlength/bootstrap-maxlength.js"></script>
-    <script src="../assets/js/pages-auth.js"></script>
+    
 
     <!-- Main JS -->
     <script src="../assets/js/main.js"></script>

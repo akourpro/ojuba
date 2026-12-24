@@ -75,6 +75,23 @@ class CSRF_Protect
 	}
 
 	/**
+	 * The token sent with an ajax request. Servers behind nginx drop headers whose name has an
+	 * underscore ("_csrf"), so the same token also travels as "X-CSRF-Token".
+	 */
+	private function headerToken()
+	{
+		if (isset($_SERVER['HTTP_X_CSRF_TOKEN'])) {
+			return (string) $_SERVER['HTTP_X_CSRF_TOKEN'];
+		}
+		foreach (getallheaders() as $name => $value) {
+			if (strcasecmp($name, $this->namespace) === 0 || strcasecmp($name, 'X-CSRF-Token') === 0) {
+				return (string) $value;
+			}
+		}
+		return null;
+	}
+
+	/**
 	 * Verifies whether the post token was set, else dies with error
 	 */
 	public function verify($type = "form")
@@ -85,13 +102,8 @@ class CSRF_Protect
 				header($_SERVER['SERVER_PROTOCOL'] . ' 405 Method Not Allowed');
 				exit;
 			}
-			$headers = getallheaders();
-			if (isset($headers[$this->namespace])) {
-				if (!$this->isTokenValid($headers[$this->namespace])) {
-					header($_SERVER['SERVER_PROTOCOL'] . ' 405 Method Not Allowed');
-					exit;
-				}
-			} else {
+			$token = $this->headerToken();
+			if ($token === null || !$this->isTokenValid($token)) {
 				header($_SERVER['SERVER_PROTOCOL'] . ' 405 Method Not Allowed');
 				exit;
 			}

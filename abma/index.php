@@ -1,14 +1,4 @@
-<?php
-// بوتستراب صريح بدل الاعتماد على auto_prepend_file (بعض الاستضافات لا تدعمه
-// إطلاقاً — راجع تعليق abma/autoload.php لتفاصيل كاملة). آمن حتى لو نجح
-// auto_prepend_file أيضاً على استضافات أخرى، لأن require_once يتجاهل أي
-// تحميل مكرَّر لنفس الملف تلقائياً.
-$__d = __DIR__;
-while (!is_file($__d . '/autoload.php') && $__d !== dirname($__d)) {
-    $__d = dirname($__d);
-}
-require_once $__d . '/autoload.php';
-?>
+<?php defined('OJUBA_BOOT') || require_once __DIR__ . '/autoload.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini) ?>
 <title>الرئيسية</title>
 <?php
 // ============================================================
@@ -44,10 +34,14 @@ $avgRating = round((float) ($rows[0]['avg_rating'] ?? 0), 1);
 dbSelect("pricing", "id", "WHERE status = ?", ["active"]);
 $activePricingPlans = $countrows;
 
+require_once getpath() . 'includes/inbox.php';
 dbSelect("contact", "id");
 $totalMessages = $countrows;
-dbSelect("contact", "id", "WHERE seen = ?", [0]);
-$unseenMessages = $countrows;
+$formsOn = inboxFormsReady();
+if ($formsOn) {
+    $totalMessages += (int) $con->query("SELECT COUNT(*) FROM form_entries")->fetchColumn();
+}
+$unseenMessages = inboxCounts()['total'];
 
 // ---- نمو المحتوى خلال آخر 6 أشهر (مقالات / أعمال / خدمات) ----
 $growthMonths = [];
@@ -92,18 +86,22 @@ $blogsGrowth = array_values($blogsGrowthMap);
 $portfolioGrowth = array_values($portfolioGrowthMap);
 $servicesGrowth = array_values($servicesGrowthMap);
 
-// ---- رسائل التواصل خلال آخر 14 يوماً ----
+// ---- الرسائل خلال آخر 30 يوماً: نموذج التواصل + ردود النماذج ----
 $msgDaysMap = [];
-for ($i = 13; $i >= 0; $i--) {
+for ($i = 29; $i >= 0; $i--) {
     $msgDaysMap[date('Y-m-d', strtotime("-$i days"))] = 0;
 }
-$fromDay = date('Y-m-d', strtotime('-13 days'));
+$formDaysMap = $msgDaysMap;
+$fromDay = date('Y-m-d', strtotime('-29 days'));
 dbSelect("contact", "DATE(date) as d, COUNT(*) as cnt", "WHERE date >= ? GROUP BY d", [$fromDay]);
-if ($countrows >= 1) {
-    foreach ($rows as $r) {
-        if (isset($msgDaysMap[$r['d']])) {
-            $msgDaysMap[$r['d']] = (int) $r['cnt'];
-        }
+foreach (($countrows >= 1 ? $rows : []) as $r) {
+    if (isset($msgDaysMap[$r['d']])) $msgDaysMap[$r['d']] = (int) $r['cnt'];
+}
+if ($formsOn) {
+    $st = $con->prepare("SELECT DATE(date) d, COUNT(*) cnt FROM form_entries WHERE date >= ? GROUP BY d");
+    $st->execute([$fromDay]);
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        if (isset($formDaysMap[$r['d']])) $formDaysMap[$r['d']] = (int) $r['cnt'];
     }
 }
 $msgLabels = [];
@@ -112,14 +110,28 @@ foreach (array_keys($msgDaysMap) as $d) {
     $msgLabels[] = (int) date('j', $ts) . ' ' . $arMonthsShort[(int) date('n', $ts)];
 }
 $msgCounts = array_values($msgDaysMap);
+$formCounts = array_values($formDaysMap);
+$msg30 = array_sum($msgCounts) + array_sum($formCounts);
+$msgPrev30 = 0;
+try {
+    $from60 = date('Y-m-d', strtotime('-59 days'));
+    $st = $con->prepare("SELECT COUNT(*) FROM contact WHERE date >= ? AND date < ?");
+    $st->execute([$from60, $fromDay]);
+    $msgPrev30 = (int) $st->fetchColumn();
+    if ($formsOn) {
+        $st = $con->prepare("SELECT COUNT(*) FROM form_entries WHERE date >= ? AND date < ?");
+        $st->execute([$from60, $fromDay]);
+        $msgPrev30 += (int) $st->fetchColumn();
+    }
+} catch (\Throwable $e) {
+}
 
 // ---- توزيع المحتوى (لدونات) ----
 $distributionLabels = ['المقالات', 'الخدمات', 'الأعمال', 'فريق العمل', 'آراء العملاء', 'العملاء'];
 $distributionData = [$totalBlogs, $totalServices, $totalPortfolio, $totalTeam, $totalTestimonials, $totalClients];
 
 // ---- أحدث الرسائل غير المقروءة (لكل الأدوار) ----
-dbSelect("contact", "id, first_name, last_name, email, message, date", "WHERE seen = ? ORDER BY id DESC LIMIT 5", [0]);
-$latestMessages = $rows ?? [];
+$latestMessages = inboxLatestUnread(6);
 
 // ---- آخر النشاطات (المالك فقط، بنفس صلاحية صفحة سجل النشاط) ----
 $recentActivity = [];
@@ -129,6 +141,14 @@ if (isOwner()) {
 }
 $actionLabels = [
     'login'                    => 'تسجيل دخول',
+    'form_create'              => 'إنشاء نموذج',
+    'form_update'              => 'تعديل نموذج',
+    'inbox_assign'             => 'إسناد رسالة',
+    'inbox_reply'              => 'رد على رسالة',
+    'contact_delete'           => 'حذف رسالة تواصل',
+    'landing_create'           => 'إنشاء صفحة هبوط',
+    'landing_update'           => 'تعديل صفحة هبوط',
+    'landing_delete'           => 'حذف صفحة هبوط',
     'login_failed'             => 'محاولة دخول فاشلة',
     'user_create'              => 'إنشاء حساب أدمن',
     'user_update'              => 'تعديل حساب أدمن',
@@ -151,142 +171,49 @@ function h($v)
 }
 ?>
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-    <div>
-        <h4 class="mb-1">نظرة عامة 👋</h4>
-        <p class="text-muted mb-0"><?php echo function_exists('arabicDate') ? arabicDate(date('Y-m-d H:i:s')) : date('Y-m-d') ?></p>
+<?php
+$ojHello = (int) date('G') < 12 ? 'صباح الخير' : 'مساء الخير';
+$ojMe = currentAdmin();
+$ojKpis = [
+    ['mdi-post-outline', $totalBlogs, 'المقالات', 'blogs', $blogsThisMonth > 0 ? '+' . $blogsThisMonth . ' هذا الشهر' : 'لا جديد هذا الشهر', 'violet', moduleEnabled('blogs')],
+    ['mdi-briefcase-outline', $totalPortfolio, 'الأعمال', 'portfolio', 'عرض الكل', 'blue', moduleEnabled('portfolio')],
+    ['mdi-account-wrench-outline', $totalServices, 'الخدمات', 'services', 'عرض الكل', 'teal', moduleEnabled('services')],
+    ['mdi-email-outline', $totalMessages, 'الرسائل والردود', 'inbox', $unseenMessages > 0 ? $unseenMessages . ' غير مقروءة' : 'لا رسائل جديدة', 'rose', true],
+    ['mdi-comment-quote-outline', $totalTestimonials, 'آراء العملاء', 'testimonials', $avgRating > 0 ? 'متوسط ' . $avgRating . ' / 5' : 'بدون تقييم بعد', 'orange', moduleEnabled('testimonials')],
+    ['mdi-tag-outline', $activePricingPlans, 'باقات فعّالة', 'pricing', 'إدارة الباقات', 'green', moduleEnabled('pricing')],
+    ['mdi-account-group-outline', $totalTeam, 'فريق العمل', 'team', 'عرض الكل', 'blue', moduleEnabled('team')],
+    ['mdi-domain', $totalClients, 'العملاء', 'clients', 'عرض الكل', 'teal', moduleEnabled('clients')],
+];
+?>
+<!-- ===== Hero ===== -->
+<section class="oj-hero mb-4">
+    <div class="oj-hero-t">
+        <span class="oj-hero-date"><i class="mdi mdi-calendar-blank-outline"></i><?php echo function_exists('arabicDate') ? arabicDate(date('Y-m-d H:i:s')) : date('Y-m-d') ?></span>
+        <h1><?php echo $ojHello; ?>، <?php echo h($ojMe['username'] ?? ''); ?> 👋</h1>
+        <p>هذه نظرة سريعة على موقع <b><?php echo h($site['name'] ?? ''); ?></b> اليوم.</p>
+        <div class="oj-hero-cta">
+            <?php if (moduleEnabled('blogs')): ?><a class="btn btn-light" href="blogs/new"><i class="mdi mdi-plus"></i> مقال جديد</a><?php endif; ?>
+            <a class="btn oj-btn-glass" href="../" target="_blank" rel="noopener"><i class="mdi mdi-open-in-new"></i> عرض الموقع</a>
+            <?php if (isOwner()): ?><a class="btn oj-btn-glass" href="templates"><i class="mdi mdi-palette-swatch-outline"></i> القوالب</a><?php endif; ?>
+        </div>
     </div>
-</div>
+    <div class="oj-hero-art" aria-hidden="true">
+        <svg viewBox="0 0 200 160" width="230"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="18" y="20" width="164" height="112" rx="14"/><path d="M18 44h164"/><circle cx="34" cy="32" r="3"/><circle cx="46" cy="32" r="3"/><circle cx="58" cy="32" r="3"/><rect x="34" y="60" width="60" height="56" rx="8"/><path d="M110 64h56M110 80h44M110 96h52M110 112h30"/></g><circle cx="176" cy="22" r="10" fill="#ffd36b"/></svg>
+    </div>
+</section>
 
 <!-- ===== KPI Cards ===== -->
-<div class="row gy-4 mb-4">
-
-    <div class="col-lg-2 col-md-4 col-sm-6">
-        <div class="card h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
-                    <div class="avatar">
-                        <div class="avatar-initial bg-label-primary rounded">
-                            <i class="mdi mdi-post mdi-24px"></i>
-                        </div>
-                    </div>
-                </div>
-                <div class="card-info mt-4 pt-1 mt-lg-1 mt-xl-4">
-                    <h5 class="mb-2"><?php echo $totalBlogs ?></h5>
-                    <p class="mb-2">اجمالي المقالات</p>
-                    <?php if ($blogsThisMonth > 0): ?>
-                    <span class="badge bg-label-success"><i class="mdi mdi-trending-up"></i> +<?php echo $blogsThisMonth ?> هذا الشهر</span>
-                    <?php else: ?>
-                    <span class="badge bg-label-secondary">لا جديد هذا الشهر</span>
-                    <?php endif; ?>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-lg-2 col-md-4 col-sm-6">
-        <div class="card h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
-                    <div class="avatar">
-                        <div class="avatar-initial bg-label-success rounded">
-                            <i class="mdi mdi-tag-outline mdi-24px"></i>
-                        </div>
-                    </div>
-                </div>
-                <div class="card-info mt-4 pt-1 mt-lg-1 mt-xl-4">
-                    <h5 class="mb-2"><?php echo $activePricingPlans ?></h5>
-                    <p class="mb-2">باقات أسعار فعّالة</p>
-                    <a href="pricing" class="badge bg-label-success text-decoration-none">إدارة الباقات</a>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-lg-2 col-md-4 col-sm-6">
-        <div class="card h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
-                    <div class="avatar">
-                        <div class="avatar-initial bg-label-danger rounded">
-                            <i class="mdi mdi-email-outline mdi-24px"></i>
-                        </div>
-                    </div>
-                </div>
-                <div class="card-info mt-4 pt-1 mt-lg-1 mt-xl-4">
-                    <h5 class="mb-2"><?php echo $totalMessages ?></h5>
-                    <p class="mb-2">رسائل التواصل</p>
-                    <?php if ($unseenMessages > 0): ?>
-                    <a href="contacts" class="badge bg-label-danger text-decoration-none"><?php echo $unseenMessages ?> غير مقروءة</a>
-                    <?php else: ?>
-                    <span class="badge bg-label-secondary">لا رسائل جديدة</span>
-                    <?php endif; ?>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-lg-2 col-md-4 col-sm-6">
-        <div class="card h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
-                    <div class="avatar">
-                        <div class="avatar-initial bg-label-warning rounded">
-                            <i class="mdi mdi-comment-quote mdi-24px"></i>
-                        </div>
-                    </div>
-                </div>
-                <div class="card-info mt-4 pt-1 mt-lg-1 mt-xl-4">
-                    <h5 class="mb-2"><?php echo $totalTestimonials ?></h5>
-                    <p class="mb-2">آراء العملاء</p>
-                    <?php if ($avgRating > 0): ?>
-                    <span class="badge bg-label-warning"><i class="mdi mdi-star"></i> <?php echo $avgRating ?> / 5</span>
-                    <?php else: ?>
-                    <span class="badge bg-label-secondary">بدون تقييم بعد</span>
-                    <?php endif; ?>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-lg-2 col-md-4 col-sm-6">
-        <div class="card h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
-                    <div class="avatar">
-                        <div class="avatar-initial bg-label-info rounded">
-                            <i class="mdi mdi-network-pos mdi-24px"></i>
-                        </div>
-                    </div>
-                </div>
-                <div class="card-info mt-4 pt-1 mt-lg-1 mt-xl-4">
-                    <h5 class="mb-2"><?php echo $totalPortfolio ?></h5>
-                    <p class="mb-2">اجمالي الأعمال</p>
-                    <a href="portfolio" class="badge bg-label-info text-decoration-none">عرض الكل</a>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-lg-2 col-md-4 col-sm-6">
-        <div class="card h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
-                    <div class="avatar">
-                        <div class="avatar-initial bg-label-dark rounded">
-                            <i class="mdi mdi-account-wrench mdi-24px"></i>
-                        </div>
-                    </div>
-                </div>
-                <div class="card-info mt-4 pt-1 mt-lg-1 mt-xl-4">
-                    <h5 class="mb-2"><?php echo $totalServices ?></h5>
-                    <p class="mb-2">اجمالي الخدمات</p>
-                    <a href="services" class="badge bg-label-dark text-decoration-none">عرض الكل</a>
-                </div>
-            </div>
-        </div>
-    </div>
-
+<div class="oj-stats mb-4">
+    <?php foreach ($ojKpis as $k): if (!$k[6]) continue; ?>
+    <a class="oj-stat oj-c-<?php echo $k[5]; ?>" href="<?php echo $k[3]; ?>">
+        <span class="oj-stat-ic"><i class="mdi <?php echo $k[0]; ?>"></i></span>
+        <span class="oj-stat-b">
+            <b><?php echo (int) $k[1]; ?></b>
+            <span><?php echo $k[2]; ?></span>
+            <small><?php echo h($k[4]); ?></small>
+        </span>
+    </a>
+    <?php endforeach; ?>
 </div>
 
 <!-- ===== Charts: نمو المحتوى + توزيع المحتوى ===== -->
@@ -322,8 +249,21 @@ function h($v)
     <div class="col-lg-8">
         <div class="card h-100">
             <div class="card-header">
-                <h5 class="mb-0">رسائل التواصل</h5>
-                <p class="text-muted mb-0 small">آخر 14 يوماً</p>
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                    <div>
+                        <h5 class="mb-0">الرسائل والردود</h5>
+                        <p class="text-muted mb-0 small">آخر 30 يوماً — نموذج التواصل وكل نماذجك</p>
+                    </div>
+                    <div class="text-end">
+                        <div class="fs-4 fw-bold lh-1"><?php echo (int) $msg30 ?></div>
+                        <?php if ($msgPrev30 > 0 || $msg30 > 0):
+                            $diff = $msgPrev30 > 0 ? round(($msg30 - $msgPrev30) / $msgPrev30 * 100) : null; ?>
+                        <small class="<?php echo $diff === null ? 'text-muted' : ($diff >= 0 ? 'text-success' : 'text-danger') ?>">
+                            <?php echo $diff === null ? 'لا بيانات للفترة السابقة' : (($diff >= 0 ? '+' : '') . $diff . '% عن الـ30 يوماً السابقة') ?>
+                        </small>
+                        <?php endif; ?>
+                    </div>
+                </div>
             </div>
             <div class="card-body">
                 <div id="chartMessages"></div>
@@ -334,26 +274,26 @@ function h($v)
         <div class="card h-100">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h5 class="mb-0">أحدث الرسائل</h5>
-                <a href="contacts" class="small">عرض الكل</a>
+                <a href="inbox" class="small">صندوق الوارد</a>
             </div>
             <div class="card-body p-0">
                 <?php if (empty($latestMessages)): ?>
                 <p class="text-muted text-center py-5 mb-0">لا توجد رسائل غير مقروءة 🎉</p>
                 <?php else: ?>
-                <ul class="list-group list-group-flush">
+                <div class="list-group list-group-flush">
                     <?php foreach ($latestMessages as $m): ?>
-                    <li class="list-group-item">
+                    <a class="list-group-item list-group-item-action" href="inbox?open=<?php echo h($m['key']) ?>">
                         <div class="d-flex justify-content-between align-items-start">
-                            <div class="me-2">
-                                <p class="mb-0 fw-medium"><?php echo h(trim($m['first_name'] . ' ' . $m['last_name'])) ?: '—' ?></p>
-                                <p class="mb-0 text-muted small"><?php echo h($m['email']) ?></p>
-                                <p class="mb-0 small text-truncate" style="max-width:230px;"><?php echo h($m['message']) ?></p>
+                            <div class="me-2" style="min-width:0">
+                                <p class="mb-0 fw-medium"><?php echo h($m['name']) ?: '—' ?></p>
+                                <p class="mb-0 text-muted small"><i class="mdi <?php echo strpos($m['key'], 'c-') === 0 ? 'mdi-email-outline' : 'mdi-form-select' ?>"></i> <?php echo h($m['source']) ?></p>
+                                <p class="mb-0 small text-truncate" style="max-width:230px;"><?php echo h($m['preview']) ?></p>
                             </div>
                             <span class="badge bg-label-dark rounded-pill flex-shrink-0"><?php echo function_exists('ago') ? ago($m['date']) : '' ?></span>
                         </div>
-                    </li>
+                    </a>
                     <?php endforeach; ?>
-                </ul>
+                </div>
                 <?php endif; ?>
             </div>
         </div>
@@ -406,6 +346,8 @@ function h($v)
 
     var msgLabels = <?php echo json_encode($msgLabels, JSON_UNESCAPED_UNICODE) ?>;
     var msgCounts = <?php echo json_encode($msgCounts) ?>;
+    var formCounts = <?php echo json_encode($formCounts) ?>;
+    var formsOn = <?php echo $formsOn ? 'true' : 'false' ?>;
 
     var distributionLabels = <?php echo json_encode($distributionLabels, JSON_UNESCAPED_UNICODE) ?>;
     var distributionData = <?php echo json_encode($distributionData) ?>;
@@ -444,12 +386,13 @@ function h($v)
 
     // 3) رسائل التواصل — Bar Chart
     new ApexCharts(document.querySelector('#chartMessages'), {
-        chart: { type: 'bar', height: 300, toolbar: { show: false }, fontFamily: 'inherit' },
-        series: [{ name: 'رسائل', data: msgCounts }],
-        colors: [palette[2]],
-        plotOptions: { bar: { borderRadius: 4, columnWidth: '45%' } },
+        chart: { type: 'bar', height: 300, stacked: true, toolbar: { show: false }, fontFamily: 'inherit' },
+        series: formsOn ? [{ name: 'نموذج التواصل', data: msgCounts }, { name: 'ردود النماذج', data: formCounts }] : [{ name: 'رسائل', data: msgCounts }],
+        colors: [palette[2], palette[0]],
+        plotOptions: { bar: { borderRadius: 3, columnWidth: '55%' } },
         dataLabels: { enabled: false },
-        xaxis: { categories: msgLabels },
+        legend: { position: 'top', horizontalAlign: 'left' },
+        xaxis: { categories: msgLabels, labels: { rotate: -45, hideOverlappingLabels: true }, tickAmount: 10 },
         yaxis: { labels: { formatter: function (v) { return Math.round(v); } } },
         grid: { strokeDashArray: 4 }
     }).render();

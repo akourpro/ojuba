@@ -76,92 +76,21 @@ function installerDetectSiteUrl()
 
 function installerUpdateHtaccess($rootDir, $siteFolder)
 {
-	$htaccessPath = $rootDir . '.htaccess';
-	$content = @file_get_contents($htaccessPath);
-	if ($content === false) {
-		return false;
-	}
-
-	$real = realpath($rootDir);
-	$realPath = rtrim(str_replace('\\', '/', $real !== false ? $real : $rootDir), '/') . '/';
-	$prefix = $siteFolder !== '' ? '/' . trim($siteFolder, '/') : '';
-
-	// أسطر php_value include_path/auto_prepend_file مكرَّرة 3 مرات (داخل
-	// <IfModule mod_php.c>/mod_php7.c/mod_php8.c> — راجع تعليق أعلى هذه الكتلة
-	// بـ.htaccess نفسه لسبب التكرار)، وكل سطر مسبوق بمسافات بادئة (indentation)
-	// داخل الكتلة، لذا بدون حد أقصى للاستبدال (لا `, 1`) ومع السماح بمسافات
-	// بادئة اختيارية بالنمط. auto_prepend_file أصبح مساراً مطلقاً (وليس
-	// "autoload.php" النسبي) لأن تحليل PHP لمسار نسبي بهذا التوجيه يختلف فعلياً
-	// بين mod_php وإعدادات FastCGI/LiteSpeed المختلفة — راجع نفس المشكلة
-	// بـabma/.htaccess (installerUpdateAbmaEnvironmentFiles() أدناه) لتفاصيل
-	// أوسع اكتُشِفت بواسطة مستخدم حقيقي.
-	$content = preg_replace('/^\s*php_value include_path ".*"$/m', '    php_value include_path "' . $realPath . '"', $content);
-	$content = preg_replace('/^\s*php_value auto_prepend_file .*$/m', '    php_value auto_prepend_file "' . $realPath . 'autoload.php"', $content);
-	$content = preg_replace('/^ErrorDocument 404 .*$/m', 'ErrorDocument 404 ' . $prefix . '/errors/404.php', $content, 1);
-	$content = preg_replace('/^ErrorDocument 500 .*$/m', 'ErrorDocument 500 ' . $prefix . '/errors/500.php', $content, 1);
-	$content = preg_replace('/^ErrorDocument 401 .*$/m', 'ErrorDocument 401 ' . $prefix . '/errors/401.php', $content, 1);
-	$content = preg_replace('/^ErrorDocument 403 .*$/m', 'ErrorDocument 403 ' . $prefix . '/errors/404.php', $content, 1);
-
-	return @file_put_contents($htaccessPath, $content) !== false;
-}
-
-function installerUpdateAbmaEnvironmentFiles($rootDir)
-{
-	$real = realpath($rootDir);
-	$realPath = rtrim(str_replace('\\', '/', $real !== false ? $real : $rootDir), '/') . '/';
-
-	$htaccessPath = $rootDir . 'abma/.htaccess';
-	$htContent = @file_get_contents($htaccessPath);
-	$htOk = false;
-	if ($htContent !== false) {
-		$htContent = preg_replace('/^\s*php_value auto_prepend_file .*$/m', '    php_value auto_prepend_file "' . $realPath . 'abma/autoload.php"', $htContent);
-		$htContent = preg_replace('/^\s*php_value auto_append_file .*$/m', '    php_value auto_append_file none', $htContent);
-		$htOk = @file_put_contents($htaccessPath, $htContent) !== false;
-	}
-
-	$iniPath = $rootDir . 'abma/.user.ini';
-	$iniContent = @file_get_contents($iniPath);
-	$iniOk = false;
-	if ($iniContent !== false) {
-		$iniContent = preg_replace('/^auto_prepend_file=.*$/m', 'auto_prepend_file=' . $realPath . 'abma/autoload.php', $iniContent, 1);
-		$iniContent = preg_replace('/^auto_append_file=.*$/m', 'auto_append_file=none', $iniContent, 1);
-		$iniOk = @file_put_contents($iniPath, $iniContent) !== false;
-	}
-
-	return $htOk || $iniOk;
+	// لم يعد هناك أي مسار خاص بالتركيبة داخل .htaccess (لا php_value ولا ErrorDocument) — لا شيء يُحدَّث.
+	return true;
 }
 
 function installerUpdateFunctionsJs($rootDir, $siteFolder)
 {
-	$jsPath = $rootDir . 'js/functions.js';
-	$content = @file_get_contents($jsPath);
-	if ($content === false) {
-		return false;
-	}
-
-	$prefix = $siteFolder !== '' ? '/' . trim($siteFolder, '/') : '';
-	$content = str_replace('"/cms/includes/lang/"', '"' . $prefix . '/includes/lang/"', $content);
-
-	return @file_put_contents($jsPath, $content) !== false;
+	// js/functions.js يشتق مسار ملفات اللغة من مكانه تلقائياً — لا شيء يُحدَّث.
+	return true;
 }
 
 
 function installerUpdateUserIni($rootDir)
 {
-	$iniPath = $rootDir . '.user.ini';
-	$content = @file_get_contents($iniPath);
-	if ($content === false) {
-		return false;
-	}
-
-	$real = realpath($rootDir);
-	$realPath = rtrim(str_replace('\\', '/', $real !== false ? $real : $rootDir), '/') . '/';
-
-	$content = preg_replace('/^open_basedir=.*$/m', 'open_basedir=' . $realPath . ':/tmp/', $content, 1);
-	$content = preg_replace('/^include_path=".*"$/m', 'include_path="' . $realPath . '"', $content, 1);
-	$content = preg_replace('/^auto_prepend_file=.*$/m', 'auto_prepend_file=' . $realPath . 'autoload.php', $content, 1);
-
-	return @file_put_contents($iniPath, $content) !== false;
+	// .user.ini لم يعد يحمل أي مسار (حدود الرفع فقط) — لا شيء يُحدَّث.
+	return true;
 }
 
 
@@ -298,7 +227,6 @@ if ($step === 3 && isset($_POST['site_submit'])) {
 		installerUpdateHtaccess($rootDir, $siteFolder);
 		installerUpdateFunctionsJs($rootDir, $siteFolder);
 		installerUpdateUserIni($rootDir);
-		installerUpdateAbmaEnvironmentFiles($rootDir);
 
 		$_SESSION['install_site_info'] = $siteInfoValues;
 		$_SESSION['install_site_folder'] = $siteFolder;
@@ -439,13 +367,8 @@ if ($step === 5 && isset($_POST['owner_submit'])) {
 		header('Location: ?step=2');
 		exit;
 	}
-	// functions.php يحمّل ملفات فرعية أخرى بمسارات نسبية خام (includes/hooks.php،
-	// includes/libs/HTMLPurifier/...، includes/lang/{lang}.php...) تعتمد أصلاً على
-	// أن autoload.php/abma/autoload.php يضبطان include_path مسبقاً — لكن install/
-	// مستقل تماماً عن تلك السلسلة، فيجب ضبطه هنا يدوياً بنفس الطريقة قبل تحميل
-	// functions.php مباشرة، وإلا تفشل هذه التحميلات الفرعية على أي استضافة لا
-	// تُرجع "." (مجلد السكربت الحالي) ضمن include_path الافتراضي.
-	set_include_path($rootDir . PATH_SEPARATOR . get_include_path());
+	set_include_path(rtrim($rootDir, '/') . PATH_SEPARATOR . get_include_path());
+	defined('OJUBA_BOOT') || define('OJUBA_BOOT', 'install');
 	require_once $rootDir . 'includes/functions.php';
 
 	$username = trim($_POST['owner_username'] ?? '');
@@ -478,7 +401,7 @@ if ($step === 5 && isset($_POST['owner_submit'])) {
 
 // ===== فحوصات المتطلبات (الخطوة 1) =====
 $requirements = [
-	['label' => 'إصدار PHP 7.4 أو أحدث', 'ok' => version_compare(PHP_VERSION, '7.4.0', '>=')],
+	['label' => 'إصدار PHP 8.1 أو أحدث', 'ok' => version_compare(PHP_VERSION, '8.1.0', '>=')],
 	['label' => 'امتداد PDO MySQL', 'ok' => extension_loaded('pdo_mysql')],
 	['label' => 'امتداد mbstring', 'ok' => extension_loaded('mbstring')],
 	['label' => 'امتداد cURL', 'ok' => extension_loaded('curl')],

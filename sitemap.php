@@ -1,15 +1,5 @@
 <?php
-// بوتستراب صريح بدل الاعتماد على auto_prepend_file (بعض الاستضافات لا تدعمه
-// إطلاقاً — راجع تعليق autoload.php بجذر الموقع لتفاصيل كاملة). آمن حتى لو
-// نجح auto_prepend_file أيضاً على استضافات أخرى، لأن require_once يتجاهل أي
-// تحميل مكرَّر لنفس الملف تلقائياً.
-$__d = __DIR__;
-while (!is_file($__d . '/autoload.php') && $__d !== dirname($__d)) {
-    $__d = dirname($__d);
-}
-require_once $__d . '/autoload.php';
-?>
-<?php
+defined('OJUBA_BOOT') || require_once __DIR__ . '/autoload.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
 // إعداد الروابط مع تفاصيل إضافية
 if (@$_COOKIE['lang'] == "ar") {
     $site['name'] = $site['name'];
@@ -32,6 +22,24 @@ $urls = [
 header('Content-Type: application/xml; charset=utf-8');
 echo '<?xml version="1.0" encoding="UTF-8"?>';
 echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">';
+
+// صفحات الهبوط المنشورة (عدا المخفية من محركات البحث)
+if (moduleEnabled('landing') && landingTableExists()) {
+    dbSelect("landing_pages", "id, slug, title, title_en, settings, updated", "WHERE status = ?", ["active"]);
+    foreach (($countrows >= 1 ? $rows : []) as $row) {
+        $ls = landingSanitizeSettings(json_decode((string) $row['settings'], true) ?: []);
+        if ($ls['noindex'] || (int) $row['id'] === landingHomeId()) continue; // الرئيسية مُدرجة أصلاً بجذر الموقع
+        $urls[] = [
+            'loc' => $site['site_url'] . 'lp/' . $row['slug'],
+            'lastmod' => date("Y-m-d", strtotime($row['updated'] ?: 'now')),
+            'changefreq' => 'weekly',
+            'priority' => '0.7',
+            'title' => unescapeSafe($row['title']),
+            'image' => $ls['og_image'] ?: $site['site_url'] . "files/images/banner.png",
+            'image_title' => unescapeSafe($row['title']),
+        ];
+    }
+}
 
 // الصفحات الثابتة (تُستثنى إن كانت الوحدة غير مفعّلة في القالب النشط)
 if (moduleEnabled('pages')) {
@@ -162,6 +170,28 @@ if (moduleEnabled('contact')) {
         'image' => '',
         'image_title' => '',
     ];
+}
+
+// صفحات الهبوط — تُكتشف من مجلد القالب نفسه، فلا يحتاج هذا الملف تعديلاً
+// كلما أُضيفت صفحة: يكفي وضع القالب في templates/<القالب>/landing/ وإضافة
+// مساره في .htaccess. والنسخة الإنجليزية (_en) تُتخطّى لأن رابطها هو نفسه.
+$landingDir = getpath() . 'templates/' . $site['theme'] . '/landing';
+if (is_dir($landingDir)) {
+    foreach (glob($landingDir . '/*.twig') as $landingFile) {
+        $landingName = basename($landingFile, '.twig');
+        if (substr($landingName, -3) === '_en') {
+            continue;
+        }
+        $urls[] = [
+            'loc' => $site['site_url'] . $landingName,
+            'lastmod' => date('Y-m-d', (int) @filemtime($landingFile)),
+            'changefreq' => 'monthly',
+            'priority' => '0.8',
+            'title' => $landingName,
+            'image' => '',
+            'image_title' => '',
+        ];
+    }
 }
 
 foreach ($urls as $url) {

@@ -1,15 +1,5 @@
 <?php
-// بوتستراب صريح بدل الاعتماد على auto_prepend_file (بعض الاستضافات لا تدعمه
-// إطلاقاً — راجع تعليق autoload.php بجذر الموقع لتفاصيل كاملة). آمن حتى لو
-// نجح auto_prepend_file أيضاً على استضافات أخرى، لأن require_once يتجاهل أي
-// تحميل مكرَّر لنفس الملف تلقائياً.
-$__d = __DIR__;
-while (!is_file($__d . '/autoload.php') && $__d !== dirname($__d)) {
-    $__d = dirname($__d);
-}
-require_once $__d . '/autoload.php';
-?>
-<?php
+defined('OJUBA_BOOT') || require_once __DIR__ . '/autoload.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
 if (!moduleEnabled('search')) {
     http_response_code(404);
     echo safeRender('404.twig', [
@@ -29,7 +19,7 @@ $results = [];
 if ($search !== '') {
     dbSelect(
         "blogs",
-        "id, slug, name, name_en, image, description, description_en",
+        "id, slug, name, name_en, " . blogsImageCols() . ", description, description_en",
         "WHERE status = ? AND (name LIKE ? OR name_en LIKE ? OR description LIKE ? OR description_en LIKE ?) ORDER BY id DESC LIMIT 30",
         ["active", "%$search%", "%$search%", "%$search%", "%$search%"]
     );
@@ -49,7 +39,7 @@ if ($search !== '') {
                 'name' => $name,
                 'title' => $name, // توافق مع القوالب القديمة
                 'description' => $description,
-                'image' => $site['site_url'] . "files/blogs/" . $row['image'],
+                'image' => $site['site_url'] . "files/blogs/" . blogImageFor($row),
                 'photo' => $row['image'], // توافق مع القوالب القديمة
             ];
         }

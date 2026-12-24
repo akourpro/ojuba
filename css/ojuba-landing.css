@@ -1,0 +1,182 @@
+/* صفحات الهبوط (lp/slug) — يعمل مستقلاً (بدون هيدر القالب) أو داخل أي قالب.
+   اللون من --ojl-color (إعداد الصفحة) أو --primary/--brand للقالب، والخط يُورَث من القالب أو من --ojl-font بالوضع المستقل. */
+.ojl {
+  --ojl-accent: var(--ojl-color, var(--primary, var(--brand, #603cf7)));
+  --ojl-on-accent: #fff;
+  --ojl-line: color-mix(in srgb, currentColor 13%, transparent);
+  --ojl-soft: color-mix(in srgb, currentColor 4%, transparent);
+  --ojl-r: 18px;
+  display: block;
+  line-height: 1.7;
+}
+.ojl, .ojl *, .ojl *::before, .ojl *::after, .ojl-body *, .ojl-body *::before, .ojl-body *::after { box-sizing: border-box; }
+.ojl img { max-width: 100%; height: auto; display: block; }
+
+/* الوضع المستقل */
+.ojl-doc { --ojl-page: #fbfaf8; --ojl-text: #15161c; --ojl-muted: #5d606b; scroll-behavior: smooth; }
+.ojl-doc.ojl-dark { --ojl-page: #0f1117; --ojl-text: #eceef3; --ojl-muted: #a2a6b3; color-scheme: dark; }
+@media (prefers-reduced-motion: reduce) { .ojl-doc { scroll-behavior: auto; } }
+.ojl-body { margin: 0; background: var(--ojl-page); color: var(--ojl-text); font-family: var(--ojl-font, system-ui, sans-serif); font-size: 17px; -webkit-font-smoothing: antialiased; }
+.ojl-body h1, .ojl-body h2, .ojl-body h3 { font-family: var(--ojl-display, var(--ojl-font)); }
+.ojl-top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--ojl-page) 86%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid color-mix(in srgb, var(--ojl-text) 8%, transparent); }
+.ojl-top .ojl-in { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 66px; }
+.ojl-brand { display: inline-flex; align-items: center; color: inherit; text-decoration: none; font-weight: 700; }
+.ojl-brand img { max-height: 38px; width: auto; max-width: 52vw; object-fit: contain; }
+.ojl-foot { padding: 28px 0; font-size: 14px; color: var(--ojl-muted); border-top: 1px solid color-mix(in srgb, var(--ojl-text) 8%, transparent); text-align: center; }
+.ojl-doc .ojl { --ojl-accent: var(--ojl-color, #603cf7); }
+
+/* البنية */
+.ojl-in { width: 100%; max-width: 1140px; margin-inline: auto; padding-inline: 22px; }
+.ojl-narrow { max-width: 780px; }
+.ojl-center { text-align: center; }
+.ojl-sec { padding-block: clamp(56px, 8vw, 104px); position: relative; }
+.ojl-sec + .ojl-sec.ojl-bg-default { padding-top: clamp(24px, 4vw, 48px); }
+.ojl-bg-soft { background: color-mix(in srgb, var(--ojl-accent) 6%, transparent); }
+.ojl-bg-accent { background: var(--ojl-accent); color: var(--ojl-on-accent); }
+.ojl-bg-dark { background: #12131a; color: #f1f2f6; }
+.ojl-bg-accent, .ojl-bg-dark { --ojl-line: rgba(255,255,255,.18); --ojl-soft: rgba(255,255,255,.07); }
+
+.ojl-head { text-align: center; max-width: 720px; margin: 0 auto clamp(28px, 4vw, 48px); }
+.ojl-head h2, .ojl-h2, .ojl-media-txt h2, .ojl-cta-box h2 { font-size: clamp(26px, 3.4vw, 40px); line-height: 1.25; margin: 0 0 12px; font-weight: 800; letter-spacing: -.01em; text-wrap: balance; }
+.ojl-head p { margin: 0; font-size: 1.05em; opacity: .78; text-wrap: pretty; }
+.ojl-prose p { margin: 0 0 12px; opacity: .85; }
+.ojl-list { list-style: none; padding: 0; margin: 0 0 14px; display: grid; gap: 8px; }
+.ojl-list li { position: relative; padding-inline-start: 28px; }
+.ojl-list li::before { content: ""; position: absolute; inset-inline-start: 0; top: .5em; width: 16px; height: 16px; border-radius: 50%; background: color-mix(in srgb, var(--ojl-accent) 18%, transparent); box-shadow: inset 0 0 0 4px color-mix(in srgb, var(--ojl-accent) 18%, transparent), inset 0 0 0 16px var(--ojl-accent); transform: scale(.62); }
+.ojl-bg-accent .ojl-list li::before { background: #fff; box-shadow: none; }
+
+/* الأزرار */
+.ojl-btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+.ojl-center .ojl-btns, .is-center .ojl-btns { justify-content: center; }
+.ojl-btns:empty { display: none; }
+.ojl-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 28px; border-radius: 999px; background: var(--ojl-accent); color: var(--ojl-on-accent); font-weight: 700; text-decoration: none; border: 0; box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--ojl-accent) 80%, transparent); transition: transform .2s, box-shadow .2s, background .2s; }
+.ojl-btn:hover { transform: translateY(-2px); box-shadow: 0 16px 30px -14px color-mix(in srgb, var(--ojl-accent) 90%, transparent); color: var(--ojl-on-accent); }
+.ojl-btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--ojl-accent) 45%, transparent); outline-offset: 3px; }
+.ojl-btn.is-ghost { background: transparent; color: inherit; box-shadow: inset 0 0 0 1.5px var(--ojl-line); }
+.ojl-btn.is-ghost:hover { box-shadow: inset 0 0 0 1.5px var(--ojl-accent); color: inherit; }
+.ojl-btn.is-light { background: #fff; color: #15161c; box-shadow: 0 10px 24px -12px rgba(0,0,0,.4); }
+.ojl-btn.is-sm { min-height: 40px; padding: 0 18px; font-size: 14px; }
+.ojl-bg-accent .ojl-btn:not(.is-ghost) { background: #fff; color: #15161c; }
+.ojl-bg-accent .ojl-btn.is-ghost, .ojl-bg-dark .ojl-btn.is-ghost { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.4); }
+@media (prefers-reduced-motion: reduce) { .ojl-btn { transition: none; } .ojl-btn:hover { transform: none; } }
+
+/* الواجهة */
+.ojl-hero { padding-block: clamp(64px, 9vw, 120px); overflow: hidden; }
+.ojl-hero-in.is-split { display: grid; grid-template-columns: 1.05fr .95fr; gap: clamp(28px, 5vw, 64px); align-items: center; }
+.ojl-hero-in.is-center { text-align: center; max-width: 860px; }
+.ojl-hero h1 { font-size: clamp(34px, 5.4vw, 64px); line-height: 1.12; margin: 0 0 18px; font-weight: 800; letter-spacing: -.02em; text-wrap: balance; }
+.ojl-lead { font-size: clamp(17px, 1.6vw, 20px); opacity: .8; margin: 0; text-wrap: pretty; }
+.ojl-eyebrow { display: inline-block; margin-bottom: 16px; padding: 6px 14px; border-radius: 999px; font-size: 14px; font-weight: 700; color: var(--ojl-accent); background: color-mix(in srgb, var(--ojl-accent) 11%, transparent); }
+.ojl-bg-accent .ojl-eyebrow, .ojl-bg-dark .ojl-eyebrow { color: inherit; background: rgba(255,255,255,.14); }
+.ojl-hero-img img { width: 100%; border-radius: var(--ojl-r); box-shadow: 0 40px 80px -40px rgba(20,20,40,.45); }
+.ojl-hero-in.is-center .ojl-hero-img { margin-top: 44px; }
+
+/* المزايا */
+.ojl-grid { display: grid; gap: 18px; }
+.ojl-grid.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ojl-grid.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ojl-grid.c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ojl-card { padding: 26px; border-radius: var(--ojl-r); background: var(--ojl-soft); box-shadow: inset 0 0 0 1px var(--ojl-line); }
+.ojl-card h3 { font-size: 19px; margin: 0 0 8px; }
+.ojl-card p { margin: 0; opacity: .78; font-size: .96em; }
+.ojl-ico { display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; margin-bottom: 16px; font-size: 26px; background: color-mix(in srgb, var(--ojl-accent) 12%, transparent); }
+.ojl-bg-accent .ojl-ico, .ojl-bg-dark .ojl-ico { background: rgba(255,255,255,.12); }
+
+/* صورة مع نص */
+.ojl-media-in { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 5vw, 64px); align-items: center; }
+.ojl-media-in.is-start .ojl-media-img { order: -1; }
+.ojl-media-in.no-img { grid-template-columns: 1fr; max-width: 780px; }
+.ojl-media-img img { width: 100%; border-radius: var(--ojl-r); }
+
+/* الأرقام */
+.ojl-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 18px; text-align: center; }
+.ojl-stat { padding: 22px 12px; border-radius: var(--ojl-r); background: var(--ojl-soft); }
+.ojl-stat b { display: block; font-size: clamp(32px, 4vw, 48px); line-height: 1.1; color: var(--ojl-accent); font-family: var(--ojl-display, inherit); font-variant-numeric: tabular-nums; }
+.ojl-bg-accent .ojl-stat b, .ojl-bg-dark .ojl-stat b { color: inherit; }
+.ojl-stat span { opacity: .75; font-size: .95em; }
+
+/* الشعارات */
+.ojl-logos { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 18px 44px; }
+.ojl-logos > * { display: grid; place-items: center; min-height: 56px; color: inherit; text-decoration: none; opacity: .75; transition: opacity .2s; font-weight: 700; }
+.ojl-logos > *:hover { opacity: 1; }
+.ojl-logos img { max-height: 48px; width: auto; max-width: 160px; object-fit: contain; filter: grayscale(1); }
+.ojl-logos > *:hover img { filter: none; }
+
+/* الأسعار */
+.ojl-plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 18px; align-items: stretch; }
+.ojl-plan { display: flex; flex-direction: column; padding: 28px; border-radius: var(--ojl-r); background: var(--ojl-soft); box-shadow: inset 0 0 0 1px var(--ojl-line); }
+.ojl-plan.is-featured { box-shadow: inset 0 0 0 2px var(--ojl-accent), 0 30px 60px -36px color-mix(in srgb, var(--ojl-accent) 70%, transparent); background: color-mix(in srgb, var(--ojl-accent) 6%, transparent); }
+.ojl-plan h3 { margin: 0 0 10px; font-size: 19px; }
+.ojl-price { display: flex; align-items: baseline; gap: 8px; margin-bottom: 18px; }
+.ojl-price b { font-size: 36px; line-height: 1; font-family: var(--ojl-display, inherit); }
+.ojl-price span { opacity: .7; }
+.ojl-plan ul { list-style: none; padding: 0; margin: 0 0 22px; display: grid; gap: 9px; flex: 1; }
+.ojl-plan li { position: relative; padding-inline-start: 26px; }
+.ojl-plan li::before { content: "✓"; position: absolute; inset-inline-start: 0; color: var(--ojl-accent); font-weight: 800; }
+.ojl-plan .ojl-btn { width: 100%; }
+
+/* آراء العملاء */
+.ojl-quotes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+.ojl-quote { margin: 0; padding: 26px; border-radius: var(--ojl-r); background: var(--ojl-soft); box-shadow: inset 0 0 0 1px var(--ojl-line); display: flex; flex-direction: column; gap: 18px; }
+.ojl-quote blockquote { margin: 0; font-size: 1.04em; flex: 1; }
+.ojl-quote blockquote::before { content: "“"; display: block; font-size: 46px; line-height: .6; color: var(--ojl-accent); margin-bottom: 8px; font-family: Georgia, serif; }
+.ojl-quote figcaption { display: flex; align-items: center; gap: 12px; }
+.ojl-quote figcaption img, .ojl-av { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex: none; }
+.ojl-av { display: grid; place-items: center; background: color-mix(in srgb, var(--ojl-accent) 16%, transparent); color: var(--ojl-accent); font-weight: 800; }
+.ojl-quote figcaption b { display: block; }
+.ojl-quote figcaption small { opacity: .7; }
+
+/* الأسئلة */
+.ojl-faq { display: grid; gap: 10px; }
+.ojl-faq details { border-radius: 14px; background: var(--ojl-soft); box-shadow: inset 0 0 0 1px var(--ojl-line); }
+.ojl-faq summary { cursor: pointer; list-style: none; padding: 18px 20px; font-weight: 700; display: flex; justify-content: space-between; gap: 16px; }
+.ojl-faq summary::-webkit-details-marker { display: none; }
+.ojl-faq summary::after { content: "+"; font-size: 22px; line-height: 1; color: var(--ojl-accent); transition: transform .2s; }
+.ojl-faq details[open] summary::after { transform: rotate(45deg); }
+.ojl-faq summary:focus-visible { outline: 2px solid var(--ojl-accent); outline-offset: 2px; border-radius: 14px; }
+.ojl-faq details > div { padding: 0 20px 14px; }
+
+/* العدّاد */
+.ojl-count { display: flex; justify-content: center; gap: clamp(10px, 2vw, 18px); flex-wrap: wrap; }
+.ojl-count > div { min-width: 96px; padding: 18px 10px; border-radius: var(--ojl-r); background: var(--ojl-soft); box-shadow: inset 0 0 0 1px var(--ojl-line); }
+.ojl-count b { display: block; font-size: clamp(34px, 5vw, 54px); line-height: 1; font-variant-numeric: tabular-nums; font-family: var(--ojl-display, inherit); }
+.ojl-count span { font-size: 14px; opacity: .7; }
+.ojl-count.is-ended { display: block; font-size: 1.2em; font-weight: 700; }
+
+/* النموذج + الفيديو + النداء */
+.ojl-formbox { margin-top: 22px; padding: clamp(20px, 3.4vw, 36px); border-radius: var(--ojl-r); background: var(--ojl-page, #fff); color: var(--ojl-text, inherit); box-shadow: 0 30px 60px -40px rgba(20,20,40,.4), inset 0 0 0 1px color-mix(in srgb, currentColor 8%, transparent); }
+.ojl:not(.is-standalone) .ojl-formbox { background: var(--ojl-soft); }
+.ojl-formbox .ojf-wrap { margin: 0; max-width: none; --ojf-color: var(--ojl-accent); }
+.ojl-bg-accent .ojl-formbox, .ojl-bg-dark .ojl-formbox { background: #fff; color: #15161c; }
+.ojl-video { position: relative; aspect-ratio: 16 / 9; border-radius: var(--ojl-r); overflow: hidden; margin-top: 22px; background: #000; }
+.ojl-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.ojl-cta-box { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; padding: clamp(28px, 5vw, 56px); border-radius: calc(var(--ojl-r) + 6px); background: var(--ojl-accent); color: var(--ojl-on-accent); }
+.ojl-cta-box p { margin: 0; opacity: .88; }
+.ojl-cta-box h2 { margin-bottom: 6px; }
+.ojl-bg-accent .ojl-cta-box { background: rgba(255,255,255,.12); }
+.ojl-empty { padding: 26px; text-align: center; border: 1.5px dashed var(--ojl-line); border-radius: var(--ojl-r); opacity: .7; }
+
+/* زر ثابت للجوال */
+.ojl-sticky { display: none; }
+@media (max-width: 760px) {
+  .ojl-sticky { display: flex; position: fixed; inset-inline: 14px; bottom: 14px; z-index: 30; min-height: 52px; align-items: center; justify-content: center; border-radius: 999px; background: var(--ojl-color, #603cf7); color: #fff; font-weight: 700; text-decoration: none; box-shadow: 0 14px 30px -12px rgba(0,0,0,.45); transition: transform .25s, opacity .25s; }
+  .ojl-sticky.is-off { transform: translateY(140%); opacity: 0; }
+  .ojl-body:has(.ojl-sticky) { padding-bottom: 80px; }
+}
+
+@media (max-width: 900px) {
+  .ojl-hero-in.is-split, .ojl-media-in { grid-template-columns: 1fr; }
+  .ojl-media-in.is-start .ojl-media-img { order: 0; }
+  .ojl-grid.c3, .ojl-grid.c4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .ojl-grid.c2, .ojl-grid.c3, .ojl-grid.c4 { grid-template-columns: 1fr; }
+  .ojl-cta-box { flex-direction: column; align-items: flex-start; }
+  .ojl-count > div { min-width: 72px; }
+}
+
+/* داخل قالب الموقع: الأقسام الملوّنة تصبح كتلاً مستديرة داخل حاوية القالب */
+.ojl.is-embedded { margin-block: 8px 40px; }
+.ojl.is-embedded .ojl-sec { padding-block: clamp(40px, 6vw, 72px); }
+.ojl.is-embedded .ojl-sec:not(.ojl-bg-default) { border-radius: 28px; margin-block: 18px; }
+.ojl.is-embedded .ojl-in { padding-inline: clamp(16px, 3vw, 32px); }

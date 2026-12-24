@@ -1,10 +1,5 @@
 <?php
-// بوتستراب صريح خفيف (بدون تسجيل دخول تلقائي أو هيدر/فوتر إداري — هذا الملف
-// صفحة دخول/خروج أو نقطة AJAX تتحقق من الصلاحيات بنفسها) بدل الاعتماد على
-// auto_prepend_file. راجع تعليق abma/minimal.php لتفاصيل كاملة.
-require_once dirname(__DIR__) . '/minimal.php';
-?>
-<?php
+defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/minimal.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
 header('Content-Type: application/json; charset=utf-8');
 
 $raw = file_get_contents('php://input');
@@ -14,7 +9,7 @@ if (isset($data['action']) and !empty($data['action'])) {
   $action = safer($data['action'] ?? '');
 
   if ($action === 'delete') {
-
+    $csrf->verify('ajax');
     $id = numer($data['id'] ?? 0);
     dbSelect("branches", "id", "WHERE id=? LIMIT 1", [$id]);
     if ($countrows === 1) {

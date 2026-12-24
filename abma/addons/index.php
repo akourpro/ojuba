@@ -1,15 +1,5 @@
 <?php
-// بوتستراب صريح بدل الاعتماد على auto_prepend_file (بعض الاستضافات لا تدعمه
-// إطلاقاً — راجع تعليق abma/autoload.php لتفاصيل كاملة). آمن حتى لو نجح
-// auto_prepend_file أيضاً على استضافات أخرى، لأن require_once يتجاهل أي
-// تحميل مكرَّر لنفس الملف تلقائياً.
-$__d = __DIR__;
-while (!is_file($__d . '/autoload.php') && $__d !== dirname($__d)) {
-    $__d = dirname($__d);
-}
-require_once $__d . '/autoload.php';
-?>
-<?php
+defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/autoload.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
 requireOwner();
 $addonsMap = [
     "pages"           => ["الصفحات", "mdi-book-open-page-variant", "صفحات نصية عامة مثل سياسة الخصوصية والشروط والأحكام"],
@@ -27,6 +17,8 @@ $addonsMap = [
     "certificates"    => ["الشهادات والجوائز", "mdi-certificate-outline", "الشهادات والجوائز والاعتمادات"],
     "clients"         => ["العملاء", "mdi-domain", "شعارات/قائمة عملاء النشاط"],
     "mailing"         => ["مراسلة البريد", "mdi-email-fast-outline", "قوائم بريدية وحملات تسويقية عبر الإيميل"],
+    "forms"           => ["باني النماذج", "mdi-form-select", "إنشاء نماذج مخصصة (طلبات، تسجيل، استبيانات...) وحفظ الردود وتصديرها، واستخدامها في أي صفحة بالكود [form:slug]"],
+    "landing"         => ["صفحات الهبوط", "mdi-rocket-launch-outline", "صفحات مستقلة لحملاتك وعروضك تُبنى من أقسام جاهزة (واجهة، مزايا، أسعار، عدّاد، نموذج...) مع إحصائية الزيارات والتسجيلات"],
     "ads"             => ["الإعلانات", "mdi-bullhorn-outline", "إعلانات نصية أو صورية أو أكواد إعلانية (مثل Google AdSense) بمواضع محددة بالموقع"],
     "matches"         => ["جدول المباريات", "mdi-soccer", "مباريات قادمة/مباشرة/منتهية مع النتيجة والقناة الناقلة"],
     "standings"       => ["جدول الترتيب", "mdi-podium-gold", "جدول ترتيب فرق الدوري بالنقاط وفارق الأهداف"],

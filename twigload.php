@@ -1,6 +1,10 @@
 <?php
 // include twig
 require_once 'includes/libs/twig/vendor/autoload.php';
+// إن كان القالب المحفوظ بالإعدادات غير موجود (حُذف أو لم يُرفع) نرجع للقالب الافتراضي بدل خطأ قاتل
+if (empty($site['theme']) || !is_dir(getpath() . 'templates/' . $site['theme'])) {
+    $site['theme'] = 'default';
+}
 $loader = new \Twig\Loader\FilesystemLoader(getpath() . 'templates/' . $site['theme']);
 
 // تفعيل كاش Twig فقط إذا كان المجلد قابلاً للكتابة فعلياً، لتفادي انهيار
@@ -78,6 +82,36 @@ function maybeInjectPreviewBanner($html)
 }
 
 /**
+ * التنقّل وتبديل اللغة بدون تحديث (js/ojuba-spa.js) — يُحقن تلقائياً قبل </head>
+ * لكل صفحة عامة تمر عبر safeRender()، لكل القوالب، بلا أي تعديل في ملفات Twig.
+ * القالب الذي يملك نظامه الخاص (مثل meetup) يعطّله بـ "spa": false في theme.json.
+ */
+function maybeInjectSpa($html)
+{
+    global $site;
+    if (!is_string($html) || stripos($html, '</head>') === false || strpos($html, 'ojuba-spa.js') !== false) {
+        return $html;
+    }
+    static $enabled = null;
+    if ($enabled === null) {
+        $enabled = true;
+        $file = getpath() . 'templates/' . ($site['theme'] ?? '') . '/theme.json';
+        if (is_file($file)) {
+            $json = json_decode((string) file_get_contents($file), true);
+            if (is_array($json) && array_key_exists('spa', $json) && $json['spa'] === false) {
+                $enabled = false;
+            }
+        }
+    }
+    if (!$enabled) {
+        return $html;
+    }
+    $v = @filemtime(getpath() . 'js/ojuba-spa.js') ?: 1;
+    $tag = '<script src="' . htmlspecialchars(rtrim($site['site_url'], '/') . '/js/ojuba-spa.js?v=' . $v) . '"></script>';
+    return preg_replace('/<\/head>/i', $tag . '</head>', $html, 1);
+}
+
+/**
  * غلاف آمن لعرض قوالب Twig: في حال كان ملف الكاش المُجمّع تالفاً (مثلاً بسبب
  * انقطاع الكتابة على السيرفر أو امتلاء القرص أثناء التوليد)، يظهر ذلك عادة
  * كخطأ PHP ParseError غير ملتقط يوقف الموقع بالكامل ويكشف مسارات السيرفر
@@ -95,8 +129,17 @@ function safeRender($template, array $vars = [])
         $vars = apply_filters('ojuba_render_vars', $vars, $template);
     }
 
+    // باني النماذج: الكود المختصر [form:slug] داخل محتوى الصفحات/المقالات/الخدمات/الأعمال
+    if (function_exists('formsShortcodes')) {
+        foreach (['page', 'blog', 'service', 'portfolio'] as $__k) {
+            if (isset($vars[$__k]['description']) && is_string($vars[$__k]['description'])) {
+                $vars[$__k]['description'] = formsShortcodes($vars[$__k]['description']);
+            }
+        }
+    }
+
     try {
-        return maybeInjectPreviewBanner($twig->render($template, $vars));
+        return maybeInjectSpa(maybeInjectPreviewBanner($twig->render($template, $vars)));
     } catch (\Throwable $e) {
         error_log('[Twig] فشل عرض "' . $template . '": ' . $e->getMessage());
 
@@ -107,7 +150,7 @@ function safeRender($template, array $vars = [])
             $twig->setCache(false);
             $html = $twig->render($template, $vars);
             $twig->setCache($originalCache);
-            return maybeInjectPreviewBanner($html);
+            return maybeInjectSpa(maybeInjectPreviewBanner($html));
         } catch (\Throwable $e2) {
             error_log('[Twig] فشل العرض مجدداً بعد تفريغ الكاش لـ "' . $template . '": ' . $e2->getMessage());
             if (!headers_sent()) {
@@ -118,6 +161,26 @@ function safeRender($template, array $vars = [])
                 . '<h1>حدث خطأ غير متوقع</h1><p>نعمل على إصلاحه، الرجاء المحاولة لاحقاً.</p>'
                 . '</body></html>';
         }
+    }
+}
+
+/**
+ * صفحة هبوط داخل قالب الموقع (هيدر وفوتر القالب النشط): قالب Twig يُبنى من نص يمتدّ من base.twig
+ * الموجود في كل القوالب، فيعمل مع أي قالب حالي أو مستقبلي دون أي ملف إضافي.
+ */
+function safeRenderLanding($landingHtml, array $vars = [])
+{
+    global $twig;
+    $vars['landing_html'] = $landingHtml;
+    if (function_exists('apply_filters')) {
+        $vars = apply_filters('ojuba_render_vars', $vars, 'landing');
+    }
+    try {
+        $tpl = $twig->createTemplate('{% extends "base.twig" %}{% block content %}{{ landing_html|raw }}{% endblock %}', 'landing.twig');
+        return maybeInjectSpa(maybeInjectPreviewBanner($tpl->render($vars)));
+    } catch (\Throwable $e) {
+        error_log('[Twig] فشل عرض صفحة الهبوط: ' . $e->getMessage());
+        return null;
     }
 }
 
@@ -135,6 +198,9 @@ $twig->addFunction(new \Twig\TwigFunction('nl2br_raw', 'nl2br_raw'));
 // السماح للقوالب بمعرفة أي وحدة (module) مفعّلة في القالب النشط
 // مثال استخدام داخل twig: {% if moduleEnabled('blogs') %} ... {% endif %}
 $twig->addFunction(new \Twig\TwigFunction('moduleEnabled', 'moduleEnabled'));
+
+// باني النماذج: {{ form('slug') }} يطبع النموذج كاملاً (HTML آمن مبني بـ renderFormHtml)
+$twig->addFunction(new \Twig\TwigFunction('form', 'twigFormFunction', ['is_safe' => ['html']]));
 
 
 $twig->addExtension(new \Twig\Extension\DebugExtension());

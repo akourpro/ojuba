@@ -1,15 +1,6 @@
 <?php
-// بوتستراب صريح بدل الاعتماد على auto_prepend_file (بعض الاستضافات لا تدعمه
-// إطلاقاً — راجع تعليق abma/autoload.php لتفاصيل كاملة). آمن حتى لو نجح
-// auto_prepend_file أيضاً على استضافات أخرى، لأن require_once يتجاهل أي
-// تحميل مكرَّر لنفس الملف تلقائياً.
-$__d = __DIR__;
-while (!is_file($__d . '/autoload.php') && $__d !== dirname($__d)) {
-    $__d = dirname($__d);
-}
-require_once $__d . '/autoload.php';
-?>
-<?php requireOwner();
+defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/autoload.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
+ requireOwner();
 mailingRequireModule(); ?>
 <?php
 $q = safer($_GET['q'] ?? '');
@@ -37,6 +28,7 @@ $publicListId = $countrows ? (int) $rows[0]['value'] : 0;
   <div class="col-sm d-flex gap-2">
     <a href="mailing/lists/new" class="btn btn-secondary waves-effect waves-light"><i class="mdi mdi-plus"></i> إضافة قائمة جديدة</a>
     <a href="mailing/campaigns" class="btn btn-outline-primary waves-effect waves-light"><i class="mdi mdi-email-fast-outline"></i> الحملات البريدية</a>
+    <a href="mailing/direct" class="btn btn-outline-secondary waves-effect waves-light"><i class="mdi mdi-send-outline"></i> إرسال مباشر</a>
   </div>
 </div>
 

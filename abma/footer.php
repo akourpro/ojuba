@@ -1,36 +1,22 @@
-</div>
+                    </div>
+                </div>
+                <script>if (window.OJ) OJ.ctx = false; /* نهاية سكربتات الصفحة — ما بعدها غلاف ثابت */</script>
 
-<!-- Footer -->
-<footer class="content-footer footer bg-footer-theme">
-    <div class="container-xxl">
-        <div class="footer-container d-flex align-items-center justify-content-between py-3 flex-md-row flex-column">
-            <div class="mb-2 mb-md-0">
-                ©
-                <script>
-                    document.write(new Date().getFullYear());
-                </script>
-                صنع بكل <span class="text-danger"><i class="tf-icons mdi mdi-heart"></i></span> بواسطة
-                <a href="" class="footer-link fw-medium">محمد عكور</a>
-            </div>
+                <footer class="oj-foot">
+                    <span>© <?php echo date('Y'); ?> أُعجوبة — لوحة تحكم <?php echo htmlspecialchars($site['name'] ?? '', ENT_QUOTES, 'UTF-8'); ?></span>
+                    <span>صنع بكل <i class="mdi mdi-heart text-danger"></i> بواسطة <a href="https://akour.sy" target="_blank" rel="noopener">محمد عكور</a></span>
+                </footer>
+            </main>
         </div>
     </div>
-</footer>
-<!-- / Footer -->
 
-<div class="content-backdrop fade"></div>
-</div>
-<!-- Content wrapper -->
-</div>
-<!-- / Layout page -->
-</div>
-
-<!-- Overlay -->
-<div class="layout-overlay layout-menu-toggle"></div>
-
-<!-- Drag Target Area To SlideIn Menu On Small Screens -->
-<div class="drag-target"></div>
-</div>
-<!-- / Layout wrapper -->
+    <!-- نافذة البحث السريع (Ctrl/⌘ + K) — تُملأ تلقائياً من روابط القائمة الجانبية -->
+    <div class="oj-pal" id="ojPal" hidden>
+        <div class="oj-pal-box" role="dialog" aria-modal="true" aria-label="بحث سريع">
+            <div class="oj-pal-in"><i class="mdi mdi-magnify"></i><input type="search" id="ojPalQ" placeholder="اكتب اسم الصفحة… (مقالات، قوالب، إعدادات)" autocomplete="off"><kbd>Esc</kbd></div>
+            <div class="oj-pal-list" id="ojPalList"></div>
+        </div>
+    </div>
 
 <!-- Core JS -->
 <!-- build:js assets/vendor/js/core.js -->
@@ -54,19 +40,30 @@
 <!-- Main JS -->
 <script src="assets/js/main.js"></script>
 <script src="js/media-picker.js"></script>
+<script src="assets/js/ojuba-admin.js?v=6"></script>
+<script src="assets/js/ojuba-ui.js?v=9"></script>
 
 <?php if (($site['language_mode'] ?? 'both') !== 'both'): ?>
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            var wrapperSelectors = '.form-floating, .col-md-12, .col-md-8, .col-md-6, .col-md-4, .col-md-3, .col-12, .mb-3, .form-group';
-            document.querySelectorAll('[name$="_en"], [name*="_en["]').forEach(function(el) {
-                var wrapper = el.closest(wrapperSelectors) || el.parentElement;
-                if (wrapper) {
-                    wrapper.style.display = 'none';
-                }
-            });
+<script>
+    // إخفاء حقول المحتوى باللغة الثانية تلقائياً بكل صفحات لوحة التحكم عندما تكون
+    // "لغة الموقع الرئيسية" (إعدادات الموقع > اللغة ونوع الموقع) محصورة بلغة واحدة
+    // فقط. يعمل هذا مع أي حقل بأي وحدة يتبع اصطلاح تسمية "field_en" / "field_en[]"
+    // تلقائياً دون حاجة لتعديل كل نموذج (new.php/edit.php) على حدة — البيانات القديمة
+    // المحفوظة باللغة الثانية تبقى محفوظة بقاعدة البيانات كما هي، فقط تُخفى من الواجهة.
+    // انظر توثيق الاصطلاح في CLAUDE.md.
+    window.ojHideEnFields = function () {
+        var wrapperSelectors = '.form-floating, .col-md-12, .col-md-8, .col-md-6, .col-md-4, .col-md-3, .col-12, .mb-3, .form-group';
+        document.querySelectorAll('[name$="_en"], [name*="_en["]').forEach(function (el) {
+            var wrapper = el.closest(wrapperSelectors) || el.parentElement;
+            if (wrapper) {
+                wrapper.style.display = 'none';
+            }
         });
-    </script>
+    };
+    document.addEventListener('DOMContentLoaded', window.ojHideEnFields);
+    // بعد كل تنقّل بدون تحديث (PJAX) يُعاد تطبيقه على محتوى الصفحة الجديدة
+    document.addEventListener('oj:page', window.ojHideEnFields);
+</script>
 <?php endif; ?>
 
 <?php if (moduleEnabled('feeds') && feedsTableExists()): ?>

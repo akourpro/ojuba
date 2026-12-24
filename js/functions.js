@@ -10,8 +10,13 @@ if (languCookies == "en") {
   languFile = "arjs.php";
 }
 var langu;
+// مسار ملفات اللغة يُشتق من مكان هذا الملف نفسه (js/functions.js) — يعمل بأي مجلد تثبيت بلا تعديل
+var ojLangBase = (function () {
+  var sc = document.currentScript || [].slice.call(document.getElementsByTagName("script")).filter(function (x) { return /js\/functions\.js/.test(x.src); })[0];
+  return sc && sc.src ? sc.src.replace(/js\/functions\.js.*$/, "includes/lang/") : "includes/lang/";
+})();
 $.ajax({
-  url: "/cms/includes/lang/" + languFile,
+  url: ojLangBase + languFile,
   dataType: "json",
   async: false,
   dataType: "json",

@@ -1,15 +1,5 @@
 <?php
-// بوتستراب صريح بدل الاعتماد على auto_prepend_file (بعض الاستضافات لا تدعمه
-// إطلاقاً — راجع تعليق autoload.php بجذر الموقع لتفاصيل كاملة). آمن حتى لو
-// نجح auto_prepend_file أيضاً على استضافات أخرى، لأن require_once يتجاهل أي
-// تحميل مكرَّر لنفس الملف تلقائياً.
-$__d = __DIR__;
-while (!is_file($__d . '/autoload.php') && $__d !== dirname($__d)) {
-    $__d = dirname($__d);
-}
-require_once $__d . '/autoload.php';
-?>
-<?php
+defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/autoload.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
 header('X-Robots-Tag: noindex, nofollow', true);
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0', true);
 
@@ -27,6 +17,7 @@ if (isset($_POST) and !empty($_POST)) {
     $description     = $_POST['description'] ?? '';
     $description_en  = $_POST['description_en'] ?? '';
     $url             = safer($_POST['url'] ?? '');
+    $icon            = safer($_POST['icon'] ?? '');
     $completion_date = safer($_POST['completion_date'] ?? '');
     $status          = safer($_POST['status'] ?? 'disabled');
     $date            = date('Y-m-d H:i:s');
@@ -49,6 +40,7 @@ if (isset($_POST) and !empty($_POST)) {
         'image'           => $image,
         'url'             => $url,
         'demo'             => $url,
+        'icon'            => $icon,
         'completion_date' => $completion_date,
         'status'          => $status,
         'date'            => $date,

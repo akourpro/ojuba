@@ -1,15 +1,5 @@
 <?php
-// بوتستراب صريح بدل الاعتماد على auto_prepend_file (بعض الاستضافات لا تدعمه
-// إطلاقاً — راجع تعليق autoload.php بجذر الموقع لتفاصيل كاملة). آمن حتى لو
-// نجح auto_prepend_file أيضاً على استضافات أخرى، لأن require_once يتجاهل أي
-// تحميل مكرَّر لنفس الملف تلقائياً.
-$__d = __DIR__;
-while (!is_file($__d . '/autoload.php') && $__d !== dirname($__d)) {
-    $__d = dirname($__d);
-}
-require_once $__d . '/autoload.php';
-?>
-<?php
+defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/autoload.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
 if (!moduleEnabled('blogs')) {
     echo safeRender('404.twig', [
         "error_type"        => "404",
@@ -40,7 +30,7 @@ if (isset($_GET['slug'])) {
         $blog['tags'] = unescapeSafe($blog['tags']);
         $blog['reading_time'] = readingTimeMinutes($blog['description']);
         $blog['url'] = routeUrl('blog', $blog['slug']);
-        $blog['image'] = $site['site_url'] . "files/blogs/" . $blog['image'];
+        $blog['image'] = $site['site_url'] . "files/blogs/" . blogImageFor($blog);
 
         $categoryId = (int) ($blog['category'] ?? 0);
 
@@ -62,7 +52,7 @@ if (isset($_GET['slug'])) {
         if ($categoryId >= 1) {
             dbSelect(
                 "blogs",
-                "id, slug, name, name_en, image",
+                "id, slug, name, name_en, " . blogsImageCols(),
                 "WHERE status = ? AND category = ? AND id != ? ORDER BY id DESC LIMIT 3",
                 ["active", $categoryId, $blog['id']]
             );
@@ -78,7 +68,7 @@ if (isset($_GET['slug'])) {
             $placeholders = implode(',', array_fill(0, count($relatedIds), '?'));
             dbSelect(
                 "blogs",
-                "id, slug, name, name_en, image",
+                "id, slug, name, name_en, " . blogsImageCols(),
                 "WHERE status = ? AND id NOT IN ($placeholders) ORDER BY id DESC LIMIT " . (int) $need,
                 array_merge(["active"], $relatedIds)
             );
@@ -90,7 +80,7 @@ if (isset($_GET['slug'])) {
         }
         foreach ($related as &$rp) {
             $rp['name'] = unescapeSafe(($_COOKIE['lang'] == "ar") ? $rp['name'] : ($rp['name_en'] ?? $rp['name']));
-            $rp['image'] = !empty($rp['image']) ? $site['site_url'] . "files/blogs/" . $rp['image'] : "";
+            $rp['image'] = !empty($rp['image']) ? $site['site_url'] . "files/blogs/" . blogImageFor($rp) : "";
             $rp['url'] = routeUrl('blog', $rp['slug']);
         }
         unset($rp);
@@ -117,49 +107,55 @@ if (isset($_GET['slug'])) {
             return $mixed;
         }
 
-        // إعدادات Schema
-        $schema = [
-            "@context" => "https://schema.org",
-            "@type" => "BlogPosting",
-            "headline" => $blog['name'],
-            "description" => str_replace(["\r\n", "\n", "\r", "    ", "'", '"'], '', generateShortDescription($blog['description'])),
-            "articleBody" => strip_tags($blog['description']),
-            "image" => [
-                "@type" => "ImageObject",
-                "url" => $blog['image'],
-                "width" => 1200, // غيّر القيم بحسب أبعاد الصورة الحقيقية
-                "height" => 630
-            ],
-            "author" => [
-                "@type" => "Person",
-                "name" => $lang['mohammad_akour'],
-                "url" => routeUrl('blog', $blog['slug']),
-            ],
-            "publisher" => [
-                "@type" => businessSchemaType(),
-                "name" => $site['name'],
-                "logo" => [
-                    "@type" => "ImageObject",
-                    "url" => $site['site_url'] . "images/logo.png"
-                ]
-            ],
-            "datePublished" => $date_published,
-            "dateModified" => $date_modified,
-            "url" => routeUrl('blog', $blog['slug']),
-            "mainEntityOfPage" => [
-                "@type" => "WebPage",
-                "@id" => routeUrl('blog', $blog['slug']),
-            ]
+        // Schema.org: @graph (الجهة + الموقع + الصفحة + مسار التنقل + المقال)
+        // الكاتب = الجهة صاحبة الموقع (لا يوجد عمود كاتب بجدول blogs) — بدل اسم ثابت لشخص بعينه
+        $bPageUrl = schemaPageUrl($blog['url']);
+        $bImage = schemaImage($blog['image'], $bPageUrl . '#primaryimage');
+        $bHeadline = mb_strlen($blog['name']) > 110 ? rtrim(mb_substr($blog['name'], 0, 109)) . '…' : $blog['name'];
+        $bDesc = schemaText($blog['description'], 300);
+        $bArticle = [
+            '@type' => 'BlogPosting',
+            '@id' => $bPageUrl . '#article',
+            'headline' => $bHeadline,
+            'description' => $bDesc,
+            'inLanguage' => schemaLang(),
+            'url' => $bPageUrl,
+            'mainEntityOfPage' => ['@id' => $bPageUrl . '#webpage'],
+            'isPartOf' => ['@id' => $bPageUrl . '#webpage'],
+            'author' => schemaOrgRef(),
+            'publisher' => schemaOrgRef(),
+            'datePublished' => $date_published,
+            'dateModified' => $date_modified,
+            'wordCount' => count(preg_split('/\s+/u', trim(strip_tags($blog['description'])), -1, PREG_SPLIT_NO_EMPTY)),
+            'timeRequired' => 'PT' . max(1, (int)$blog['reading_time']) . 'M',
         ];
-
+        if ($bImage) {
+            $bArticle['image'] = ['@id' => $bPageUrl . '#primaryimage'];
+            $bArticle['thumbnailUrl'] = $blog['image'];
+        }
         if (!empty($blog['category'])) {
-            $schema['articleSection'] = $blog['category'];
+            $bArticle['articleSection'] = $blog['category'];
         }
-        if (!empty($blog['tags']) && is_array($blog['tags']) && !empty($blog['tags'][0])) {
-            $schema['keywords'] = implode(', ', array_map('trim', $blog['tags']));
+        if (!empty($blog['tags']) && is_array($blog['tags'])) {
+            $bTags = array_values(array_filter(array_map('trim', $blog['tags'])));
+            if ($bTags) {
+                $bArticle['keywords'] = $bTags;
+            }
         }
-
-        $schema_utf8 = utf8ize($schema);
+        $bCrumbs = [[$lang['blog'] ?? 'Blog', routeUrl('blog')]];
+        if (!empty($blog['category']) && !empty($categoryId)) {
+            $bCrumbs[] = [$blog['category'], routeUrl('blog') . '?category=' . (int)$categoryId];
+        }
+        $bCrumbs[] = [$blog['name'], null];
+        $bWebPage = schemaWebPage($bPageUrl, $blog['name'], $bDesc, 'WebPage', [
+            'breadcrumb' => ['@id' => $bPageUrl . '#breadcrumb'],
+            'datePublished' => $date_published,
+            'dateModified' => $date_modified,
+        ]);
+        if ($bImage) {
+            $bWebPage['primaryImageOfPage'] = ['@id' => $bPageUrl . '#primaryimage'];
+        }
+        $bSchemaJson = schemaGraphJson([schemaOrganization(), schemaWebSite(), $bWebPage, $bImage, schemaBreadcrumb($bPageUrl, $bCrumbs), $bArticle]);
 
 
 
@@ -184,7 +180,7 @@ if (isset($_GET['slug'])) {
             'related_match' => $related_match,
             'ads_sidebar' => $ads_sidebar,
             'ads_article' => $ads_article,
-            'schema_json' => json_encode($schema_utf8, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT)
+            'schema_json' => $bSchemaJson
         ]);
     } else {
         echo safeRender('404.twig', [

@@ -1,37 +1,13 @@
-# auto include
-<IfModule mod_php.c>
-    php_value auto_prepend_file "/Applications/XAMPP/htdocs/ojuba/abma/autoload.php"
-    php_value auto_append_file none
-</IfModule>
-<IfModule mod_php7.c>
-    php_value auto_prepend_file "/Applications/XAMPP/htdocs/ojuba/abma/autoload.php"
-    php_value auto_append_file none
-</IfModule>
-<IfModule mod_php8.c>
-    php_value auto_prepend_file "/Applications/XAMPP/htdocs/ojuba/abma/autoload.php"
-    php_value auto_append_file none
-</IfModule>
-
-# رفع ملفات zip لاستيراد القوالب (حتى 20 ميجا) يحتاج حدوداً أعلى من الافتراضي الشائع
-<IfModule mod_php.c>
-    php_value upload_max_filesize 25M
-    php_value post_max_size 30M
-</IfModule>
-<IfModule mod_php7.c>
-    php_value upload_max_filesize 25M
-    php_value post_max_size 30M
-</IfModule>
-<IfModule mod_php8.c>
-    php_value upload_max_filesize 25M
-    php_value post_max_size 30M
-</IfModule>
+# ملاحظة توافق: هذا الملف يحتوي توجيهات Apache الأساسية فقط (إعادة كتابة الروابط والحجب).
+# لا php_value/php_flag ولا Options ولا ErrorDocument بمسار مطلق — كلها تختلف من استضافة
+# لأخرى وتسبب خطأ 500. تحميل السكربت يتم داخل كود PHP نفسه (OJUBA_BOOT)، فلا يحتاج أي إعداد.
 
 #Routes
 RewriteEngine On
 
 
 #Index page
-DirectoryIndex index.php
+RewriteRule ^$ index.php [QSA,L]
 RewriteRule ^dashboard/?$ index.php [QSA,L]
 
 # API routes 
@@ -69,6 +45,7 @@ RewriteRule ^services/([0-9]+)/edit/?$ services/edit.php?id=$1&lang= [QSA,L]
 RewriteRule ^portfolio/?$ portfolio/all.php?lang= [QSA,L]
 RewriteRule ^portfolio/new/?$ portfolio/new.php?lang= [QSA,L]
 RewriteRule ^portfolio/([0-9]+)/edit/?$ portfolio/edit.php?id=$1&lang= [QSA,L]
+RewriteRule ^portfolio/migrate/?$ portfolio/migrate.php?lang= [QSA,L]
 
 # Category
 RewriteRule ^categories/?$ categories.php?lang= [QSA,L]
@@ -128,7 +105,9 @@ RewriteRule ^clients/new/?$ clients/new.php?lang= [QSA,L]
 RewriteRule ^clients/([0-9]+)/edit/?$ clients/edit.php?id=$1&lang= [QSA,L]
 
 # Contacts
-RewriteRule ^contacts/?$ contacts/all.php?lang= [QSA,L]
+RewriteRule ^inbox/?$ inbox.php?lang= [QSA,L]
+# صفحة الرسائل القديمة أصبحت صندوق الوارد الموحّد
+RewriteRule ^contacts/?$ inbox.php?box=contact&lang= [QSA,L]
 
 # Mailing (owner only)
 RewriteRule ^mailing/?$ mailing/lists.php?lang= [QSA,L]
@@ -146,6 +125,16 @@ RewriteRule ^mailing/campaigns/([0-9]+)/?$ mailing/campaigns-view.php?id=$1&lang
 RewriteRule ^mailing/migrate/?$ mailing/migrate.php?lang= [QSA,L]
 
 # Ads (owner only)
+RewriteRule ^mailing/direct/?$ mailing/direct.php?lang= [QSA,L]
+RewriteRule ^forms/?$ forms/all.php?lang= [QSA,L]
+RewriteRule ^forms/new/?$ forms/edit.php?lang= [QSA,L]
+RewriteRule ^forms/([0-9]+)/edit/?$ forms/edit.php?id=$1&lang= [QSA,L]
+RewriteRule ^forms/([0-9]+)/entries/?$ forms/entries.php?id=$1&lang= [QSA,L]
+RewriteRule ^forms/migrate/?$ forms/migrate.php?lang= [QSA,L]
+RewriteRule ^landing/?$ landing/all.php?lang= [QSA,L]
+RewriteRule ^landing/new/?$ landing/edit.php?lang= [QSA,L]
+RewriteRule ^landing/([0-9]+)/edit/?$ landing/edit.php?id=$1&lang= [QSA,L]
+RewriteRule ^landing/migrate/?$ landing/migrate.php?lang= [QSA,L]
 RewriteRule ^ads/?$ ads/all.php?lang= [QSA,L]
 RewriteRule ^ads/new/?$ ads/new.php?lang= [QSA,L]
 RewriteRule ^ads/([0-9]+)/edit/?$ ads/edit.php?id=$1&lang= [QSA,L]
@@ -207,3 +196,8 @@ RewriteRule ^theme-editor/?$ theme-editor/index.php [QSA,L]
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME}\.php -f
 RewriteRule ^(.*)$ $1.php
+
+# منع عرض محتويات المجلدات (js/، assets/...) بدل Options -Indexes
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteCond %{REQUEST_FILENAME}/index.php !-f
+RewriteRule ^.+$ index.php [L]

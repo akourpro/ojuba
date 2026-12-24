@@ -1,15 +1,5 @@
 <?php
-// بوتستراب صريح بدل الاعتماد على auto_prepend_file (بعض الاستضافات لا تدعمه
-// إطلاقاً — راجع تعليق abma/autoload.php لتفاصيل كاملة). آمن حتى لو نجح
-// auto_prepend_file أيضاً على استضافات أخرى، لأن require_once يتجاهل أي
-// تحميل مكرَّر لنفس الملف تلقائياً.
-$__d = __DIR__;
-while (!is_file($__d . '/autoload.php') && $__d !== dirname($__d)) {
-    $__d = dirname($__d);
-}
-require_once $__d . '/autoload.php';
-?>
-<?php
+defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/autoload.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
 $id = numer($_GET['id']);
 dbSelect("pages", "*", "WHERE id = ? LIMIT 1", [$id]);
 if ($countrows == 0) {
@@ -32,6 +22,7 @@ if (isset($_POST['submit'])) {
         if ($countrows == 0) {
             $columns = "name = ?, name_en = ?, description = ?, description_en = ?, slug = ?, status = ?";
             $values = [$name, $name_en, $description, $description_en, $slug, $status, $id];
+pagesEnsureUtf8();
             dbupdate("pages", $columns, $values, "WHERE id = ? LIMIT 1");
             sweet("success", "نجاح", "تم تعديل الصفحة بنجاح", "pages");
             die();
@@ -99,5 +90,5 @@ if (isset($_POST['submit'])) {
     </form>
 </div>
 
-<script src="js/editor.js"></script>
+<script src="js/editor.js?v=3"></script>
 <script src="js/pages.js"></script>

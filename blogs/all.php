@@ -1,15 +1,5 @@
 <?php
-// بوتستراب صريح بدل الاعتماد على auto_prepend_file (بعض الاستضافات لا تدعمه
-// إطلاقاً — راجع تعليق autoload.php بجذر الموقع لتفاصيل كاملة). آمن حتى لو
-// نجح auto_prepend_file أيضاً على استضافات أخرى، لأن require_once يتجاهل أي
-// تحميل مكرَّر لنفس الملف تلقائياً.
-$__d = __DIR__;
-while (!is_file($__d . '/autoload.php') && $__d !== dirname($__d)) {
-    $__d = dirname($__d);
-}
-require_once $__d . '/autoload.php';
-?>
-<?php
+defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/autoload.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
 if (!moduleEnabled('blogs')) {
     echo safeRender('404.twig', [
         "error_type"        => "404",
@@ -32,9 +22,9 @@ $totalBlogs = (int) ($rows[0]['cnt'] ?? 0);
 $pagination = paginate($totalBlogs, 9);
 
 if (!empty($activeCategory)) {
-    dbSelect("blogs", "slug, name, name_en, image, category", "WHERE status = ? AND category = ? ORDER BY id DESC LIMIT " . (int) $pagination['per_page'] . " OFFSET " . (int) $pagination['offset'], ["active", $activeCategory]);
+    dbSelect("blogs", "slug, name, name_en, " . blogsImageCols() . ", category", "WHERE status = ? AND category = ? ORDER BY id DESC LIMIT " . (int) $pagination['per_page'] . " OFFSET " . (int) $pagination['offset'], ["active", $activeCategory]);
 } else {
-    dbSelect("blogs", "slug, name, name_en, image, category", "WHERE status = ? ORDER BY id DESC LIMIT " . (int) $pagination['per_page'] . " OFFSET " . (int) $pagination['offset'], ["active"]);
+    dbSelect("blogs", "slug, name, name_en, " . blogsImageCols() . ", category", "WHERE status = ? ORDER BY id DESC LIMIT " . (int) $pagination['per_page'] . " OFFSET " . (int) $pagination['offset'], ["active"]);
 }
 $blogs = $rows;
 foreach ($blogs as &$blog) {
@@ -54,7 +44,7 @@ foreach ($blogs as &$blog) {
     } else {
         $blog['category'] = "";
     }
-    $blog['image'] = $site['site_url'] . "files/blogs/" . $blog['image'];
+    $blog['image'] = $site['site_url'] . "files/blogs/" . blogImageFor($blog);
     $blog['url'] = routeUrl('blog', $blog['slug']);
 }
 
@@ -67,9 +57,28 @@ if ($blogCategoriesEnabled) {
     }
 }
 
+// Schema.org: صفحة المدونة (CollectionPage + Blog) + المقالات المعروضة + مسار التنقل
+$blUrl = schemaPageUrl(routeUrl('blog') . ($activeCategory ? '?category=' . (int)$activeCategory : ''));
+$blName = $lang['blog'] ?? 'Blog';
+$blPosts = [];
+foreach (array_values($blogs) as $i => $it) {
+    $blPosts[] = ['@type' => 'ListItem', 'position' => $i + 1, 'url' => schemaPageUrl($it['url']), 'name' => $it['name']];
+}
+$blSchemaJson = schemaGraphJson([
+    schemaOrganization(),
+    schemaWebSite(),
+    schemaWebPage($blUrl, $blName . ' - ' . schemaSiteName(), '', 'CollectionPage', [
+        'breadcrumb' => ['@id' => $blUrl . '#breadcrumb'],
+        'mainEntity' => ['@id' => $blUrl . '#list'],
+    ]),
+    schemaBreadcrumb($blUrl, [[$blName, null]]),
+    ['@type' => 'ItemList', '@id' => $blUrl . '#list', 'numberOfItems' => count($blPosts), 'itemListElement' => $blPosts],
+]);
+
 echo safeRender('blogs/all.twig', [
     'blogs' => $blogs,
     'pagination' => $pagination,
     'categories' => $categories,
     'active_category' => $activeCategory,
+    'schema_json' => $blSchemaJson,
 ]);

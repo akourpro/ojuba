@@ -1,4 +1,5 @@
 <?php
+defined('OJUBA_BOOT') || require_once dirname(__DIR__, 2) . '/minimal.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
 include_once dirname(__DIR__, 2) . '/includes/config.php';
 include_once dirname(__DIR__, 2) . '/includes/functions.php';
 
@@ -34,7 +35,7 @@ function apiBlogShape($blog, $apiLang, $site, $blogCategoriesEnabled)
 		'slug' => $blog['slug'],
 		'title' => unescapeSafe($name),
 		'description' => unescapeSafe($description),
-		'image' => !empty($blog['image']) ? ($site['site_url'] . 'files/blogs/' . $blog['image']) : '',
+		'image' => !empty($blog['image']) ? ($site['site_url'] . 'files/blogs/' . blogImageFor($blog, $apiLang)) : '',
 		'category' => $categoryName,
 		'date' => $blog['date'] ?? '',
 		'views' => (int) ($blog['views'] ?? 0),

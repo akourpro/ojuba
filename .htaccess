@@ -1,38 +1,27 @@
-ErrorDocument 404 /errors/404.php
-ErrorDocument 500 /errors/500.php
-ErrorDocument 401 /errors/401.php
-ErrorDocument 403 /errors/404.php
+# ملاحظة توافق: هذا الملف يحتوي توجيهات Apache الأساسية فقط (إعادة كتابة الروابط والحجب).
+# لا php_value/php_flag ولا Options ولا ErrorDocument بمسار مطلق — كلها تختلف من استضافة
+# لأخرى وتسبب خطأ 500. تحميل السكربت يتم داخل كود PHP نفسه (OJUBA_BOOT)، فلا يحتاج أي إعداد.
 
-Options -Indexes -MultiViews +FollowSymlinks
-CheckSpelling off
-
-# auto include
-<IfModule mod_php.c>
-    php_value include_path "/Applications/XAMPP/htdocs/ojuba/"
-    php_value auto_prepend_file "/Applications/XAMPP/htdocs/ojuba/autoload.php"
-    php_value auto_append_file none
-</IfModule>
-<IfModule mod_php7.c>
-    php_value include_path "/Applications/XAMPP/htdocs/ojuba/"
-    php_value auto_prepend_file "/Applications/XAMPP/htdocs/ojuba/autoload.php"
-    php_value auto_append_file none
-</IfModule>
-<IfModule mod_php8.c>
-    php_value include_path "/Applications/XAMPP/htdocs/ojuba/"
-    php_value auto_prepend_file "/Applications/XAMPP/htdocs/ojuba/autoload.php"
-    php_value auto_append_file none
+<IfModule mod_speling.c>
+    CheckSpelling off
 </IfModule>
 
 #Routes
 RewriteEngine On
 
 # home
-DirectoryIndex home.php
+# الصفحة الرئيسية بلا DirectoryIndex (ممنوع ببعض الاستضافات): قاعدة إعادة كتابة + index.php احتياطي
+RewriteRule ^$ home.php [QSA,L]
+RewriteRule ^install/?$ install/index.php [QSA,L]
 RewriteRule ^dashboard/?$ home.php?lang= [QSA,L]
 RewriteRule ^index/?$ home.php?lang= [QSA,L]
 RewriteRule ^en/?$ home.php?lang=en [QSA,L]
 RewriteRule ^ar/?$ home.php?lang=ar [QSA,L]
 
+# BEGIN CUSTOM ROUTES
+# تُدار هذه الكتلة تلقائياً عبر regenerateRouteHtaccess() (includes/functions.php)
+# كل مرة يحفظ صاحب الموقع روابط المسارات المخصصة من لوحة التحكم (الإعدادات ▸ روابط
+# المسارات). لا تُعدّل هذا القسم يدوياً — أي تعديل يدوي سيُستبدَل بالكامل عند أول حفظ.
 
 # Search
 RewriteRule ^search/?$ search.php?lang= [QSA,L]
@@ -63,6 +52,10 @@ RewriteRule ^page/([a-zA-Z0-9-]+)/?$ pages.php?slug=$1&lang= [QSA,L]
 
 # END CUSTOM ROUTES
 
+# Forms (باني النماذج — رابط مستقل لكل نموذج)
+RewriteRule ^f/([a-zA-Z0-9-]+)/?$ form.php?slug=$1&lang= [QSA,L]
+RewriteRule ^lp/([a-zA-Z0-9-]+)/?$ landing.php?slug=$1&lang= [QSA,L]
+
 # Account (روابط بديلة ثابتة لصفحة التواصل — تعمل دائماً بجانب الرابط المخصص أعلاه)
 RewriteRule ^contact-us/?$ contact.php?lang= [QSA,L]
 RewriteRule ^contact_us/?$ contact.php?lang= [QSA,L]
@@ -92,6 +85,7 @@ RewriteRule ^pages/([a-zA-Z0-9-]+)/?$ pages.php?slug=$1&lang= [QSA,L]
 # Pricing (صفحة أسعار مستقلة)
 RewriteRule ^pricing/?$ pricing.php?lang= [QSA,L]
 
+
 # Previews
 RewriteRule ^preview-post/?$ previews/blog.php?lang= [QSA,L] # معاينة المقالات
 RewriteRule ^preview-page/?$ previews/page.php?lang= [QSA,L] # معاينة الصفحات
@@ -113,7 +107,23 @@ RewriteRule ^blogs.rss/?$ api/feed.php?lang= [QSA,L]
 RewriteRule ^robots/?$ robots.php?lang= [QSA,L]
 RewriteRule ^robots.txt/?$ robots.php?lang= [QSA,L]
 
+# llms — خريطة الموقع النصّية لنماذج الذكاء الاصطناعي (llmstxt.org)
+RewriteRule ^llms/?$ llms.php?lang= [QSA,L]
+RewriteRule ^llms.txt/?$ llms.php?lang= [QSA,L]
+
 #file without ext
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME}\.php -f
 RewriteRule ^(.*)$ $1.php
+
+# أي رابط غير موجود ← صفحة 404 الخاصة بالقالب (بدل ErrorDocument الذي يحتاج مساراً مطلقاً يختلف بكل تركيبة)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ errors/404.php [L]
+
+# منع عرض محتويات أي مجلد بلا صفحة رئيسية (بدل Options -Indexes الممنوع ببعض الاستضافات)
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteCond %{REQUEST_FILENAME}/index.php !-f
+RewriteCond %{REQUEST_FILENAME}/home.php !-f
+RewriteCond %{REQUEST_FILENAME}/index.html !-f
+RewriteRule ^ errors/404.php [L]

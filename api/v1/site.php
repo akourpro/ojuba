@@ -1,5 +1,5 @@
 <?php
-
+defined('OJUBA_BOOT') || require_once dirname(__DIR__, 2) . '/minimal.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
 /**
  * REST API خفيف للقراءة فقط (api/v1/*) — واجهة JSON عامة (بدون تسجيل دخول)
  * تتيح لأي واجهة أمامية منفصلة (headless/decoupled frontend، تطبيق جوال،

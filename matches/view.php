@@ -1,15 +1,5 @@
 <?php
-// بوتستراب صريح بدل الاعتماد على auto_prepend_file (بعض الاستضافات لا تدعمه
-// إطلاقاً — راجع تعليق autoload.php بجذر الموقع لتفاصيل كاملة). آمن حتى لو
-// نجح auto_prepend_file أيضاً على استضافات أخرى، لأن require_once يتجاهل أي
-// تحميل مكرَّر لنفس الملف تلقائياً.
-$__d = __DIR__;
-while (!is_file($__d . '/autoload.php') && $__d !== dirname($__d)) {
-    $__d = dirname($__d);
-}
-require_once $__d . '/autoload.php';
-?>
-<?php
+defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/autoload.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
 if (!moduleEnabled('matches') || !matchesTableExists()) {
     echo safeRender('404.twig', [
         "error_type"        => "404",
@@ -40,14 +30,14 @@ $related_articles = [];
 if (moduleEnabled('blogs') && blogsRelatedMatchColumnExists()) {
     dbSelect(
         "blogs",
-        "id, slug, name, name_en, image",
+        "id, slug, name, name_en, " . blogsImageCols(),
         "WHERE status = ? AND related_match_id = ? ORDER BY id DESC LIMIT 6",
         ["active", $match['id']]
     );
     if ($countrows >= 1) {
         foreach ($rows as $row) {
             $row['name'] = unescapeSafe(($_COOKIE['lang'] == "ar") ? $row['name'] : ($row['name_en'] ?? $row['name']));
-            $row['image'] = !empty($row['image']) ? $site['site_url'] . "files/blogs/" . $row['image'] : "";
+            $row['image'] = !empty($row['image']) ? $site['site_url'] . "files/blogs/" . blogImageFor($row) : "";
             $row['url'] = routeUrl('blog', $row['slug']);
             $related_articles[] = $row;
         }

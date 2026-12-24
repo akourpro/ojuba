@@ -1,4 +1,5 @@
 <?php
+defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/minimal.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
 // بوتستراب صريح (كان يعتمد على auto_prepend_file عبر api/.htaccess/api/.user.ini
 // فقط — بعض الاستضافات لا تُطبِّق أياً منهما، راجع تعليق autoload.php بجذر
 // الموقع لتفاصيل كاملة).

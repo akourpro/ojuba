@@ -1,15 +1,6 @@
 <?php
-// بوتستراب صريح بدل الاعتماد على auto_prepend_file (بعض الاستضافات لا تدعمه
-// إطلاقاً — راجع تعليق abma/autoload.php لتفاصيل كاملة). آمن حتى لو نجح
-// auto_prepend_file أيضاً على استضافات أخرى، لأن require_once يتجاهل أي
-// تحميل مكرَّر لنفس الملف تلقائياً.
-$__d = __DIR__;
-while (!is_file($__d . '/autoload.php') && $__d !== dirname($__d)) {
-    $__d = dirname($__d);
-}
-require_once $__d . '/autoload.php';
-?>
-<?php requireOwner(); ?>
+defined('OJUBA_BOOT') || require_once __DIR__ . '/autoload.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
+ requireOwner(); ?>
 <title>دليل بناء القوالب للمصممين</title>
 <h4 class="py-3 mb-3"><span class="text-muted fw-light">الإعدادات /</span> دليل بناء القوالب</h4>
 
@@ -39,6 +30,9 @@ require_once $__d . '/autoload.php';
             <div class="col-md-4"><a href="developers#tips">12. نصائح عملية</a></div>
             <div class="col-md-4"><a href="developers#hooks">13. نظام Hooks/Actions (للمطوّرين)</a></div>
             <div class="col-md-4"><a href="developers#restapi">14. REST API خفيف (api/v1)</a></div>
+            <div class="col-md-4"><a href="developers#spa">15. التنقّل بدون تحديث</a></div>
+            <div class="col-md-4"><a href="developers#forms">16. باني النماذج</a></div>
+            <div class="col-md-4"><a href="developers#landing">17. صفحات الهبوط</a></div>
         </div>
     </div>
 </div>
@@ -470,6 +464,14 @@ require_once $__d . '/autoload.php';
 
         <h6>portfolio/view.twig</h6>
         <p><code>portfolio</code>: نفس حقول أعلاه لعنصر واحد + <code>other_portfolios</code> (حتى 6 أعمال أخرى) + <code>schema_json</code></p>
+        <p><code>portfolio.gallery</code>: مصفوفة روابط كاملة للقطات الشاشة (تُرفع من حقل "لقطات الشاشة" بتعديل العمل، بعد تشغيل ترحيل <code>portfolio/migrate</code> مرة واحدة). تكون مصفوفة فارغة إن لم تُرفع صور، وغير معرَّفة بصفحة المعاينة من لوحة التحكم — لذا استخدمها دائماً بهذا الشكل الآمن:</p>
+<pre><code>{% set shots = portfolio.gallery is defined and portfolio.gallery is iterable ? portfolio.gallery : [] %}
+{% if shots|length > 0 %}
+  {% for img in shots %}&lt;img src="{{ img }}" alt="{{ portfolio.name }}" loading="lazy"&gt;{% endfor %}
+{% endif %}</code></pre>
+        <p class="text-muted">مرجع تطبيق كامل (شريط تمرير + عارض بملء الشاشة): <code>templates/upgroup/portfolio/view.twig</code> قسم <code>.shots</code>.</p>
+        <p class="text-muted"><b>صورة المشاركة المولَّدة:</b> <code>portfolio.og_image</code> رابط صورة مشاركة (1200×630) تولّدها لوحة التحكم تلقائياً بلغة الصفحة، أو فارغ إن لم تُولَّد بعد — استخدمها هكذا: <code>{% set basicIMG = portfolio.og_image is defined and portfolio.og_image ? portfolio.og_image : portfolio.image %}</code>. لتخصيص خطوط وألوان البطاقة لقالبك أضف ملف <code>og.json</code> بجذر القالب (مثال: <code>templates/upgroup/og.json</code>).</p>
+        <p class="text-muted"><b>الصور حسب اللغة:</b> <code>portfolio.gallery</code> و<code>blog.image</code> (وصور المقالات بكل القوائم) تحمل تلقائياً الصور الإنجليزية في النسخة الإنجليزية إن رفعها صاحب الموقع، وإلا العربية — لا تحتاج أي شرط لغة في القالب.</p>
 
         <h6 class="mt-4">pages.twig</h6>
         <p><code>page</code>: id, name, description (HTML), slug, date, ago (نص "منذ..") + <code>pages</code> (كل الصفحات الأخرى للقائمة الجانبية) + <code>no_header</code> (true) + <code>schema_json</code></p>
@@ -1167,5 +1169,54 @@ add_filter('ojuba_render_vars', function ($vars, $template) {
         </table>
         <p>كل نقطة تدعم <code>?lang=ar</code> أو <code>?lang=en</code> صريح لاختيار لغة المحتوى (مستقل عن كوكي الزائر)، وتُعيد 404 JSON تلقائياً إن كانت الوحدة المعنية معطَّلة (<code>moduleEnabled()</code>). الروابط المُعادة داخل كل عنصر تُبنى عبر <code>routeUrl()</code> فتحترم أي تخصيص لمسارات الموقع (قسم 10) تلقائياً.</p>
         <p class="mb-0">لا حاجة لأي تسجيل دخول أو مفتاح API — هذه بيانات عامة أصلاً معروضة بالموقع. لا يوجد حالياً أي endpoint للكتابة (نشر مقال، إلخ) عمداً — الواجهة قراءة فقط.</p>
+    </div>
+</div>
+
+<div class="card mb-4" id="spa">
+    <div class="card-body">
+        <h5 class="card-title">15. التنقّل وتبديل اللغة بدون تحديث (تلقائي لكل قالب)</h5>
+        <p>يُحقن الملف <code>js/ojuba-spa.js</code> تلقائياً قبل <code>&lt;/head&gt;</code> بكل صفحة عامة (عبر <code>safeRender()</code>) — لا تضفه يدوياً. عند النقر على رابط داخلي تُجلب الصفحة كاملة ويُستبدل كل محتوى <code>&lt;body&gt;</code> والوسوم الوصفية، ثم تُعاد تشغيل سكربتات الصفحة (<code>main.js</code> للقالب، <code>js/contact.js</code>...). روابط <code>?lang=</code> تعمل بنفس الطريقة وتحدّث <code>lang</code>/<code>dir</code>.</p>
+        <ul>
+            <li>المستمعون على <code>window</code>/<code>document</code>/<code>body</code> والمؤقّتات (<code>setInterval</code>/<code>setTimeout</code>/<code>requestAnimationFrame</code>) التي تنشئها سكربتات القالب تُزال تلقائياً قبل كل تنقّل، فلا تتكرر الأحداث.</li>
+            <li>اربط أحداث العناصر بعد تحميل الصفحة كالمعتاد (داخل IIFE أو <code>DOMContentLoaded</code>) — يعمل كما هو. لمنطق إضافي بعد كل تنقّل استمع لحدث <code>ojuba:page</code> على <code>document</code>.</li>
+            <li>لاستثناء رابط أو نموذج: <code>data-no-spa</code>. لتعطيل الميزة لقالب كامل (له نظامه الخاص): <code>"spa": false</code> في <code>theme.json</code>.</li>
+            <li>المكتبات (jQuery، SweetAlert، functions.js، Bootstrap...) تُحمَّل مرة واحدة ولا يُعاد تشغيلها.</li>
+        </ul>
+    </div>
+</div>
+
+<div class="card mb-4" id="forms">
+    <div class="card-body">
+        <h5 class="card-title">16. باني النماذج — عرض أي نموذج في القالب</h5>
+        <p>صاحب الموقع ينشئ النماذج من <strong>التسويق ▸ النماذج</strong> (الحقول، الرسائل، الإشعارات)، ويُحفظ كل رد بقاعدة البيانات. لا يحتاج القالب أي ملف خاص لعرضها — ثلاث طرق جاهزة:</p>
+        <table class="table table-bordered table-sm">
+            <tbody>
+                <tr><td><code>[form:slug]</code></td><td>داخل محتوى أي صفحة/مقال/خدمة/عمل من المحرر — يُستبدل تلقائياً قبل العرض (الحقل <code>description</code> لـ <code>page</code>/<code>blog</code>/<code>service</code>/<code>portfolio</code>) ما دام القالب يطبعه بـ <code>|raw</code> كالمعتاد.</td></tr>
+                <tr><td><code>{{ form('slug') }}</code></td><td>داخل أي ملف Twig (قسم «اطلب عرضاً» بالرئيسية مثلاً). يُعيد نصاً فارغاً إن كان النموذج غير موجود أو معطّلاً، فلُفّه بشرط إن أردت إخفاء العنوان معه.</td></tr>
+                <tr><td><code>site.com/f/slug</code></td><td>صفحة مستقلة تُعرض عبر <code>pages.twig</code> الخاص بالقالب — تأكد أن قالبك يملك <code>pages.twig</code> يطبع <code>page.description|raw</code>.</td></tr>
+            </tbody>
+        </table>
+        <p>يُضمَّن تلقائياً مع أول نموذج بالصفحة: <code>css/ojuba-forms.css</code> و<code>js/ojuba-forms.js</code> (الإرسال عبر <code>api/form</code> بلا إعادة تحميل، ويعمل بعد التنقّل بدون تحديث). التنسيق محايد داخل <code>:where()</code> (أولوية صفر) ويقرأ لون القالب من <code>--primary</code> أو <code>--brand</code>، فأي قاعدة في قالبك تطغى عليه. الزر يحمل أيضاً <code>btn btn-primary</code> ليأخذ شكل أزرار القالب.</p>
+        <p class="mb-1"><strong>تخصيص الشكل في قالبك (اختياري):</strong></p>
+<pre class="bg-light p-3 rounded" dir="ltr"><code>.ojf-wrap { --ojf-color: #e52713; }          /* اللون الأساسي للنموذج */
+.ojf input, .ojf select, .ojf textarea { border-radius: 6px; }
+.ojf-btn { border-radius: 8px; }</code></pre>
+        <p class="mb-0">الكلاسات: <code>.ojf-wrap</code> › <code>form.ojf</code> › <code>.ojf-grid</code> › <code>.ojf-f</code> (+ <code>.ojf-half</code> و<code>.ojf-t-{type}</code> و<code>.is-invalid</code>)، <code>.ojf-help</code>، <code>.ojf-err</code>، <code>.ojf-btn</code>، <code>.ojf-msg.is-ok/.is-bad</code>. للمطوّرين: حدث <code>do_action('ojuba_form_submitted', $formId, $entryId, $data)</code> بعد حفظ كل رد (قسم 13).</p>
+        <p class="mt-2 mb-0">النماذج متعددة الخطوات تضيف <code>.ojf-progress</code> و<code>.ojf-step</code> (الظاهرة <code>.is-active</code>) وأزرار <code>.ojf-prev</code>/<code>.ojf-next</code>/<code>.ojf-submit</code>، والحقول الشرطية تحمل <code>data-cond</code> وتُخفى بسمة <code>hidden</code>، والنموذج المغلق يُعرض كـ <code>.ojf-closed</code>. كل ذلك يعمل تلقائياً بلا أي كود في القالب.</p>
+    </div>
+</div>
+
+<div class="card mb-4" id="landing">
+    <div class="card-body">
+        <h5 class="card-title">17. صفحات الهبوط — <code>site.com/lp/slug</code></h5>
+        <p>صاحب الموقع يبنيها من <strong>التسويق ▸ صفحات الهبوط</strong> بأقسام جاهزة (واجهة، مزايا، صورة مع نص، أرقام، شعارات، أسعار، آراء، أسئلة، عدّاد تنازلي، نموذج، فيديو، نص، نداء ختامي، كود HTML). لكل صفحة وضعان:</p>
+        <ul>
+            <li><strong>مستقلة</strong> (الافتراضي): مستند كامل بلا هيدر وفوتر القالب، يأخذ الخطوط واللون من <code>og.json</code> للقالب إن وُجد (<code>fonts.css</code> و<code>fonts.body</code>/<code>display</code> و<code>colors.brand</code>).</li>
+            <li><strong>داخل القالب</strong>: تُعرض داخل <code>{% block content %}</code> من <code>base.twig</code> الخاص بالقالب (يُبنى قالب Twig يمتدّ منه تلقائياً)، فيظهر هيدر وفوتر القالب. يكفي أن يملك قالبك <code>base.twig</code> بكتلة <code>content</code> — وهذا موجود في كل القوالب الحالية. تُمرَّر المتغيرات <code>page_title</code> و<code>subPageDescription</code> و<code>og_url</code> و<code>basicIMG</code> كالعادة.</li>
+        </ul>
+        <p>التنسيق في <code>css/ojuba-landing.css</code> بكلاسات <code>.ojl</code> › <code>.ojl-sec.ojl-{type}.ojl-bg-{default|soft|accent|dark}</code> › <code>.ojl-in</code>. اللون الأساسي <code>--ojl-color</code> (إعداد الصفحة) وإلا <code>--primary</code> أو <code>--brand</code> للقالب. لتخصيصها في قالبك:</p>
+<pre class="bg-light p-3 rounded" dir="ltr"><code>.ojl.is-embedded .ojl-btn { border-radius: 8px; }
+.ojl.is-embedded .ojl-head h2 { font-family: var(--font-display); }</code></pre>
+        <p class="mb-0">الزيارات تُحسب في <code>landing_views</code> (مرة لكل زائر كل 12 ساعة، بلا الزواحف)، والتسجيلات = ردود النماذج التي أُرسلت من رابط الصفحة. الصفحات المنشورة تُضاف لـ <code>sitemap.xml</code> ما لم تُخفَ من محركات البحث. يمكن أيضاً تعيين صفحة هبوط واحدة كالصفحة الرئيسية للموقع (<code>settings.home_landing_id</code>)؛ حينها يعرضها <code>home.php</code> بدل <code>home.twig</code> للقالب، ولا يحتاج قالبك أي تعديل.</p>
     </div>
 </div>

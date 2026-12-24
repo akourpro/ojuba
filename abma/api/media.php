@@ -1,10 +1,5 @@
 <?php
-// بوتستراب صريح خفيف (بدون تسجيل دخول تلقائي أو هيدر/فوتر إداري — هذا الملف
-// صفحة دخول/خروج أو نقطة AJAX تتحقق من الصلاحيات بنفسها) بدل الاعتماد على
-// auto_prepend_file. راجع تعليق abma/minimal.php لتفاصيل كاملة.
-require_once dirname(__DIR__) . '/minimal.php';
-?>
-<?php
+defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/minimal.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
 header('Content-Type: application/json; charset=utf-8');
 
 /**
@@ -84,7 +79,7 @@ if ($action === 'list') {
 }
 
 if ($action === 'upload') {
-
+    $csrf->verify('ajax');
 
     if (empty($_FILES['file']['name'])) {
         echo json_encode(['status' => false, 'message' => 'الرجاء اختيار ملف']);
@@ -137,7 +132,7 @@ if ($action === 'upload') {
 }
 
 if ($action === 'delete') {
-
+    $csrf->verify('ajax');
     $id = numer($_POST['id'] ?? ($jsonBody['id'] ?? 0));
 
     dbSelect('media', 'id, filename', 'WHERE id = ? LIMIT 1', [$id]);

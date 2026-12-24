@@ -202,6 +202,7 @@ API جديدة...)، أخبره صراحة أن هذا خارج نطاق "بنا
 | `blogs`                   | id, slug, name, image (رابط كامل), url — آخر 3 مقالات فقط                                                  |
 | `services`                | id, slug, name, description, image (رابط كامل), icon, url — كل الخدمات النشطة                              |
 | `portfolios` / `projects` | id, slug, name, description (مختصرة 80 حرف), image, url, completion_date, category                         |
+| `portfolios_all`          | كل الأعمال النشطة: id, slug, name, description (HTML كامل), image, url (صفحة العمل), demo (رابط المعاينة), icon, completion_date, category |
 | `team`                    | id, name, position, image, bio, facebook, twitter, linkedin, instagram, snapchat, whatsapp, phone, website |
 | `testimonials`            | id, name, position, image, content, rating (1-5)                                                           |
 | `faqs`                    | id, question, answer                                                                                       |
@@ -223,6 +224,10 @@ API جديدة...)، أخبره صراحة أن هذا خارج نطاق "بنا
 
 لف كل الأيقونات بشرط واحد يجمع كل الحقول الثمانية حتى لا يظهر القسم فارغاً:
 `{% if member.facebook or member.whatsapp or member.phone or member.website or member.instagram or member.snapchat or member.linkedin or member.twitter %}`
+
+**حقل `icon` بمعرض الأعمال**: عمود اختياري يُضاف عبر ترحيل `abma/portfolio/migrate.php` (نص حر مثل
+حقل الأيقونة بالخدمات — قالب `showcase` يقرأه ككود لون hex مثل `#704cf7`). متاح بـ`portfolios_all`
+و`portfolio` (صفحة العمل) و`other_portfolios` عند وجود العمود؛ استخدم `|default('')` دائماً.
 
 ### blogs/all.twig
 

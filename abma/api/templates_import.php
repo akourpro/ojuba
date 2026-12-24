@@ -1,10 +1,5 @@
 <?php
-// بوتستراب صريح خفيف (بدون تسجيل دخول تلقائي أو هيدر/فوتر إداري — هذا الملف
-// صفحة دخول/خروج أو نقطة AJAX تتحقق من الصلاحيات بنفسها) بدل الاعتماد على
-// auto_prepend_file. راجع تعليق abma/minimal.php لتفاصيل كاملة.
-require_once dirname(__DIR__) . '/minimal.php';
-?>
-<?php
+defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/minimal.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
 /**
  * استيراد قالب جديد عبر ملف zip — للمالك (Owner) فقط.
  *
@@ -79,7 +74,7 @@ const MAX_FILE_COUNT = 3000;
 const MAX_SINGLE_FILE = 15 * 1024 * 1024;        // 15 ميجا لأي ملف منفرد داخل الأرشيف
 
 if ($action === 'upload') {
-
+    $csrf->verify('ajax');
 
     if (empty($_FILES['zipfile']) || !is_uploaded_file($_FILES['zipfile']['tmp_name'] ?? '')) {
         jerr('لم يتم رفع أي ملف');
@@ -285,7 +280,7 @@ if ($action === 'upload') {
 }
 
 if ($action === 'confirm') {
-
+    $csrf->verify('ajax');
 
     $token = safer($_POST['staging_token'] ?? '');
     $slug = strtolower(preg_replace('/[^a-z0-9_-]+/', '-', safer($_POST['slug'] ?? '')));

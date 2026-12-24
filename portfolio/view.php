@@ -1,15 +1,5 @@
 <?php
-// بوتستراب صريح بدل الاعتماد على auto_prepend_file (بعض الاستضافات لا تدعمه
-// إطلاقاً — راجع تعليق autoload.php بجذر الموقع لتفاصيل كاملة). آمن حتى لو
-// نجح auto_prepend_file أيضاً على استضافات أخرى، لأن require_once يتجاهل أي
-// تحميل مكرَّر لنفس الملف تلقائياً.
-$__d = __DIR__;
-while (!is_file($__d . '/autoload.php') && $__d !== dirname($__d)) {
-    $__d = dirname($__d);
-}
-require_once $__d . '/autoload.php';
-?>
-<?php
+defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/autoload.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
 if (!moduleEnabled('portfolio')) {
     echo safeRender('404.twig', [
         "error_type"        => "404",
@@ -32,6 +22,7 @@ if (isset($_GET['id']) or isset($_GET['slug'])) {
     }
     if ($countrows == 1) {
         $portfolio = $rows[0];
+        $portfolioRaw = $rows[0]; // نسخة خام (قبل تعديل الاسم/التصنيف) لحساب صورة المشاركة المولَّدة
         $id = $portfolio['id'];
         if ($_COOKIE['lang'] == "ar") {
             $portfolio['name'] = $portfolio['name'];
@@ -40,6 +31,18 @@ if (isset($_GET['id']) or isset($_GET['slug'])) {
             $portfolio['name'] = $portfolio['name_en'];
             $portfolio['description'] = $portfolio['description_en'];
         }
+        $portfolio['gallery'] = [];
+        if (portfolioGalleryColumnExists()) {
+            // النسخة الإنجليزية تعرض gallery_en إن وُجدت لقطات بها، وإلا اللقطات العربية
+            $galleryRaw = $rows[0]['gallery'] ?? '';
+            if (($_COOKIE['lang'] ?? 'ar') !== 'ar' && portfolioGalleryEnColumnExists() && portfolioGalleryList($rows[0]['gallery_en'] ?? '')) {
+                $galleryRaw = $rows[0]['gallery_en'];
+            }
+            foreach (portfolioGalleryList($galleryRaw) as $shot) {
+                $portfolio['gallery'][] = $site['site_url'] . "files/portfolio/" . $shot;
+            }
+        }
+        $portfolio['og_image'] = ogPortfolioImageUrl($portfolioRaw, ($_COOKIE['lang'] ?? 'ar') === 'ar' ? 'ar' : 'en');
         $portfolio['demo'] = $portfolio['url'];
         $portfolio['url'] = routeUrl('portfolio', $portfolio['id']);
         $portfolio['image'] = !empty($portfolio['image'])
@@ -73,67 +76,68 @@ if (isset($_GET['id']) or isset($_GET['slug'])) {
         }
 
 
-        // إعدادات Schema
-        $inLang = (isset($_COOKIE['lang']) && $_COOKIE['lang'] === 'ar') ? 'ar' : 'en';
-        $demoUrl   = !empty($portfolio['url']) ? $portfolio['url'] : null;
-        $cleanDesc = str_replace(["\r\n", "\n", "\r", "    ", "'", '"'], '', generateShortDescription($portfolio['description']));
-
-        $schema = [
-            "@context" => "https://schema.org",
-            "@type"    => "CreativeWork",
-            "@id"      => $portfolio['url'] . "#creativework",
-            "url"      => $portfolio['url'],
-            "name"     => $portfolio['name'],
-            "description" => $cleanDesc,
-            "text"        => strip_tags($portfolio['description']),
-            "inLanguage"  => $inLang,
-
-            "image" => [
-                "@type"  => "ImageObject",
-                "url"    => $portfolio['image'],
-                "width"  => 1200, // حدّثها لأبعادك الفعلية
-                "height" => 630
-            ],
-            "thumbnailUrl" => $portfolio['image'],
-
-            "author" => [
-                "@type" => businessSchemaType(),
-                "name"  => $site['name'],
-                "url"   => $site['site_url']
-            ],
-            "publisher" => [
-                "@type" => businessSchemaType(),
-                "name"  => $site['name'],
-                "logo"  => [
-                    "@type" => "ImageObject",
-                    "url"   => $site['site_url'] . "images/logo.png"
-                ]
-            ],
-
-            // عنصر ضمن مجموعة "الأعمال / البورتفوليو"
-            "isPartOf" => [
-                "@type" => "Collection",
-                "name"  => $site['name'] . " Portfolio",
-                "url"   => routeUrl('portfolio')
-            ],
-
-            "mainEntityOfPage" => [
-                "@type" => "WebPage",
-                "@id"   => $portfolio['url']
-            ],
+        // Schema.org: @graph (الجهة + الموقع + الصفحة + مسار التنقل + العمل نفسه)
+        // نوع العمل قابل للضبط من theme.json ← "schema": {"portfolio_type": "Service" | "CreativeWork" | ...}
+        $pfPageUrl = schemaPageUrl($portfolio['url']);
+        $pfLead = schemaText(explode('</p>', (string)$portfolio['description'], 2)[0], 300);
+        $pfImage = schemaImage(!empty($portfolio['og_image']) ? $portfolio['og_image'] : $portfolio['image'], $pfPageUrl . '#primaryimage');
+        $pfCfg = themeSchemaConfig();
+        $pfType = preg_replace('/[^A-Za-z]/', '', (string)($pfCfg['portfolio_type'] ?? 'CreativeWork')) ?: 'CreativeWork';
+        $pfEntity = [
+            '@type' => $pfType,
+            '@id' => $pfPageUrl . '#main',
+            'name' => $portfolio['name'],
+            'url' => $pfPageUrl,
+            'description' => $pfLead,
+            'inLanguage' => schemaLang(),
+            'mainEntityOfPage' => ['@id' => $pfPageUrl . '#webpage'],
         ];
-
-        // أضف رابط المعاينة كـ sameAs إن وُجد
-        if ($demoUrl) {
-            $schema["sameAs"] = [$demoUrl];
+        if ($pfImage) {
+            $pfEntity['image'] = ['@id' => $pfPageUrl . '#primaryimage'];
         }
-
-        $schema_utf8 = utf8ize($schema);
+        if ($pfType === 'Service') {
+            $pfEntity['provider'] = schemaOrgRef();
+            if (!empty($portfolio['category'])) {
+                $pfEntity['serviceType'] = $portfolio['category'];
+                $pfEntity['category'] = $portfolio['category'];
+            }
+            if (!empty($pfCfg['area_served'])) {
+                $pfEntity['areaServed'] = $pfCfg['area_served'];
+            }
+        } else {
+            $pfEntity['author'] = schemaOrgRef();
+            $pfEntity['creator'] = schemaOrgRef();
+            $pfEntity['publisher'] = schemaOrgRef();
+            if (!empty($portfolio['category'])) {
+                $pfEntity['genre'] = $portfolio['category'];
+            }
+            if (!empty($portfolio['completion_date'])) {
+                $pfEntity['dateCreated'] = date('Y-m-d', strtotime($portfolio['completion_date']));
+            }
+        }
+        if (!empty($portfolio['demo']) && preg_match('#^https?://#i', $portfolio['demo'])) {
+            $pfEntity['sameAs'] = [$portfolio['demo']]; // الموقع الرسمي للعمل/النظام
+        }
+        $pfWebPage = schemaWebPage($pfPageUrl, $portfolio['name'], $pfLead, 'ItemPage', [
+            'breadcrumb' => ['@id' => $pfPageUrl . '#breadcrumb'],
+            'mainEntity' => ['@id' => $pfPageUrl . '#main'],
+        ]);
+        if ($pfImage) {
+            $pfWebPage['primaryImageOfPage'] = ['@id' => $pfPageUrl . '#primaryimage'];
+        }
+        $pfSchemaJson = schemaGraphJson([
+            schemaOrganization(),
+            schemaWebSite(),
+            $pfWebPage,
+            $pfImage,
+            schemaBreadcrumb($pfPageUrl, [[$lang['portfolio'] ?? 'Portfolio', routeUrl('portfolio')], [$portfolio['name'], null]]),
+            $pfEntity,
+        ]);
 
 
 
         // الاعمال والمشاريع الاخرى
-        dbSelect("portfolio", "id, slug, name, name_en, url, image", "WHERE id != ? AND status = ? ORDER BY id DESC LIMIT 6", [$id, "active"]);
+        dbSelect("portfolio", "id, slug, name, name_en, url, image" . (portfolioIconColumnExists() ? ", icon" : ""), "WHERE id != ? AND status = ? ORDER BY id DESC LIMIT 6", [$id, "active"]);
         $other_portfolios = [];
         foreach ($rows as $row) {
             if ($_COOKIE['lang'] == "ar") {
@@ -149,7 +153,7 @@ if (isset($_GET['id']) or isset($_GET['slug'])) {
         echo safeRender('portfolio/view.twig', [
             'portfolio' => $portfolio,
             'other_portfolios' => $other_portfolios,
-            'schema_json' => json_encode($schema_utf8, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT)
+            'schema_json' => $pfSchemaJson
         ]);
     } else {
         echo safeRender('404.twig', [
