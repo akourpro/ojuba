@@ -18,10 +18,20 @@ if (!defined('THEME_STORE_DEFAULT_URL')) {
 }
 /**
  * المفتاح العام الرسمي لمتجر أُعجوبة (PEM). يُنسخ من صفحة «سجل القوالب» بموقع المتجر بعد توليد المفتاح هناك.
- * فارغ = يجب لصق المفتاح من إعدادات المتجر بصفحة القوالب قبل أي تثبيت.
+ * مفتاح styles.ojuba.net الرسمي. يمكن لأي موقع استخدام متجر آخر بلصق مفتاحه في «إعدادات المتجر».
  */
 if (!defined('THEME_STORE_PUBLIC_KEY')) {
-	define('THEME_STORE_PUBLIC_KEY', '');
+	define('THEME_STORE_PUBLIC_KEY', <<<'PEM'
+-----BEGIN PUBLIC KEY-----
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmP2vvhsD0KkXHatyixWi
+5O8xdNsi0o0mEzbNQPaBs7H2abNZOfp1K6zugku5Jh0fcfLJtgKnWZHWsxwEKvFu
+LnGLRMcPSGjwNWEKIA7kj0bcTgTEuyrdYWJRjC7FEg9Lw+E/O3tsZh7EE3G+y8l1
+xc6Xk+84YQR8hrvI/fiWkgAW0NWQvxFSCX8ojAUgNAn8YUjDfq21eXi6bVzJbePX
+fRmoqdSo9OqH8Egr5sJ7FLKX9qTxPVyD6OK9grnr6CN2DpXghD8ehKyhpN6GHzCr
+tRXR9fYZ5KtPyvsvKALORy40BGKziKrUQqfW176ANhfi3haRfIvawQ/B9oOt6dnq
+/QIDAQAB
+-----END PUBLIC KEY-----
+PEM);
 }
 
 /* ============================== أدوات عامة ============================== */
@@ -425,7 +435,7 @@ function storeThemeRow($r)
 		'min_script' => (string) $r['min_script'],
 		'demo_url' => (string) $r['demo_url'],
 		'screenshot' => $r['screenshot'] ? $base . 'files/themestore/shots/' . $r['screenshot'] : '',
-		'download' => $base . 'api/v1/theme-download?slug=' . rawurlencode($r['slug']),
+		'download' => $base . 'api/v1/theme-download.php?slug=' . rawurlencode($r['slug']),
 		'sha256' => (string) $r['zip_sha256'],
 		'size' => (int) $r['zip_size'],
 		'changelog' => (string) $r['changelog'],
@@ -557,7 +567,7 @@ function themeMarketCatalog($force = false)
 	}
 	$fresh = false;
 	if (!$raw) {
-		$r = themeMarketFetch(themeMarketUrl() . 'api/v1/themes', 4 * 1024 * 1024, 15);
+		$r = themeMarketFetch(themeMarketUrl() . 'api/v1/themes.php', 4 * 1024 * 1024, 15);
 		if ($r['body'] === null) {
 			if (is_file($cacheFile)) {
 				$raw = @file_get_contents($cacheFile); // آخر نسخة سليمة عند تعذّر الاتصال

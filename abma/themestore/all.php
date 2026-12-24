@@ -17,7 +17,7 @@ $active = count(array_filter($list, function ($r) { return $r['status'] === 'act
 <div class="row mb-3">
   <div class="col-sm d-flex gap-2 flex-wrap">
     <a href="themestore/new" class="btn btn-secondary"><i class="mdi mdi-plus"></i> نشر قالب جديد</a>
-    <a href="<?php echo $h($base) ?>themes" target="_blank" rel="noopener" class="btn btn-outline-secondary"><i class="mdi mdi-open-in-new"></i> معرض القوالب العام</a>
+    <a href="<?php echo $h($base) ?>themes.php" target="_blank" rel="noopener" class="btn btn-outline-secondary"><i class="mdi mdi-open-in-new"></i> معرض القوالب العام</a>
   </div>
   <div class="col-sm-auto d-flex align-items-center">
     <label class="switch mb-0"><input type="checkbox" class="switch-input" id="tsHome" <?php echo !empty($site['themestore_home']) ? 'checked' : '' ?>><span class="switch-toggle-slider"><span class="switch-on"></span><span class="switch-off"></span></span><span class="switch-label">اجعل معرض القوالب الصفحة الرئيسية</span></label>
@@ -39,7 +39,7 @@ $active = count(array_filter($list, function ($r) { return $r['status'] === 'act
         <label class="form-label">رابط المتجر (يُضبط في «إعدادات المتجر» بصفحة القوالب لكل موقع)</label>
         <div class="input-group"><input class="form-control" dir="ltr" readonly value="<?php echo $h($base) ?>"><button type="button" class="btn btn-outline-secondary oj-copy" data-copy="<?php echo $h($base) ?>"><i class="mdi mdi-content-copy"></i></button></div>
         <label class="form-label mt-3">الفهرس الموقّع</label>
-        <div class="input-group"><input class="form-control" dir="ltr" readonly value="<?php echo $h($base) ?>api/v1/themes"><a class="btn btn-outline-secondary" target="_blank" rel="noopener" href="<?php echo $h($base) ?>api/v1/themes"><i class="mdi mdi-open-in-new"></i></a></div>
+        <div class="input-group"><input class="form-control" dir="ltr" readonly value="<?php echo $h($base) ?>api/v1/themes.php"><a class="btn btn-outline-secondary" target="_blank" rel="noopener" href="<?php echo $h($base) ?>api/v1/themes.php"><i class="mdi mdi-open-in-new"></i></a></div>
       </div>
       <div class="col-lg-7">
         <label class="form-label d-flex justify-content-between">المفتاح العام (RSA-SHA256)
