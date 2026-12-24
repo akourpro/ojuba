@@ -198,6 +198,8 @@ $twig->addFunction(new \Twig\TwigFunction('nl2br_raw', 'nl2br_raw'));
 // السماح للقوالب بمعرفة أي وحدة (module) مفعّلة في القالب النشط
 // مثال استخدام داخل twig: {% if moduleEnabled('blogs') %} ... {% endif %}
 $twig->addFunction(new \Twig\TwigFunction('moduleEnabled', 'moduleEnabled'));
+// الأكثر قراءة لأي قالب (يُستعلم فقط عند الاستدعاء) — {% for p in trendingPosts(5) %}
+$twig->addFunction(new \Twig\TwigFunction('trendingPosts', 'blogsTrendingPosts'));
 
 // باني النماذج: {{ form('slug') }} يطبع النموذج كاملاً (HTML آمن مبني بـ renderFormHtml)
 $twig->addFunction(new \Twig\TwigFunction('form', 'twigFormFunction', ['is_safe' => ['html']]));

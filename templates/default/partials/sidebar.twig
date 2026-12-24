@@ -1,0 +1,83 @@
+{# الشريط الجانبي: الأكثر قراءة + الأقسام + الوسوم (اختياري: tags) + البحث + إعلانات blog_sidebar #}
+{% import "partials/icons.twig" as i %}
+{% set en = currentLang == 'en' %}
+<aside class="sidebar" aria-label="{{ en ? 'Sidebar' : 'الشريط الجانبي' }}">
+    {% if pages_box is defined and pages_box and pages is defined and pages|length > 1 %}
+    <section class="side-box">
+        <h2 class="side-box__title">{{ i.ic('book', 20) }}<span>{{ lang.pages|default(en ? 'Pages' : 'الصفحات') }}</span></h2>
+        <ul class="side-links">
+            {% for p in pages %}
+            <li><a href="{{ siteUrl }}{{ routes.page }}/{{ p.slug }}" class="{{ (current_page is defined and p.slug == current_page) ? 'is-current' : '' }}"><span>{{ p.name }}</span>{{ i.ic('chevron-l', 16, 'icon-flip') }}</a></li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+
+    {% if moduleEnabled('blogs') %}
+    {% set trending = trendingPosts(5) %}
+    {% if trending|length > 0 %}
+    <section class="side-box most-read">
+        <h2 class="side-box__title">{{ i.ic('trend', 20) }}<span>{{ en ? 'Most read' : 'الأكثر قراءة' }}</span></h2>
+        <ol class="most-read__list">
+            {% for p in trending %}
+            <li class="most-read__item">
+                <span class="most-read__num">{{ '%02d'|format(loop.index) }}</span>
+                <a class="most-read__thumb" href="{{ p.url }}" tabindex="-1" aria-hidden="true">{{ i.thumb(p.image, p.name) }}</a>
+                <div class="most-read__text">
+                    <h3 class="most-read__title"><a href="{{ p.url }}">{{ p.name }}</a></h3>
+                    <span class="meta-views">{{ i.ic('eye', 14) }}{{ p.views }} {{ en ? 'views' : 'مشاهدة' }}</span>
+                </div>
+            </li>
+            {% endfor %}
+        </ol>
+    </section>
+    {% endif %}
+    {% endif %}
+
+    {% if moduleEnabled('blog_categories') and blogCategories|length > 0 %}
+    <section class="side-box">
+        <h2 class="side-box__title">{{ i.ic('folder', 20) }}<span>{{ en ? 'Sections' : 'الأقسام' }}</span></h2>
+        <ul class="side-links">
+            {% for c in blogCategories %}
+            <li><a href="{{ c.url }}" class="{{ (active_category is defined and active_category == c.id) ? 'is-current' : '' }}"><span>{{ c.name }}</span>{{ i.ic('chevron-l', 16, 'icon-flip') }}</a></li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+
+    {% if tags is defined and tags|length > 0 %}
+    <section class="side-box tags-box">
+        <h2 class="side-box__title">{{ i.ic('tag', 20) }}<span>{{ en ? 'Tags' : 'الوسوم' }}</span></h2>
+        <ul class="tag-pills">
+            {% for t in tags %}{% if t|trim %}<li><a href="{{ siteUrl }}{{ routes.search }}?search={{ t|trim|url_encode }}">{{ t|trim }}</a></li>{% endif %}{% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+
+    {% if moduleEnabled('search') %}
+    <section class="side-box">
+        <h2 class="side-box__title">{{ i.ic('search', 20) }}<span>{{ en ? 'Search' : 'البحث' }}</span></h2>
+        <form class="search-form" role="search" method="get" action="{{ siteUrl }}{{ routes.search }}">
+            <label class="screen-reader-text" for="sideSearch{{ random(9999) }}">{{ en ? 'Search for:' : 'البحث عن:' }}</label>
+            <input type="search" class="search-form__input" name="search" placeholder="{{ en ? 'Search…' : 'ابحث…' }}">
+            <button type="submit" class="search-form__btn" aria-label="{{ en ? 'Search' : 'بحث' }}">{{ i.ic('search', 18) }}</button>
+        </form>
+    </section>
+    {% endif %}
+
+    {% if moduleEnabled('ads') and ads_sidebar is defined and ads_sidebar|length > 0 %}
+    <section class="ad-zone" style="margin:0">
+        <div class="ad-eyebrow">{{ en ? 'Advertisement' : 'إعلان' }}</div>
+        {% for ad in ads_sidebar %}
+        <div class="ad-card">
+            {% if ad.type == 'code' %}{{ ad.code|raw }}
+            {% elseif ad.type == 'image' %}<img src="{{ ad.image }}" alt="{{ ad.name }}" loading="lazy">
+            {% elseif ad.type == 'image_link' %}<a href="{{ ad.link }}" target="_blank" rel="noopener sponsored"><img src="{{ ad.image }}" alt="{{ ad.name }}" loading="lazy"></a>
+            {% elseif ad.type == 'text_link' %}<a href="{{ ad.link }}" target="_blank" rel="noopener sponsored" class="ad-text-link">{{ ad.text }}</a>
+            {% elseif ad.type == 'text' %}<p class="ad-text">{{ ad.text }}</p>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </section>
+    {% endif %}
+</aside>

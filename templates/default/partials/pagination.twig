@@ -1,0 +1,12 @@
+{% if pagination is defined and pagination.total_pages > 1 %}
+{% set qs = qs|default('') %}
+<nav class="pagination" aria-label="{{ currentLang == 'en' ? 'Pagination' : 'ترقيم الصفحات' }}">
+    <ul>
+        <li class="{{ not pagination.has_prev ? 'is-disabled' : '' }}">{% if pagination.has_prev %}<a href="{{ base }}{{ pagination.prev_page }}{{ qs }}">{{ lang.previous }}</a>{% else %}<span>{{ lang.previous }}</span>{% endif %}</li>
+        {% if pagination.show_first %}<li><a href="{{ base }}1{{ qs }}">1</a></li>{% if pagination.pages[0] > 2 %}<li class="dots"><span>…</span></li>{% endif %}{% endif %}
+        {% for p in pagination.pages %}<li class="{{ p == pagination.page ? 'is-active' : '' }}">{% if p == pagination.page %}<span aria-current="page">{{ p }}</span>{% else %}<a href="{{ base }}{{ p }}{{ qs }}">{{ p }}</a>{% endif %}</li>{% endfor %}
+        {% if pagination.show_last %}{% if pagination.pages[pagination.pages|length - 1] < pagination.total_pages - 1 %}<li class="dots"><span>…</span></li>{% endif %}<li><a href="{{ base }}{{ pagination.total_pages }}{{ qs }}">{{ pagination.total_pages }}</a></li>{% endif %}
+        <li class="{{ not pagination.has_next ? 'is-disabled' : '' }}">{% if pagination.has_next %}<a href="{{ base }}{{ pagination.next_page }}{{ qs }}">{{ lang.next }}</a>{% else %}<span>{{ lang.next }}</span>{% endif %}</li>
+    </ul>
+</nav>
+{% endif %}

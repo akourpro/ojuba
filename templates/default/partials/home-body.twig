@@ -1,0 +1,168 @@
+{% import "partials/icons.twig" as i %}
+{% set en = currentLang == 'en' %}
+{% set posts = news_latest is defined ? news_latest : [] %}
+{% set heroPosts = posts|slice(0, 3) %}
+{% set latestPosts = posts|length > 6 ? posts|slice(3, 8) : posts|slice(0, 8) %}
+{% set cats = news_categories is defined ? news_categories : [] %}
+
+<div class="container">
+<h1 class="screen-reader-text">{{ siteName }}</h1>
+
+{% if heroPosts|length > 0 %}
+<!-- ===== HERO: مقالات مختارة ===== -->
+<section class="hero{{ heroPosts|length > 1 ? ' is-playing' : ' hero--single' }}" aria-label="{{ en ? 'Featured articles' : 'مقالات مختارة' }}" data-interval="6000" style="--hero-interval:6s">
+    <div class="hero__slides">
+        {% for p in heroPosts %}
+        <article class="hero__slide{{ loop.first ? ' is-active' : '' }}"{% if not loop.first %} aria-hidden="true"{% endif %}>
+            <a class="hero__media" href="{{ p.url }}" tabindex="-1" aria-hidden="true">{{ i.thumb(p.image, p.name, loop.first) }}</a>
+            <div class="hero__body">
+                {% if p.featured is defined and p.featured %}<span class="badge hero__badge">{{ en ? 'Featured' : 'مميّز' }}</span>{% endif %}
+                <h2 class="hero__title"><a href="{{ p.url }}">{{ p.name }}</a></h2>
+                {% if p.description %}<p class="hero__excerpt">{{ p.description }}…</p>{% endif %}
+                <div class="hero__meta">
+                    {% if p.date %}<span class="meta-date">{{ i.ic('calendar', 15) }}<time datetime="{{ p.date|date('Y-m-d') }}">{{ i.date(p.date, en) }}</time></span>{% endif %}
+                    {% if p.category_name %}<span class="hero__sep"></span><a class="hero__cat" href="{{ siteUrl }}{{ routes.blog }}?category={{ p.category_id }}">{{ p.category_name }}</a>{% endif %}
+                </div>
+                <a class="btn btn--accent hero__btn" href="{{ p.url }}">{{ en ? 'Read article' : 'قراءة المقال' }}{{ i.ic('arrow', 15) }}</a>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% if heroPosts|length > 1 %}
+    <div class="hero__controls">
+        <div class="hero__bars">
+            {% for p in heroPosts %}<button type="button" class="hero__bar{{ loop.first ? ' is-active' : '' }}" data-i="{{ loop.index0 }}" aria-label="{{ en ? 'Slide' : 'الشريحة' }} {{ loop.index }}"><span></span></button>{% endfor %}
+        </div>
+        <div class="hero__arrows">
+            <button type="button" class="hero__arrow" data-dir="-1" aria-label="{{ en ? 'Previous slide' : 'الشريحة السابقة' }}">{{ i.ic('chevron-r', 18) }}</button>
+            <button type="button" class="hero__arrow" data-dir="1" aria-label="{{ en ? 'Next slide' : 'الشريحة التالية' }}">{{ i.ic('chevron-l', 18) }}</button>
+        </div>
+    </div>
+    {% endif %}
+</section>
+{% endif %}
+
+{% if moduleEnabled('ads') and ads_home_top is defined and ads_home_top|length > 0 %}
+<!-- ===== AD: HOME TOP ===== -->
+<div class="ad-zone ad-zone-top"><div class="ad-eyebrow">{{ en ? 'Advertisement' : 'إعلان' }}</div>{% include 'partials/ads.twig' with { list: ads_home_top } %}</div>
+{% endif %}
+
+{% set trending = news_trending is defined ? news_trending|slice(0, 4) : [] %}
+{% if trending|length > 0 %}
+<!-- ===== الأكثر قراءة (قائمة نصية) ===== -->
+<section class="home-block home-news">
+    <div class="section-head">
+        <h2 class="section-head__title">{{ en ? 'Most read' : 'الأكثر قراءة' }}</h2>
+        <a class="section-head__more" href="{{ siteUrl }}{{ routes.blog }}">{{ en ? 'All posts' : 'كل المقالات' }}{{ i.ic('arrow', 14) }}</a>
+    </div>
+    <div class="news-grid">
+        {% for p in trending %}
+        <article class="news-item">
+            <div class="news-item__body">
+                <h3 class="news-item__title"><a href="{{ p.url }}">{{ p.name }}</a></h3>
+                <div class="news-item__metas"><span class="meta-views">{{ i.ic('eye', 14) }}{{ p.views }} {{ en ? 'views' : 'مشاهدة' }}</span></div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+{% if latestPosts|length > 0 %}
+<!-- ===== أحدث المنشورات ===== -->
+<section class="home-block home-latest">
+    <div class="section-head">
+        <h2 class="section-head__title">{{ en ? 'Latest posts' : 'أحدث المنشورات' }}</h2>
+        <a class="section-head__more" href="{{ siteUrl }}{{ routes.blog }}">{{ en ? 'View all posts' : 'عرض جميع المنشورات' }}{{ i.ic('arrow', 14) }}</a>
+    </div>
+    <div class="cards">
+        {% for post in latestPosts %}{% include 'partials/card.twig' %}{% endfor %}
+    </div>
+</section>
+{% endif %}
+
+{% if cats|length > 0 %}
+<!-- ===== أقسام الموقع ===== -->
+<section class="home-block home-sections">
+    <div class="section-head"><h2 class="section-head__title">{{ en ? siteName ~ ' sections' : 'أقسام ' ~ siteName }}</h2></div>
+    <div class="sections" id="homeSections">
+        {% for c in cats %}
+        <a class="section-card{{ loop.index > 4 ? ' is-more' : '' }}" href="{{ c.url }}" style="--sec-art:url('{{ templatePath }}/assets/img/topo.svg');background-position:{{ (loop.index0 * 23) % 100 }}% {{ (loop.index0 * 37) % 100 }}%">
+            <h3 class="section-card__title">{{ i.ic('book', 24) }}<span>{{ c.name }}</span></h3>
+            <span class="section-card__more">{{ en ? 'Browse ' ~ c.name : 'استعرض ' ~ c.name }}{{ i.ic('arrow', 14) }}</span>
+        </a>
+        {% endfor %}
+    </div>
+    {% if cats|length > 4 %}
+    <div class="sections-more">
+        <button type="button" class="btn btn--outline sections-more__btn" aria-controls="homeSections" aria-expanded="false">
+            {{ i.ic('grid', 16) }}<span class="sections-more__label" data-more="{{ en ? 'Show all sections' : 'عرض جميع الأقسام' }}" data-less="{{ en ? 'Show fewer' : 'عرض أقل' }}">{{ en ? 'Show all sections' : 'عرض جميع الأقسام' }}</span>
+            <span class="sections-more__count">({{ cats|length }})</span>
+        </button>
+    </div>
+    {% endif %}
+</section>
+{% endif %}
+
+{% if moduleEnabled('ads') and ads_home_between is defined and ads_home_between|length > 0 %}
+<!-- ===== AD: HOME BETWEEN ===== -->
+<div class="ad-zone ad-zone-between"><div class="ad-eyebrow">{{ en ? 'Advertisement' : 'إعلان' }}</div>{% include 'partials/ads.twig' with { list: ads_home_between } %}</div>
+{% endif %}
+
+{% if cats|length > 0 and posts|length > 0 %}
+<!-- ===== من الأقسام (أعمدة) ===== -->
+{% set colCats = [] %}
+{% for c in cats %}{% if colCats|length < 4 %}{% for p in posts %}{% if p.category_id == c.id and c not in colCats %}{% set colCats = colCats|merge([c]) %}{% endif %}{% endfor %}{% endif %}{% endfor %}
+{% if colCats|length > 0 %}
+<section class="home-block home-columns" aria-label="{{ en ? 'From the sections' : 'من الأقسام' }}">
+    <div class="cat-columns" style="--cols:{{ colCats|length < 4 ? colCats|length : 4 }}">
+        {% for c in colCats %}
+        <div class="cat-col">
+            <h2 class="cat-col__title"><a href="{{ c.url }}">{{ c.name }}</a></h2>
+            <ul class="cat-col__list">
+                {% set n = 0 %}
+                {% for p in posts %}{% if p.category_id == c.id and n < 3 %}{% set n = n + 1 %}
+                <li class="cat-col__item">
+                    <a class="cat-col__thumb" href="{{ p.url }}" tabindex="-1" aria-hidden="true">{{ i.thumb(p.image, p.name) }}</a>
+                    <div>
+                        <h3 class="cat-col__post"><a href="{{ p.url }}">{{ p.name }}</a></h3>
+                        {% if p.date %}<span class="meta-date">{{ i.ic('calendar', 13) }}<time datetime="{{ p.date|date('Y-m-d') }}">{{ i.date(p.date, en) }}</time></span>{% endif %}
+                    </div>
+                </li>
+                {% endif %}{% endfor %}
+            </ul>
+            <a class="cat-col__more" href="{{ c.url }}">{{ en ? 'See more' : 'مشاهدة المزيد' }}{{ i.ic('arrow', 14) }}</a>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+{% endif %}
+
+{% if moduleEnabled('faq') and faqs is defined and faqs|length > 0 %}
+<!-- ===== الأسئلة الشائعة ===== -->
+<section class="home-block" id="faq">
+    <div class="section-head"><h2 class="section-head__title">{{ lang.faq|default(en ? 'FAQ' : 'الأسئلة الشائعة') }}</h2></div>
+    <div class="faq-list">
+        {% for f in faqs %}
+        <details class="faq-item"{% if loop.first %} open{% endif %}>
+            <summary>{{ f.question }}</summary>
+            <div class="faq-item__a">{{ f.answer|raw }}</div>
+        </details>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+{% if posts|length == 0 %}
+<section class="home-block">
+    <div class="page-head">
+        <span class="page-head__kicker">{{ siteName }}</span>
+        <h2 class="page-head__title">{{ en ? 'Welcome' : 'أهلاً بك' }}</h2>
+        <p class="page-head__desc">{{ siteDescription|striptags|default(en ? 'Articles will appear here once they are published.' : 'ستظهر المقالات هنا فور نشرها من لوحة التحكم.') }}</p>
+    </div>
+</section>
+{% endif %}
+
+{% include 'partials/newsletter.twig' %}
+</div>

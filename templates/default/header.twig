@@ -1,51 +1,45 @@
+{% import "partials/icons.twig" as i %}
+{% set en = currentLang == 'en' %}
 <!DOCTYPE html>
 <html lang="{{ lang.lang_code }}" dir="{{ lang.dir }}">
 
 <head>
-    <!-- ضع أكواد تتبّع الزوار الخاصة بموقعك هنا (Google Analytics / GTM / إلخ) —
-         هذا القالب الافتراضي لا يحمل أي حساب تتبّع مسبق مقصوداً. -->
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="_csrf" content="{{ csrftoken }}">
-
     <base href="{{ siteUrl }}">
-    <title>{% if page_title is defined %}{{ page_title }} - {% endif %}{{ siteName }}</title>
+    <title>{% if page_title is defined %}{{ page_title }} – {% endif %}{{ siteName }}</title>
 
     <meta name="description" content="{% if subPageDescription is defined %}{{ subPageDescription }}{% else %}{{ siteDescription }}{% endif %}">
     <meta name="keywords" content="{% if pageMetaTags is defined %}{{ pageMetaTags }}{% else %}{{ siteMetaTags }}{% endif %}">
-    <meta name="theme-color" content="#14304F">
+    <meta name="theme-color" content="#faf8f4">
     {% if moduleEnabled('blogs') %}
     <link rel="alternate" type="application/rss+xml" title="{{ lang.rss_feed_for }} {{ siteName }}" href="{{ siteUrl }}blogs.rss" />
     {% endif %}
     <link rel="canonical" href="{{ siteUrl }}{% if og_url is defined %}{{ og_url }}{% endif %}{% if currentLang == 'ar' %}?lang=ar{% endif %}" />
-	{% if languageMode == 'both' %}
-	<link rel="alternate" hreflang="en" href="{{ siteUrl }}{% if og_url is defined %}{{ og_url }}{% endif %}" />
-	<link rel="alternate" hreflang="ar" href="{{ siteUrl }}{% if og_url is defined %}{{ og_url }}{% endif %}?lang=ar" />
-	<link rel="alternate" hreflang="x-default" href="{{ siteUrl }}{% if og_url is defined %}{{ og_url }}{% endif %}" />
-	{% endif %}
+    {% if languageMode == 'both' %}
+    <link rel="alternate" hreflang="en" href="{{ siteUrl }}{% if og_url is defined %}{{ og_url }}{% endif %}" />
+    <link rel="alternate" hreflang="ar" href="{{ siteUrl }}{% if og_url is defined %}{{ og_url }}{% endif %}?lang=ar" />
+    <link rel="alternate" hreflang="x-default" href="{{ siteUrl }}{% if og_url is defined %}{{ og_url }}{% endif %}" />
+    {% endif %}
 
     <meta property="og:type" content="{% if page_type is defined %}{{ page_type }}{% else %}website{% endif %}">
-    <meta property="og:title" content="{% if page_title is defined %}{{ page_title }} - {% endif %}{{ siteName }}">
+    <meta property="og:title" content="{% if page_title is defined %}{{ page_title }} – {% endif %}{{ siteName }}">
     <meta property="og:url" content="{% if og_url is defined %}{{ siteUrl ~ og_url }}{% else %}{{ siteUrl }}{% endif %}" />
-    <meta property="og:image" content="{% if basicIMG is defined %}{{ basicIMG }}{% else %}{{ siteUrl }}files/images/banner{% if lang.lang_code == 'en' %}-en{% endif %}.png{% endif %}">
+    <meta property="og:image" content="{% if basicIMG is defined and basicIMG and basicIMG matches '{[^/]$}' %}{{ basicIMG }}{% else %}{{ siteUrl }}files/images/banner{% if lang.lang_code == 'en' %}-en{% endif %}.png{% endif %}">
     <meta property="og:description" content="{% if subPageDescription is defined %}{{ subPageDescription }}{% else %}{{ siteDescription }}{% endif %}">
     <meta property="og:site_name" content="{{ siteName }}">
+    <meta property="og:locale" content="{{ en ? 'en' : 'ar' }}">
+    <meta name="twitter:card" content="summary_large_image">
 
     <link rel="icon" type="image/x-icon" href="{{ siteUrl }}files/images/favicon.ico" />
 
-    <script>
-    (function(){
-      try{
-        var t = localStorage.getItem('default-theme');
-        if(!t){ t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; }
-        document.documentElement.setAttribute('data-theme', t);
-      }catch(e){}
-    })();
-    </script>
+    <script>(function(d){var m=null,t;try{m=localStorage.getItem('default-mode')}catch(e){}if(m!=='light'&&m!=='dark'){m=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}if(m==='dark'){d.documentElement.classList.add('dark');t=d.querySelector('meta[name="theme-color"]');if(t){t.content='#191817'}}})(document);</script>
 
-    <link href="css/fontawesome.css" rel="stylesheet">
-    <link href="css/fontawesome/css/fontawesome_all.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ templatePath }}/assets/css/style.css?v=6">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400..700&family=Reem+Kufi:wght@400..700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ templatePath }}/assets/css/style.css?v=2.0.2">
 
     <script src="js/jquery-3.7.1.min.js"></script>
     <script src="js/js.cookie.min.js"></script>
@@ -60,69 +54,107 @@
 </head>
 
 <body>
+<a class="skip-link screen-reader-text" href="#content">{{ en ? 'Skip to content' : 'تخطَّ إلى المحتوى' }}</a>
 
-    <div class="nav">
-        <div class="nav-inner">
-            <a href="{{ siteUrl }}" class="brand">
-                {% if logo_color %}<img src="{{ siteUrl }}files/images/{{ logo_color }}" alt="{{ siteName }}">{% endif %}
-                <span>{{ siteName|slice(0, 24) }}</span>
-            </a>
+{% set navActive = nav_active is defined ? nav_active : '' %}
+<header class="site-header" id="siteHeader">
+    <div class="container site-header__inner">
+        <div class="brand brand--header">
+            <p class="brand__logo">
+                <a href="{{ siteUrl }}" aria-label="{{ siteName }}">
+                    {% if logo_color %}
+                    <img class="brand__img--light{% if logo %} has-dark{% endif %}" src="{{ siteUrl }}files/images/{{ logo_color }}" alt="{{ siteName }}">
+                    {% if logo %}<img class="brand__img--dark" src="{{ siteUrl }}files/images/{{ logo }}" alt="{{ siteName }}">{% endif %}
+                    {% else %}
+                    <span>{{ siteName }}</span>
+                    {% endif %}
+                </a>
+            </p>
+        </div>
 
-            <div class="nav-links">
-                <a href="{{ siteUrl }}#features">{{ lang.features|default('مميزاتنا') }}</a>
-                {% if moduleEnabled('services') %}
-                <a href="{{ siteUrl }}{{ routes.service }}"{% if nav_active is defined and nav_active == 'services' %} class="active"{% endif %}>{{ lang.services|default('خدماتنا') }}</a>
+        <nav class="main-nav" id="mainNav" aria-label="{{ en ? 'Main menu' : 'القائمة الرئيسية' }}">
+            <ul class="menu">
+                <li class="{{ navActive == 'home' ? 'is-current' : '' }}"><a href="{{ siteUrl }}">{{ lang.home }}</a></li>
+                {% if moduleEnabled('blogs') %}
+                    {% if moduleEnabled('blog_categories') and blogCategories|length > 0 %}
+                    <li class="has-children{{ navActive == 'blog' ? ' is-current' : '' }}">
+                        <a href="{{ siteUrl }}{{ routes.blog }}">{{ en ? 'Sections' : 'أقسام الموقع' }} <span class="caret"></span></a>
+                        <button type="button" class="submenu-toggle" aria-expanded="false" aria-label="{{ en ? 'Open sub menu' : 'فتح القائمة الفرعية' }}">{{ i.ic('chevron-d', 18) }}</button>
+                        <ul class="sub-menu">
+                            <li><a href="{{ siteUrl }}{{ routes.blog }}">{{ en ? 'All posts' : 'كل المقالات' }}</a></li>
+                            {% for c in blogCategories %}
+                            <li><a href="{{ c.url }}">{{ c.name }}</a></li>
+                            {% endfor %}
+                        </ul>
+                    </li>
+                    {% else %}
+                    <li class="{{ navActive == 'blog' ? 'is-current' : '' }}"><a href="{{ siteUrl }}{{ routes.blog }}">{{ lang.blog }}</a></li>
+                    {% endif %}
+                {% endif %}
+                {% if moduleEnabled('services') and services|length > 0 %}
+                <li class="{{ navActive == 'services' ? 'is-current' : '' }}"><a href="{{ siteUrl }}{{ routes.service }}">{{ lang.services|default(en ? 'Services' : 'الخدمات') }}</a></li>
                 {% endif %}
                 {% if moduleEnabled('portfolio') %}
-                <a href="{{ siteUrl }}{{ routes.portfolio }}"{% if nav_active is defined and nav_active == 'portfolio' %} class="active"{% endif %}>{{ lang.portfolio|default('أعمالنا') }}</a>
+                <li class="{{ navActive == 'portfolio' ? 'is-current' : '' }}"><a href="{{ siteUrl }}{{ routes.portfolio }}">{{ lang.portfolio|default(en ? 'Portfolio' : 'الأعمال') }}</a></li>
                 {% endif %}
-                {% if moduleEnabled('blogs') %}
-                <a href="{{ siteUrl }}{{ routes.blog }}"{% if nav_active is defined and nav_active == 'blog' %} class="active"{% endif %}>{{ lang.blog }}</a>
+                {% if moduleEnabled('pricing') %}
+                <li class="{{ navActive == 'pricing' ? 'is-current' : '' }}"><a href="{{ siteUrl }}pricing">{{ lang.pricing|default(en ? 'Pricing' : 'الأسعار') }}</a></li>
                 {% endif %}
-				{% if moduleEnabled('pricing') %}
-					<a href="{{ siteUrl }}pricing"{% if nav_active is defined and nav_active == 'pricing' %} class="active"{% endif %}>{{ lang.pricing|default('Pricing') }}</a>
-	 			{% endif %}
-                {% if moduleEnabled('faq') %}
-                <a href="{{ siteUrl }}#faq">{{ lang.faq }}</a>
-                {% endif %}
-            </div>
-
-            <div class="nav-actions">
-                <button class="theme-toggle" id="themeToggle" aria-label="{{ lang.toggle_dark_mode|default('تبديل الوضع الليلي') }}">
-                    <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-                    <svg class="icon-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-                </button>
-                {% if languageMode == 'both' %}
-                {% if lang.lang_code == "en" %}
-                <a class="nav-cta" style="white-space:nowrap;font-weight:800;font-size:13px;color:var(--muted);" href="{{ siteUrl }}{% if og_url is defined %}{{ og_url }}{% endif %}?lang=ar">عربي</a>
+                {% if moduleEnabled('pages') and pages|length > 0 %}
+                {% set onPage = page is defined and page.slug is defined %}
+                {% if pages|length == 1 %}
+                <li class="{{ (onPage and page.slug == pages[0].slug) ? 'is-current' : '' }}"><a href="{{ siteUrl }}{{ routes.page }}/{{ pages[0].slug }}">{{ pages[0].name }}</a></li>
                 {% else %}
-                <a class="nav-cta" style="white-space:nowrap;font-weight:800;font-size:13px;color:var(--muted);" href="{{ siteUrl }}{% if og_url is defined %}{{ og_url }}{% endif %}?lang=en">EN</a>
+                <li class="has-children{{ onPage ? ' is-current' : '' }}">
+                    <a href="{{ siteUrl }}{{ routes.page }}/{{ pages[0].slug }}">{{ lang.pages|default(en ? 'Pages' : 'الصفحات') }} <span class="caret"></span></a>
+                    <button type="button" class="submenu-toggle" aria-expanded="false" aria-label="{{ en ? 'Open sub menu' : 'فتح القائمة الفرعية' }}">{{ i.ic('chevron-d', 18) }}</button>
+                    <ul class="sub-menu">
+                        {% for p in pages %}<li class="{{ (onPage and page.slug == p.slug) ? 'is-current' : '' }}"><a href="{{ siteUrl }}{{ routes.page }}/{{ p.slug }}">{{ p.name }}</a></li>{% endfor %}
+                    </ul>
+                </li>
                 {% endif %}
                 {% endif %}
                 {% if moduleEnabled('contact') %}
-                <a class="btn btn-primary nav-cta" style="white-space:nowrap;" href="{{ siteUrl }}#contact">{{ lang.get_in_touch }}</a>
+                <li class="{{ navActive == 'contact' ? 'is-current' : '' }}"><a href="{{ siteUrl }}{{ routes.contact }}">{{ lang.contact_us }}</a></li>
                 {% endif %}
-                <button class="nav-toggle" id="navToggle" aria-label="{{ lang.menu }}">
-                    <svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-                </button>
-            </div>
+            </ul>
+        </nav>
+
+        <div class="header-tools">
+            {% if languageMode == 'both' %}
+            <a class="lang-switch" href="{{ siteUrl }}{% if og_url is defined %}{{ og_url }}{% endif %}?lang={{ en ? 'ar' : 'en' }}" hreflang="{{ en ? 'ar' : 'en' }}">{{ en ? 'عربي' : 'EN' }}</a>
+            {% endif %}
+            {% if moduleEnabled('search') %}
+            <button type="button" class="icon-btn search-toggle" aria-controls="headerSearch" aria-expanded="false">
+                <span class="search-toggle__open">{{ i.ic('search', 21) }}</span>
+                <span class="search-toggle__close">{{ i.ic('close', 21) }}</span>
+                <span class="screen-reader-text">{{ en ? 'Search' : 'البحث' }}</span>
+            </button>
+            {% endif %}
+            <button type="button" class="icon-btn mode-toggle" aria-pressed="false">
+                <span class="mode-toggle__moon">{{ i.ic('moon', 20) }}</span>
+                <span class="mode-toggle__sun">{{ i.ic('sun', 21) }}</span>
+                <span class="screen-reader-text">{{ en ? 'Dark mode' : 'الوضع الليلي' }}</span>
+            </button>
+            <button type="button" class="icon-btn nav-toggle" aria-controls="mainNav" aria-expanded="false">
+                <span class="nav-toggle__open">{{ i.ic('menu', 24) }}</span>
+                <span class="nav-toggle__close">{{ i.ic('close', 24) }}</span>
+                <span class="screen-reader-text">{{ en ? 'Menu' : 'القائمة' }}</span>
+            </button>
         </div>
     </div>
 
-    <div class="mobile-menu" id="mobileMenu">
-        <a href="{{ siteUrl }}#features">{{ lang.features|default('مميزاتنا') }}</a>
-        {% if moduleEnabled('services') %}<a href="{{ siteUrl }}{{ routes.service }}">{{ lang.services|default('خدماتنا') }}</a>{% endif %}
-        {% if moduleEnabled('portfolio') %}<a href="{{ siteUrl }}{{ routes.portfolio }}">{{ lang.portfolio|default('أعمالنا') }}</a>{% endif %}
-        <a href="{{ siteUrl }}#get-started">{{ lang.how_to_start|default('كيف تبدأ') }}</a>
-        {% if moduleEnabled('blogs') %}<a href="{{ siteUrl }}{{ routes.blog }}">{{ lang.blog }}</a>{% endif %}
-		{% if moduleEnabled('pricing') %}<a href="{{ siteUrl }}pricing">{{ lang.pricing|default('Pricing') }}</a>{% endif %}
-        {% if moduleEnabled('faq') %}<a href="{{ siteUrl }}#faq">{{ lang.faq }}</a>{% endif %}
-        {% if languageMode == 'both' %}
-        {% if lang.lang_code == "en" %}
-        <a href="{{ siteUrl }}{% if og_url is defined %}{{ og_url }}{% endif %}?lang=ar">عربي</a>
-        {% else %}
-        <a href="{{ siteUrl }}{% if og_url is defined %}{{ og_url }}{% endif %}?lang=en">English</a>
-        {% endif %}
-        {% endif %}
-        {% if moduleEnabled('contact') %}<a class="btn btn-primary" href="{{ siteUrl }}#contact">{{ lang.get_in_touch }}</a>{% endif %}
+    {% if moduleEnabled('search') %}
+    <div class="header-search" id="headerSearch">
+        <div class="container">
+            <form class="search-form" role="search" method="get" action="{{ siteUrl }}{{ routes.search }}">
+                <label class="screen-reader-text" for="headerSearchInput">{{ en ? 'Search for:' : 'البحث عن:' }}</label>
+                <input type="search" id="headerSearchInput" class="search-form__input" name="search" placeholder="{{ en ? 'Search the site…' : 'ابحث في الموقع…' }}" autocomplete="off">
+                <button type="submit" class="search-form__btn" aria-label="{{ en ? 'Search' : 'بحث' }}">{{ i.ic('search', 19) }}</button>
+            </form>
+        </div>
     </div>
+    {% endif %}
+</header>
+
+<div class="site-content" id="content">

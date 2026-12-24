@@ -1,0 +1,27 @@
+{# النشرة البريدية — العقد الثابت لـ js/subscribe.js (newsletterForm / newsletterEmail / newsletterWebsite / newsletterNote) #}
+{% import "partials/icons.twig" as i %}
+{% set en = currentLang == 'en' %}
+{% if moduleEnabled('mailing') %}
+<section id="newsletter" class="home-block newsletter-band" aria-label="{{ en ? 'Newsletter' : 'النشرة البريدية' }}">
+    <div class="newsletter-band__text">
+        <h2 class="newsletter-band__title">{{ en ? 'Subscribe to the ' ~ siteName ~ ' newsletter' : 'اشترك في نشرة ' ~ siteName ~ ' البريدية' }}</h2>
+        <p class="newsletter-band__desc">{{ en ? 'Selected articles and the best of what we publish, in your inbox.' : 'مقالات مختارة وأبرز ما نُشر في بريدك.' }}</p>
+    </div>
+    <div class="newsletter-band__form">
+        <form class="newsletter__form" id="newsletterForm" novalidate>
+            <p class="hp" aria-hidden="true"><label>{{ en ? 'Leave this field empty' : 'اترك هذا الحقل فارغًا' }}<input type="text" id="newsletterWebsite" name="website" value="" tabindex="-1" autocomplete="off"></label></p>
+            <label class="screen-reader-text" for="newsletterEmail">{{ lang.email }}</label>
+            <span class="newsletter__field">
+                {{ i.ic('mail', 20) }}
+                <input id="newsletterEmail" type="email" placeholder="{{ en ? 'Enter your email' : 'أدخل بريدك الإلكتروني' }}" maxlength="190" required autocomplete="email">
+            </span>
+            <button type="submit" class="btn btn--accent">{{ en ? 'Subscribe' : 'اشترك الآن' }}</button>
+        </form>
+        <div class="newsletter__note" id="newsletterNote" data-success-text="{{ lang.newsletter_subscribed_success }}">{{ lang.newsletter_privacy_note }}</div>
+    </div>
+    <svg class="newsletter-band__art" viewBox="0 0 150 100" aria-hidden="true" focusable="false">
+        <g transform="rotate(-14 60 55)"><rect x="18" y="26" width="86" height="56" rx="5" fill="var(--c-gold)"/><path d="M18 31 61 60 104 31" fill="none" stroke="var(--c-gold-2)" stroke-width="2.5" stroke-linejoin="round"/></g>
+        <g transform="rotate(10 95 58)"><rect x="50" y="30" width="90" height="58" rx="5" fill="var(--c-card)" stroke="var(--c-line)" stroke-width="1.5"/><path d="M50 35 95 66 140 35" fill="none" stroke="var(--c-line)" stroke-width="1.5" stroke-linejoin="round"/><path d="M50 88 84 60M140 88 106 60" fill="none" stroke="var(--c-line)" stroke-width="1.5"/></g>
+    </svg>
+</section>
+{% endif %}

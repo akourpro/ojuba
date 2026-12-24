@@ -1,0 +1,12 @@
+<div class="ad-row">
+    {% for ad in list %}
+    <div class="ad-card">
+        {% if ad.type == 'code' %}{{ ad.code|raw }}
+        {% elseif ad.type == 'image' %}<img src="{{ ad.image }}" alt="{{ ad.name }}" loading="lazy">
+        {% elseif ad.type == 'image_link' %}<a href="{{ ad.link }}" target="_blank" rel="noopener sponsored"><img src="{{ ad.image }}" alt="{{ ad.name }}" loading="lazy"></a>
+        {% elseif ad.type == 'text_link' %}<a href="{{ ad.link }}" target="_blank" rel="noopener sponsored" class="ad-text-link">{{ ad.text }}</a>
+        {% elseif ad.type == 'text' %}<p class="ad-text">{{ ad.text }}</p>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>

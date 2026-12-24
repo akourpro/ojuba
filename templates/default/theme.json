@@ -1,11 +1,14 @@
 {
     "name": "Default",
-    "activity_type": "company",
+    "version": "2.0.0",
+    "requires": "1.3.0",
+    "languages": ["ar", "en"],
+    "activity_type": "blog",
     "data": {
         "name": "الافتراضي",
-        "description": "قالب افتراضي يصلح ان يكون موقع تعريفي للشركات، ويحتوي على الخصائص (مقالات، خدمات، أعمال، فريق، آراء عملاء، أسئلة شائعة، إحصائيات، باقات أسعار، فروع، شهادات وغيرها)",
+        "description": "قالب تحريري دافئ للمدونات والمنصّات الفكرية والمجلات: شرائح للمقالات المختارة، الأكثر قراءة، أحدث المنشورات، بطاقات الأقسام وأعمدتها، صفحة مقال بصورة غلاف كبيرة وشريط جانبي، نشرة بريدية، وضع ليلي ولغتان — بخط «ريم كوفي» للعناوين و«نوتو نسخ» للنصوص.",
         "design": "أُعجوبة",
-        "url": "https://ojuba.sa"
+        "url": "https://ojuba.net"
     },
     "modules": {
         "pages": true,
@@ -16,14 +19,15 @@
         "categories": true,
         "contact": true,
         "search": true,
-        "clients": true,
-        "team": true,
-        "testimonials": true,
         "faq": true,
-        "stats": true,
         "pricing": true,
-        "branches": true,
-        "certificates": true,
-        "mailing": true
+        "mailing": true,
+        "ads": true,
+        "clients": false,
+        "team": false,
+        "testimonials": false,
+        "stats": false,
+        "branches": false,
+        "certificates": false
     }
 }

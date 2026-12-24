@@ -52,7 +52,7 @@ if (isset($_GET['slug'])) {
         if ($categoryId >= 1) {
             dbSelect(
                 "blogs",
-                "id, slug, name, name_en, " . blogsImageCols(),
+                "id, slug, name, name_en, date, " . blogsImageCols(),
                 "WHERE status = ? AND category = ? AND id != ? ORDER BY id DESC LIMIT 3",
                 ["active", $categoryId, $blog['id']]
             );
@@ -68,7 +68,7 @@ if (isset($_GET['slug'])) {
             $placeholders = implode(',', array_fill(0, count($relatedIds), '?'));
             dbSelect(
                 "blogs",
-                "id, slug, name, name_en, " . blogsImageCols(),
+                "id, slug, name, name_en, date, " . blogsImageCols(),
                 "WHERE status = ? AND id NOT IN ($placeholders) ORDER BY id DESC LIMIT " . (int) $need,
                 array_merge(["active"], $relatedIds)
             );

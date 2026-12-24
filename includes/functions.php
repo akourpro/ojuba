@@ -1336,6 +1336,41 @@ function getVideos($limit = 6)
  * على المسافات بدل str_word_count() لأن الأخيرة لا تتعرّف على الحروف العربية
  * أصلاً (تُعيد صفراً لأي نص عربي بحت). معدّل 200 كلمة/دقيقة تقريبي وعام للغتين.
  */
+/**
+ * الأكثر قراءة (بعدد المشاهدات) — قائمة خفيفة للشريط الجانبي بأي قالب.
+ * متاحة بـ Twig عبر الدالة trendingPosts(n) (twigload.php) فلا تُستعلم إلا إن استدعاها القالب فعلاً.
+ */
+function blogsTrendingPosts($limit = 5)
+{
+	global $site, $countrows, $rows;
+	static $cache = [];
+	$limit = max(1, min(20, (int) $limit));
+	if (isset($cache[$limit])) {
+		return $cache[$limit];
+	}
+	$out = [];
+	if (!moduleEnabled('blogs')) {
+		return $cache[$limit] = $out;
+	}
+	$en = ($_COOKIE['lang'] ?? 'ar') !== 'ar';
+	dbSelect("blogs", "id, slug, name, name_en, " . blogsImageCols() . ", views, date", "WHERE status = ? ORDER BY views DESC, id DESC LIMIT " . $limit, ["active"]);
+	if ($countrows >= 1) {
+		foreach ($rows as $row) {
+			$file = blogImageFor($row);
+			$out[] = [
+				'id' => (int) $row['id'],
+				'slug' => $row['slug'],
+				'name' => unescapeSafe($en ? ($row['name_en'] ?: $row['name']) : $row['name']),
+				'image' => $file !== '' ? $site['site_url'] . "files/blogs/" . $file : '',
+				'url' => routeUrl('blog', $row['slug']),
+				'views' => (int) $row['views'],
+				'date' => $row['date'],
+			];
+		}
+	}
+	return $cache[$limit] = $out;
+}
+
 function readingTimeMinutes($text)
 {
 	$text = trim(strip_tags((string) $text));

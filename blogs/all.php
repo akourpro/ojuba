@@ -22,9 +22,9 @@ $totalBlogs = (int) ($rows[0]['cnt'] ?? 0);
 $pagination = paginate($totalBlogs, 9);
 
 if (!empty($activeCategory)) {
-    dbSelect("blogs", "slug, name, name_en, " . blogsImageCols() . ", category", "WHERE status = ? AND category = ? ORDER BY id DESC LIMIT " . (int) $pagination['per_page'] . " OFFSET " . (int) $pagination['offset'], ["active", $activeCategory]);
+    dbSelect("blogs", "id, slug, name, name_en, description, description_en, date, views, " . blogsImageCols() . ", category", "WHERE status = ? AND category = ? ORDER BY id DESC LIMIT " . (int) $pagination['per_page'] . " OFFSET " . (int) $pagination['offset'], ["active", $activeCategory]);
 } else {
-    dbSelect("blogs", "slug, name, name_en, " . blogsImageCols() . ", category", "WHERE status = ? ORDER BY id DESC LIMIT " . (int) $pagination['per_page'] . " OFFSET " . (int) $pagination['offset'], ["active"]);
+    dbSelect("blogs", "id, slug, name, name_en, description, description_en, date, views, " . blogsImageCols() . ", category", "WHERE status = ? ORDER BY id DESC LIMIT " . (int) $pagination['per_page'] . " OFFSET " . (int) $pagination['offset'], ["active"]);
 }
 $blogs = $rows;
 foreach ($blogs as &$blog) {
@@ -34,6 +34,11 @@ foreach ($blogs as &$blog) {
         $blog['name'] = $blog['name_en'];
     }
     $blog['name'] = unescapeSafe($blog['name']);
+    $blogText = ($_COOKIE['lang'] == "ar") ? $blog['description'] : ($blog['description_en'] ?: $blog['description']);
+    $blog['reading_time'] = readingTimeMinutes($blogText);
+    $blog['excerpt'] = unescapeSafe(mb_substr(trim(preg_replace('/\s+/u', ' ', strip_tags(html_entity_decode((string) $blogText, ENT_QUOTES | ENT_HTML5, 'UTF-8')))), 0, 160));
+    unset($blog['description'], $blog['description_en']);
+    $blog['category_id'] = (int) $blog['category'];
     if ($blogCategoriesEnabled && $blog['category'] >= 1) {
         dbSelect("blog_categories", "*", "WHERE id = ? LIMIT 1", [$blog['category']]);
         if ($countrows == 1) {

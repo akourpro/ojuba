@@ -1,0 +1,49 @@
+{% import "partials/icons.twig" as i %}
+{% set en = currentLang == 'en' %}
+<div class="container">
+    <header class="page-head">
+        <span class="page-head__kicker">{{ siteName }}</span>
+        <h1 class="page-head__title">{{ lang.pricing|default(en ? 'Pricing' : 'الأسعار') }}</h1>
+        <p class="page-head__desc">{{ subPageDescription }}</p>
+    </header>
+    {% if pricing is defined and pricing|length > 0 %}
+    <div class="plans">
+        {% for plan in pricing %}
+        <div class="plan{{ plan.is_featured ? ' is-featured' : '' }}">
+            {% if plan.is_featured %}<span class="badge plan__flag">{{ lang.most_popular|default(en ? 'Most popular' : 'الأكثر طلباً') }}</span>{% endif %}
+            <h2 class="plan__name">{{ plan.name }}</h2>
+            <div class="plan__price">{{ plan.price }} <small>{{ plan.currency }}{% if plan.period %} / {{ plan.period }}{% endif %}</small></div>
+            {% if plan.features|length > 0 %}
+            <ul class="plan__features">{% for feature in plan.features %}<li>{{ feature }}</li>{% endfor %}</ul>
+            {% endif %}
+            {% if moduleEnabled('contact') %}<a href="{{ siteUrl }}{{ routes.contact }}" class="btn {{ plan.is_featured ? 'btn--accent' : 'btn--outline' }} btn--block">{{ lang.get_in_touch|default(en ? 'Get in touch' : 'تواصل معنا') }}</a>{% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty-note">{{ lang.no_results }}</p>
+    {% endif %}
+
+    {% if pricingCompareRows is defined and pricingCompareRows|length > 0 and pricing|length > 0 %}
+    <div class="compare">
+        <table>
+            <thead><tr><th>{{ en ? 'Feature' : 'الميزة' }}</th>{% for plan in pricing %}<th>{{ plan.name }}</th>{% endfor %}</tr></thead>
+            <tbody>
+                {% for row in pricingCompareRows %}
+                <tr><td>{{ row.feature }}</td>{% for plan in pricing %}{% set v = row.values[plan.id]|default('') %}<td class="{{ v == '✓' ? 'yes' : (v == '✕' ? 'no' : '') }}">{{ v }}</td>{% endfor %}</tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    {% if pricing_faqs is defined and pricing_faqs|length > 0 %}
+    <section class="home-block">
+        <div class="section-head"><h2 class="section-head__title">{{ lang.faq|default(en ? 'FAQ' : 'الأسئلة الشائعة') }}</h2></div>
+        <div class="faq-list">
+            {% for item in pricing_faqs %}<details class="faq-item"{% if loop.first %} open{% endif %}><summary>{{ item.q }}</summary><div class="faq-item__a">{{ item.a|raw }}</div></details>{% endfor %}
+        </div>
+    </section>
+    {% endif %}
+    {% if moduleEnabled('contact') %}{% include 'partials/cta.twig' %}{% endif %}
+</div>

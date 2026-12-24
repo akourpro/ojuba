@@ -448,7 +448,9 @@ defined('OJUBA_BOOT') || require_once __DIR__ . '/autoload.php'; // بوتستر
         <p class="text-muted mb-0">هذا نفس الاصطلاح المستخدم مع متغيّر <code>whatsapp_number</code> العام. لا تنسَ إضافة أيقونة/رابط لكل حقل من هذه الحقول الثمانية في أي قالب تبنيه إن كانت وحدة <code>team</code> مفعّلة — القالب الحالي (workup) يطبّق هذا بالضبط في <code>home.twig</code>/<code>home_en.twig</code> ويصلح كمرجع جاهز.</p>
 
         <h6 class="mt-4">blogs/all.twig</h6>
-        <p><code>blogs</code>: مصفوفة {slug, name, image (رابط كامل), url} + <code>pagination</code> (اختياري، راجع القسم التالي)</p>
+        <p><code>blogs</code>: مصفوفة {id, slug, name, image (رابط كامل), url, category (اسم التصنيف), category_id, date, views, reading_time, excerpt (أول 160 حرفاً من النص)} + <code>categories</code> + <code>active_category</code> + <code>pagination</code> (اختياري، راجع القسم التالي)</p>
+        <p><b>الأكثر قراءة بأي صفحة:</b> الدالة <code>trendingPosts(n)</code> متاحة بكل القوالب وتُعيد أعلى <code>n</code> مقالات بعدد المشاهدات <code>{id, slug, name, image, url, views, date}</code> — لا يُنفَّذ أي استعلام إلا إن استدعاها القالب فعلاً (مثال: الشريط الجانبي <code>templates/default/partials/sidebar.twig</code>).</p>
+<pre><code>{% for p in trendingPosts(5) %}&lt;a href="{{ p.url }}"&gt;{{ p.name }}&lt;/a&gt; ({{ p.views }}){% endfor %}</code></pre>
 
         <h6>blogs/view.twig</h6>
         <p><code>blog</code>: id, name, description (HTML), tags (مصفوفة), slug, views, reading_time (دقائق تقريبية، من عدد كلمات description)، image (رابط كامل), url, last_update (نص "منذ..") + <code>schema_json</code></p>

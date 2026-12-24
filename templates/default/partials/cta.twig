@@ -1,0 +1,9 @@
+{% import "partials/icons.twig" as i %}
+{% set en = currentLang == 'en' %}
+<div class="cta-band">
+    <div>
+        <h2 class="cta-band__title">{{ en ? 'Have a question or a project?' : 'لديك سؤال أو مشروع؟' }}</h2>
+        <p class="cta-band__text">{{ en ? 'Get in touch and we will reply as soon as possible.' : 'تواصل معنا وسنرد عليك في أقرب وقت.' }}</p>
+    </div>
+    <a class="btn btn--accent" href="{{ siteUrl }}{{ routes.contact }}">{{ lang.contact_us }}{{ i.ic('arrow', 15) }}</a>
+</div>
