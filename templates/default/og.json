@@ -1,10 +1,10 @@
 {
   "_comment": "إعدادات صورة المشاركة (og:image) المولَّدة تلقائياً لصفحات الأعمال — بخطوط وألوان القالب الافتراضي.",
   "fonts": {
-    "css": "https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@500;700&family=Reem+Kufi:wght@700&display=swap",
-    "display": "Reem Kufi",
+    "css": "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@500;700&display=swap",
+    "display": "IBM Plex Sans Arabic",
     "display_weight": 700,
-    "body": "Noto Naskh Arabic",
+    "body": "IBM Plex Sans Arabic",
     "body_weight": 500,
     "body_bold": 700
   },
@@ -16,5 +16,5 @@
     "muted": "#c0b3a8",
     "brand": "#c4511f"
   },
-  "version": 1
+  "version": 2
 }

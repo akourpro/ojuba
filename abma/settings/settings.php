@@ -70,6 +70,8 @@ if (isset($_POST['submit'])) {
         $allowedLangModes = ['ar', 'en', 'both'];
         $languageMode = in_array($_POST['language_mode'] ?? '', $allowedLangModes, true) ? $_POST['language_mode'] : 'both';
         saveSetting('language_mode', $languageMode);
+        $defaultLanguage = in_array($_POST['default_language'] ?? '', ['ar', 'en'], true) ? $_POST['default_language'] : 'ar';
+        saveSetting('default_language', $defaultLanguage);
 
         $businessTypeOptions = businessTypeOptions();
         $businessType = isset($businessTypeOptions[$_POST['business_type'] ?? '']) ? $_POST['business_type'] : 'organization';
@@ -215,6 +217,18 @@ if (isset($_POST['submit'])) {
                 </div>
                 <small class="form-text text-muted">عند اختيار لغة واحدة فقط، تختفي تلقائياً حقول ترجمة المحتوى (بالإضافة لزر تبديل اللغة بالموقع العام) لأن اللغة الثانية غير مفعّلة أصلاً.</small>
             </div>
+            <div class="col-md-6" id="defaultLanguageBox"<?php if (($site['language_mode'] ?? 'both') !== 'both') echo ' style="display:none"'; ?>>
+                <div class="form-floating form-floating-outline">
+                    <select class="form-select" name="default_language" id="defaultLanguageSelect">
+                        <?php $currentDefaultLanguage = in_array($site['default_language'] ?? '', ['ar', 'en'], true) ? $site['default_language'] : 'en'; ?>
+                        <option value="ar" <?php if ($currentDefaultLanguage === 'ar') echo 'selected'; ?>>العربية</option>
+                        <option value="en" <?php if ($currentDefaultLanguage === 'en') echo 'selected'; ?>>English — الإنجليزية</option>
+                    </select>
+                    <label>اللغة الافتراضية للزوار</label>
+                </div>
+                <small class="form-text text-muted">اللغة التي يُفتح بها الموقع للزائر الجديد عند تفعيل اللغتين، ويبقى بإمكانه التبديل للغة الأخرى (ويُحفظ اختياره).</small>
+            </div>
+            <script>(function(){var s=document.getElementById('languageModeSelect'),b=document.getElementById('defaultLanguageBox');if(s&&b){s.addEventListener('change',function(){b.style.display=s.value==='both'?'':'none';});}})();</script>
             <div class="col-md-6">
                 <div class="form-floating form-floating-outline">
                     <select class="form-select" name="business_type">

@@ -80,7 +80,9 @@ if (isset($_GET['lang']) and ($_GET['lang'] == "ar" or $_GET['lang'] == "en")) {
 } elseif (!empty($_COOKIE['lang']) and ($_COOKIE['lang'] == "ar" or $_COOKIE['lang'] == "en")) {
 	$language = $_COOKIE['lang'];
 } else {
+	// لا اختيار من الزائر بعد: مؤقتاً الإنجليزية، ثم تُستبدل بعد gsite() بإعداد default_language إن وُجد
 	$language = 'en';
+	$languageFromDefault = true;
 	setcookie('lang', $language, time() + (86400 * 30), "/");
 	$_COOKIE['lang'] = $language;
 }
@@ -163,6 +165,15 @@ gsite();
 // اللغة على اللغة المفعّلة الوحيدة دائماً — يجب أن يحدث هذا بعد gsite() مباشرة
 // (قبل أي استخدام لاحق لـ $language/$lang) لأن $site['language_mode'] غير متاح
 // إلا بعد استدعاء gsite().
+// اللغة الافتراضية للزائر الجديد عند تفعيل اللغتين (إعداد default_language: ar|en). التركيبات القديمة بلا هذا الإعداد تبقى على الإنجليزية كما كانت.
+if (!empty($languageFromDefault) && ($site['language_mode'] ?? 'both') === 'both'
+	&& in_array($site['default_language'] ?? '', ['ar', 'en'], true) && $language !== $site['default_language']) {
+	$language = $site['default_language'];
+	setcookie('lang', $language, time() + (86400 * 30), "/");
+	$_COOKIE['lang'] = $language;
+	include_once 'includes/lang/' . $language . '.php';
+	$lango_country = $language;
+}
 if (in_array($site['language_mode'], ['ar', 'en'], true) && $language !== $site['language_mode']) {
 	$language = $site['language_mode'];
 	setcookie('lang', $language, time() + (86400 * 30), "/");

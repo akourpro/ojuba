@@ -1,6 +1,6 @@
 /* ==========================================================================
    أُعجوبة — القالب الافتراضي (تحريري / مدونة) — RTL أولاً
-   ورق دافئ ولمسة برتقالية محروقة، عناوين بخط «ريم كوفي» ونصوص بخط «نوتو نسخ».
+   ورق دافئ ولمسة برتقالية محروقة، بخط IBM Plex Sans Arabic.
    ========================================================================== */
 
 :root {
@@ -29,10 +29,10 @@
   --c-on-gold: #fff;
   color-scheme: light;
 
-  --f-head: "Reem Kufi", "Noto Naskh Arabic", Tahoma, sans-serif;
-  --f-ui: "Noto Naskh Arabic", "Reem Kufi", Tahoma, sans-serif;
-  --f-nav: "Reem Kufi", "Noto Naskh Arabic", Tahoma, sans-serif;
-  --f-body: "Noto Naskh Arabic", "Reem Kufi", Tahoma, serif;
+  --f-head: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  --f-ui: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  --f-nav: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  --f-body: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
 
   --container: 1240px;
   --side: 320px;
@@ -78,8 +78,8 @@ body {
   background: var(--c-bg);
   color: var(--c-text);
   font-family: var(--f-body);
-  font-size: 16.5px;
-  line-height: 1.9;
+  font-size: 16px;
+  line-height: 1.8;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -103,7 +103,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .icon { flex-shrink: 0; }
 [dir="ltr"] .icon-flip { transform: scaleX(-1); }
 
-/* عناصر التنقل والأزرار بالخط الكوفي، والنصوص الصغيرة (التواريخ/الشارات/الملاحظات) بالنسخ لوضوح القراءة */
+/* خط التنقل والأزرار (متغيّر مستقل --f-nav لتسهيل تخصيصه) */
 .main-nav .menu > li > a, .btn, .section-head__more, .cat-col__more, .hero__cat, .section-card__more,
 .most-read__num, .lang-switch, .share-box__label, .page-head__kicker, .site-card__role, .footer-nav a,
 .not-found__code, .plan__price { font-family: var(--f-nav) !important; }
@@ -497,7 +497,7 @@ a.post-hero__badge:hover { background: #fff; color: var(--c-gold); }
 .post-hero--plain .post-hero__meta .icon { color: var(--c-gold); }
 
 /* ---------- Article content ---------- */
-.entry-content { font-size: 18.5px; line-height: 2.05; color: var(--c-prose); overflow-wrap: break-word; }
+.entry-content { font-size: 18px; line-height: 2; color: var(--c-prose); overflow-wrap: break-word; }
 .entry-content > * + * { margin-top: 1.1em; }
 .entry-content p { margin: 0; }
 .entry-content h2 { font-size: 27px; margin-top: 1.6em; }

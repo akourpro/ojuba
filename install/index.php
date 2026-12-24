@@ -176,6 +176,7 @@ if ($step === 2 && isset($_POST['db_submit'])) {
 $siteInfoDefaults = [
 	'site_url' => installerDetectSiteUrl(),
 	'language_mode' => 'both',
+	'default_language' => 'ar',
 	'name' => '',
 	'name_en' => '',
 	'description' => '',
@@ -194,6 +195,7 @@ if ($step === 3 && isset($_POST['site_submit'])) {
 
 	$siteInfoValues['site_url'] = trim((string) ($_POST['site_url'] ?? ''));
 	$siteInfoValues['language_mode'] = in_array($_POST['language_mode'] ?? '', ['both', 'ar', 'en'], true) ? $_POST['language_mode'] : 'both';
+	$siteInfoValues['default_language'] = in_array($_POST['default_language'] ?? '', ['ar', 'en'], true) ? $_POST['default_language'] : 'ar';
 	$siteInfoValues['name'] = trim((string) ($_POST['name'] ?? ''));
 	$siteInfoValues['name_en'] = trim((string) ($_POST['name_en'] ?? ''));
 	$siteInfoValues['description'] = trim((string) ($_POST['description'] ?? ''));
@@ -280,9 +282,9 @@ if ($step === 4) {
 					'site_url' => $submitted['site_url'],
 					'site_folder' => $siteFolder,
 					'theme' => 'default',
-					'logo' => 'logo.png',
+					'logo' => 'ojuba-logo.png',
 					'whatsapp_number' => null,
-					'logo_color' => null,
+					'logo_color' => 'ojuba-logo.png',
 					'location' => null,
 					'location_en' => null,
 					'facebook' => null,
@@ -312,6 +314,7 @@ if ($step === 4) {
 					'wa_authkey' => null,
 					// Settings
 					'language_mode' => $submitted['language_mode'],
+					'default_language' => $submitted['language_mode'] === 'both' ? ($submitted['default_language'] ?? 'ar') : $submitted['language_mode'],
 					'business_type' => $submitted['business_type'],
 					'ticker_enabled' => '0',
 					'ticker_speed' => '10',
@@ -668,6 +671,15 @@ if ($step === 1) {
 			<option value="en" <?php echo $siteInfoValues['language_mode'] === 'en' ? 'selected' : ''; ?>>الإنجليزية فقط</option>
 		</select>
 
+		<div id="default_language_box">
+			<label>اللغة الافتراضية للزوار</label>
+			<select name="default_language">
+				<option value="ar" <?php echo ($siteInfoValues['default_language'] ?? 'ar') === 'ar' ? 'selected' : ''; ?>>العربية</option>
+				<option value="en" <?php echo ($siteInfoValues['default_language'] ?? 'ar') === 'en' ? 'selected' : ''; ?>>English — الإنجليزية</option>
+			</select>
+			<p class="hint">اللغة التي يُفتح بها الموقع للزائر الجديد، ويمكنه التبديل للأخرى. يمكن تغييرها لاحقاً من إعدادات الموقع.</p>
+		</div>
+
 		<fieldset class="lang-field lang-ar">
 			<legend>بيانات الموقع بالعربية</legend>
 			<label>اسم الموقع</label>
@@ -703,6 +715,8 @@ if ($step === 1) {
 			var mode = document.getElementById('language_mode_select').value;
 			var showAr = (mode === 'both' || mode === 'ar');
 			var showEn = (mode === 'both' || mode === 'en');
+			var dl = document.getElementById('default_language_box');
+			if (dl) dl.style.display = mode === 'both' ? '' : 'none';
 			document.querySelectorAll('.lang-ar').forEach(function(el) {
 				el.style.display = showAr ? '' : 'none';
 				el.querySelectorAll('input,textarea').forEach(function(i) {

@@ -20,6 +20,7 @@ files/*/*
 !files/images/placeholder.png
 !files/images/quran.gif
 !files/images/riyal.svg
+!files/images/ojuba-logo.png
 
 # نسخ احتياطية تلقائية (قبل كل تحديث + الدورية) — تُنشأ محلياً بكل تركيبة
 /backups/
