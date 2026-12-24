@@ -59,7 +59,7 @@ if (isset($_POST['submit'])) {
       <div class="col-md-6">
         <div class="form-floating form-floating-outline text-center">
           <div class="position-relative d-inline-block">
-            <img src="<?php echo !empty($row['logo']) ? "../files/clients/" . h($row['logo']) : 'default-image.jpg'; ?>" alt="الشعار الحالي" class="img-thumbnail rounded" style="width: 150px; height: 150px; object-fit: contain;" id="preview-image">
+            <img src="<?php echo !empty($row['logo']) ? "../files/clients/" . h($row['logo']) : $site['site_url'] . 'files/images/placeholder.png'; ?>" alt="الشعار الحالي" class="img-thumbnail rounded" style="width: 150px; height: 150px; object-fit: contain;" id="preview-image">
             <label for="imageInput" class="btn btn-sm btn-primary position-absolute bottom-0 start-50 translate-middle-x mb-2">
               تغيير الشعار
             </label>

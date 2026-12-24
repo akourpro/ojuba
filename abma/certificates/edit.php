@@ -71,7 +71,7 @@ if (isset($_POST['submit'])) {
       <div class="col-md-6">
         <div class="form-floating form-floating-outline text-center">
           <div class="position-relative d-inline-block">
-            <img src="<?php echo !empty($row['image']) ? "../files/certificates/" . h($row['image']) : 'default-image.jpg'; ?>" alt="الصورة الحالية" class="img-thumbnail rounded" style="width: 150px; height: 150px; object-fit: cover;" id="preview-image">
+            <img src="<?php echo !empty($row['image']) ? "../files/certificates/" . h($row['image']) : $site['site_url'] . 'files/images/placeholder.png'; ?>" alt="الصورة الحالية" class="img-thumbnail rounded" style="width: 150px; height: 150px; object-fit: cover;" id="preview-image">
             <label for="imageInput" class="btn btn-sm btn-primary position-absolute bottom-0 start-50 translate-middle-x mb-2">
               تغيير الصورة
             </label>
