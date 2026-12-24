@@ -606,8 +606,6 @@ function updaterRunCoreMigrations()
 		'abma/portfolio/migrate.php',
 		'abma/forms/migrate.php',
 		'abma/landing/migrate.php',
-		'abma/themestore/migrate.php',
-		'abma/pluginstore/migrate.php',
 	];
 
 	$results = [];

@@ -84,19 +84,17 @@
   function toolbar(res) {
     return '<div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">' +
       '<div class="text-muted small"><i class="mdi mdi-storefront-outline"></i> <span dir="ltr">' + esc(res.store_url || '') + '</span>' +
-      (res.cached_at ? ' · محدَّث ' + esc(res.cached_at) : '') + '</div>' +
-      '<button type="button" class="btn btn-sm btn-outline-secondary" data-plm="settings"><i class="mdi mdi-cog-outline"></i> إعدادات المتجر</button></div>';
+      (res.cached_at ? ' · محدَّث ' + esc(res.cached_at) : '') + '</div>' + '</div>';
   }
 
   function renderError(res) {
     var noKey = res.code === 'no_key';
     root.innerHTML = toolbar(res || {}) + '<div class="card"><div class="card-body text-center py-5">' +
       '<i class="mdi ' + (noKey ? 'mdi-shield-key-outline' : 'mdi-cloud-alert-outline') + ' text-primary" style="font-size:52px"></i>' +
-      '<h5 class="mt-3">' + (noKey ? 'اربط موقعك بمتجر الإضافات' : 'تعذّر تحميل المتجر') + '</h5>' +
+      '<h5 class="mt-3">' + 'تعذّر تحميل المتجر' + '</h5>' +
       '<p class="text-muted mx-auto" style="max-width:560px">' + esc(res.message || '') +
-      (noKey ? '<br>المفتاح العام يضمن أن كل إضافة تثبّتها صادرة فعلاً من المتجر ولم تُعدَّل. تجده بصفحة «سجل الإضافات» في موقع المتجر.' : '') + '</p>' +
-      '<button type="button" class="btn btn-primary" data-plm="settings"><i class="mdi mdi-cog-outline"></i> إعدادات المتجر</button>' +
-      (noKey ? '' : ' <button type="button" class="btn btn-outline-secondary" data-plm="refresh"><i class="mdi mdi-refresh"></i> إعادة المحاولة</button>') +
+      '</p>' +
+      (noKey ? '' : '<button type="button" class="btn btn-outline-secondary" data-plm="refresh"><i class="mdi mdi-refresh"></i> إعادة المحاولة</button>') +
       '</div></div>';
   }
 
@@ -154,23 +152,6 @@
   $(document).on('click', '[data-plm-f]', function () { filter = this.getAttribute('data-plm-f'); render(); });
   $(document).on('input', '#plQ', function () { q = this.value.trim().toLowerCase(); render(); });
   $(document).on('click', '[data-plm="refresh"]', function () { load(true); });
-
-  $(document).on('click', '[data-plm="settings"]', function () {
-    var d = data || {};
-    Swal.fire({
-      title: 'إعدادات متجر الإضافات',
-      html: '<div class="text-start" dir="rtl">' +
-        '<label class="form-label">رابط المتجر</label><input id="plUrl" class="form-control mb-1" dir="ltr" placeholder="' + esc(d.default_url || 'https://plugins.ojuba.net/') + '" value="' + esc(d.url_setting || '') + '">' +
-        '<small class="text-muted d-block mb-3">اتركه فارغاً لاستخدام المتجر الرسمي.</small>' +
-        '<label class="form-label">المفتاح العام للمتجر (PEM)</label><textarea id="plKey" class="form-control" dir="ltr" rows="6" style="font-family:monospace;font-size:12px" placeholder="-----BEGIN PUBLIC KEY-----">' + esc(d.pubkey_setting || '') + '</textarea>' +
-        '<small class="text-muted d-block">' + (d.has_key && !d.custom_key ? 'المفتاح الرسمي مدمج بالسكربت — الصق مفتاحاً هنا فقط إن كنت تستخدم متجراً آخر.' : 'انسخه من صفحة «سجل الإضافات» في لوحة تحكم موقع المتجر.') + '</small></div>',
-      showCancelButton: true, confirmButtonText: 'حفظ', cancelButtonText: 'إلغاء', width: 620,
-      preConfirm: function () {
-        return api({ action: 'settings', url: document.getElementById('plUrl').value, pubkey: document.getElementById('plKey').value })
-          .then(function (r) { if (!r.status) { Swal.showValidationMessage(r.message); return false; } return r; });
-      }
-    }).then(function (r) { if (r.isConfirmed) { toast('success', 'تم حفظ إعدادات المتجر'); data = null; load(true); } });
-  });
 
   $(document).on('click', '[data-plm="details"]', function () {
     var p = find(this.getAttribute('data-slug'));

@@ -17,8 +17,9 @@ $allowedModules = [
     "pages", "blogs", "blog_categories", "services", "portfolio", "categories",
     "contact", "search", "clients", "team", "testimonials", "faq", "stats",
     "pricing", "branches", "certificates", "mailing", "ads",
-    "matches", "standings", "videos", "feeds", "forms", "landing", "themestore", "pluginstore",
+    "matches", "standings", "videos", "feeds", "forms", "landing",
 ];
+$allowedModules = apply_filters('ojuba_allowed_modules', $allowedModules);
 
 $raw = file_get_contents('php://input');
 $data = json_decode($raw, true);

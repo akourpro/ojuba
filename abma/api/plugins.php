@@ -4,7 +4,7 @@ defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/minimal.php'; // بو
  * إدارة الإضافات البرمجية (owner فقط + CSRF ajax):
  *  activate / deactivate / delete       : JSON {action, slug}
  *  upload                               : multipart (zipfile) — تثبيت أو تحديث إضافة من ملف ZIP
- *  catalog / install / settings         : متجر الإضافات (فهرس موقّع + تثبيت بالتحقق من البصمة)
+ *  catalog / install                    : متجر الإضافات (فهرس موقّع + تثبيت بالتحقق من البصمة)
  */
 header('Content-Type: application/json; charset=utf-8');
 if (!isOwner()) {
@@ -59,30 +59,14 @@ if ($action === 'upload') {
     'warnings' => array_values(array_filter(array_merge($st['warnings'], [$res['warning']])))]);
 }
 
-if ($action === 'settings') {
-  $url = trim((string) ($in['url'] ?? ''));
-  $key = trim((string) ($in['pubkey'] ?? ''));
-  if ($url !== '' && !preg_match('#^https?://[^\s]+$#i', $url)) {
-    $out(['status' => false, 'message' => 'رابط المتجر غير صالح']);
-  }
-  if ($key !== '' && (!function_exists('openssl_pkey_get_public') || !@openssl_pkey_get_public($key))) {
-    $out(['status' => false, 'message' => 'المفتاح العام غير صالح — الصقه كاملاً بصيغة PEM (يبدأ بـ -----BEGIN PUBLIC KEY-----)']);
-  }
-  saveSetting('plugin_store_url', $url);
-  saveSetting('plugin_store_pubkey', $key);
-  logAction('plugin_store_settings', 'تحديث إعدادات متجر الإضافات: ' . ($url ?: PLUGIN_STORE_DEFAULT_URL));
-  $out(['status' => true, 'message' => 'تم حفظ إعدادات المتجر']);
-}
-
 if ($action === 'catalog') {
   global $site;
   $cat = pluginMarketCatalog(!empty($in['force']));
-  $base = ['store_url' => pluginMarketUrl(), 'has_key' => pluginMarketPublicKey() !== '', 'custom_key' => trim((string) ($site['plugin_store_pubkey'] ?? '')) !== '',
-    'url_setting' => (string) ($site['plugin_store_url'] ?? ''), 'pubkey_setting' => (string) ($site['plugin_store_pubkey'] ?? ''), 'default_url' => PLUGIN_STORE_DEFAULT_URL];
+  $base = ['store_url' => pluginMarketUrl()];
   if (!$cat['ok']) {
     $out(['status' => false, 'message' => $cat['error'], 'code' => $cat['code'] ?? ''] + $base);
   }
-  $cats = pluginStoreCategories();
+  $cats = pluginCategories();
   $list = [];
   foreach ($cat['catalog']['plugins'] as $p) {
     $s = (string) ($p['slug'] ?? '');

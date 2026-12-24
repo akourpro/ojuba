@@ -4,7 +4,6 @@ defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/minimal.php'; // بو
  * متجر القوالب داخل لوحة التحكم (owner فقط، POST JSON + CSRF ajax):
  *  catalog  : الفهرس الموقّع + تقرير التوافق + حالة كل قالب (تثبيت/تحديث/مثبّت) — force=1 يتجاوز الذاكرة المؤقتة
  *  install  : تثبيت أو تحديث قالب (تنزيل ← مطابقة SHA-256 ← فحص ← نسخة احتياطية ← تثبيت)
- *  settings : حفظ رابط المتجر والمفتاح العام
  */
 header('Content-Type: application/json; charset=utf-8');
 if (!isOwner()) {
@@ -21,26 +20,10 @@ $out = function ($a) {
   exit;
 };
 
-if ($action === 'settings') {
-  $url = trim((string) ($in['url'] ?? ''));
-  $key = trim((string) ($in['pubkey'] ?? ''));
-  if ($url !== '' && !preg_match('#^https?://[^\s]+$#i', $url)) {
-    $out(['status' => false, 'message' => 'رابط المتجر غير صالح']);
-  }
-  if ($key !== '' && (!function_exists('openssl_pkey_get_public') || !@openssl_pkey_get_public($key))) {
-    $out(['status' => false, 'message' => 'المفتاح العام غير صالح — الصقه كاملاً بصيغة PEM (يبدأ بـ -----BEGIN PUBLIC KEY-----)']);
-  }
-  saveSetting('theme_store_url', $url);
-  saveSetting('theme_store_pubkey', $key);
-  logAction('theme_store_settings', 'تحديث إعدادات متجر القوالب: ' . ($url ?: THEME_STORE_DEFAULT_URL));
-  $out(['status' => true, 'message' => 'تم حفظ إعدادات المتجر']);
-}
-
 if ($action === 'catalog') {
   global $site;
   $cat = themeMarketCatalog(!empty($in['force']));
-  $base = ['store_url' => themeMarketUrl(), 'has_key' => themeMarketPublicKey() !== '', 'custom_key' => trim((string) ($site['theme_store_pubkey'] ?? '')) !== '',
-    'url_setting' => (string) ($site['theme_store_url'] ?? ''), 'pubkey_setting' => (string) ($site['theme_store_pubkey'] ?? ''), 'default_url' => THEME_STORE_DEFAULT_URL];
+  $base = ['store_url' => themeMarketUrl()];
   if (!$cat['ok']) {
     $out(['status' => false, 'message' => $cat['error'], 'code' => $cat['code'] ?? ''] + $base);
   }

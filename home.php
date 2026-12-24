@@ -5,15 +5,9 @@ if (function_exists('landingHomePage') && ($__homeLanding = landingHomePage())) 
     landingServe($__homeLanding);
     exit;
 }
-// موقع متجر القوالب: معرض القوالب كرئيسية (سجل القوالب ▸ «اجعل المعرض الرئيسية»)
-if (!empty($site['themestore_home']) && moduleEnabled('themestore')) {
-    include __DIR__ . '/themes.php';
-    exit;
-}
-// موقع متجر الإضافات: معرض الإضافات كرئيسية (سجل الإضافات ▸ «اجعل المعرض الرئيسية»)
-if (!empty($site['pluginstore_home']) && moduleEnabled('pluginstore')) {
-    include __DIR__ . '/plugins.php';
-    exit;
+// موقعا المتجرين الرسميين فقط: معرض القوالب/الإضافات كرئيسية (includes/store-server.php)
+if (function_exists('storeServerHome')) {
+    storeServerHome();
 }
 $blogs = [];
 if (moduleEnabled('blogs')) {

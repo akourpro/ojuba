@@ -1,24 +1,20 @@
 <?php
 /**
- * القوالب: الفحص والتثبيت المشترك + متجر القوالب (جهة المتجر styles.ojuba.net وجهة كل موقع)
- * -------------------------------------------------------------------------------------------
- * - themeZipStage()        : فحص أرشيف قالب واستخراجه لمجلد مؤقت محمي (مشترك بين رفع ZIP اليدوي والتثبيت من المتجر)
+ * القوالب: الفحص والتثبيت المشترك + «متجر القوالب» داخل لوحة تحكم كل موقع
+ * - themeZipStage()        : فحص أرشيف قالب واستخراجه لمجلد مؤقت محمي (رفع ZIP اليدوي والتثبيت من المتجر)
  * - themeInstallFromStage(): نقل القالب المفحوص إلى templates/ مع نسخة احتياطية للقالب القديم بنفس الاسم
- * - store*()               : وحدة «سجل القوالب» (themestore) — الموقع الذي يوزّع القوالب (styles.ojuba.net)
- * - themeMarket*()         : «متجر القوالب» داخل لوحة تحكم أي موقع — جلب الفهرس الموقّع، التحقق، التوافق، التثبيت
+ * - themeMarket*()         : متجر القوالب الرسمي styles.ojuba.net — جلب الفهرس الموقّع، التحقق، التوافق، التثبيت
  *
  * الفهرس الموقّع: {"payload": "<نص JSON>", "signature": "<base64>", "alg": "RSA-SHA256"}
- * يُتحقق من التوقيع على نص payload حرفياً بالمفتاح العام المضبوط بالموقع (THEME_STORE_PUBLIC_KEY أو settings.theme_store_pubkey)،
- * ثم يُطابق SHA-256 لملف ZIP مع القيمة الموقّعة قبل أي استخراج.
+ * يُتحقق من التوقيع بالمفتاح العام الثابت THEME_STORE_PUBLIC_KEY، ثم يُطابق SHA-256 لملف ZIP مع القيمة الموقّعة قبل أي استخراج.
  */
 
-/** رابط المتجر الافتراضي — يمكن تغييره من صفحة القوالب (settings.theme_store_url) */
+/** رابط متجر القوالب الرسمي (ثابت لكل المواقع) */
 if (!defined('THEME_STORE_DEFAULT_URL')) {
 	define('THEME_STORE_DEFAULT_URL', 'https://styles.ojuba.net/');
 }
 /**
- * المفتاح العام الرسمي لمتجر أُعجوبة (PEM). يُنسخ من صفحة «سجل القوالب» بموقع المتجر بعد توليد المفتاح هناك.
- * مفتاح styles.ojuba.net الرسمي. يمكن لأي موقع استخدام متجر آخر بلصق مفتاحه في «إعدادات المتجر».
+ * المفتاح العام الرسمي لمتجر القوالب styles.ojuba.net (PEM) — لا يُقبل أي فهرس لا يحمل توقيعه.
  */
 if (!defined('THEME_STORE_PUBLIC_KEY')) {
 	define('THEME_STORE_PUBLIC_KEY', <<<'PEM'
@@ -106,7 +102,7 @@ function themeModuleDefaults()
 		"categories" => true, "contact" => true, "search" => true, "clients" => true, "team" => false,
 		"testimonials" => false, "faq" => false, "stats" => false, "pricing" => false, "branches" => false,
 		"certificates" => false, "mailing" => false, "ads" => false, "matches" => false, "standings" => false,
-		"videos" => false, "forms" => true, "landing" => true, "themestore" => false, "pluginstore" => false,
+		"videos" => false, "forms" => true, "landing" => true,
 	];
 }
 
@@ -324,183 +320,16 @@ function themeInstallFromStage($root, $staging, $slug, $storeMeta = null)
 	return ['ok' => true, 'backup' => $backup ? basename($backup) : ''];
 }
 
-/* ============================== جهة المتجر: وحدة «سجل القوالب» (themestore) ============================== */
-
-function storeEnsureTables()
-{
-	global $con;
-	$con->exec("CREATE TABLE IF NOT EXISTS `store_themes` (
-		`id` int(11) NOT NULL AUTO_INCREMENT,
-		`slug` varchar(60) NOT NULL,
-		`name` varchar(190) NOT NULL,
-		`name_en` varchar(190) DEFAULT NULL,
-		`description` text DEFAULT NULL,
-		`description_en` text DEFAULT NULL,
-		`version` varchar(30) NOT NULL DEFAULT '1.0.0',
-		`author` varchar(190) DEFAULT NULL,
-		`author_url` varchar(255) DEFAULT NULL,
-		`activity_type` varchar(60) DEFAULT NULL,
-		`modules` text DEFAULT NULL,
-		`languages` varchar(20) NOT NULL DEFAULT 'ar,en',
-		`min_script` varchar(30) DEFAULT NULL,
-		`demo_url` varchar(255) DEFAULT NULL,
-		`screenshot` varchar(190) DEFAULT NULL,
-		`zip_file` varchar(190) DEFAULT NULL,
-		`zip_sha256` char(64) DEFAULT NULL,
-		`zip_size` int(11) NOT NULL DEFAULT 0,
-		`changelog` text DEFAULT NULL,
-		`featured` tinyint(1) NOT NULL DEFAULT 0,
-		`ordering` int(11) NOT NULL DEFAULT 0,
-		`downloads` int(11) NOT NULL DEFAULT 0,
-		`status` varchar(20) NOT NULL DEFAULT 'active',
-		`created_at` datetime DEFAULT NULL,
-		`updated_at` datetime DEFAULT NULL,
-		PRIMARY KEY (`id`),
-		UNIQUE KEY `slug` (`slug`)
-	) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
-}
-
-function storeRequireModule()
-{
-	if (!moduleEnabled('themestore')) {
-		sweet("error", "الوحدة غير مفعّلة", "وحدة «سجل القوالب» غير مفعّلة حالياً. يمكنك تفعيلها من صفحة الإضافات.", "addons");
-		exit;
-	}
-}
-
-function storeFilesDir($sub)
-{
-	$dir = getpath() . 'files/themestore/' . $sub . '/';
-	if (!is_dir($dir)) {
-		@mkdir($dir, 0755, true);
-	}
-	if ($sub === 'zips') {
-		themeDenyHtaccess($dir); // التحميل عبر api/v1/theme-download فقط (يُحتسب العدّاد)
-	}
-	return $dir;
-}
-
-/** مفتاحا التوقيع (RSA-2048) — يُولَّدان مرة واحدة ويُحفظان في settings (لا يُعرض الخاص إطلاقاً) */
-function storeSigningKeys($generate = true)
-{
-	global $site;
-	$priv = (string) ($site['themestore_private_key'] ?? '');
-	$pub = (string) ($site['themestore_public_key'] ?? '');
-	if (($priv === '' || $pub === '') && $generate && function_exists('openssl_pkey_new')) {
-		$res = @openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA, 'digest_alg' => 'sha256']);
-		if ($res && @openssl_pkey_export($res, $priv)) {
-			$det = openssl_pkey_get_details($res);
-			$pub = (string) ($det['key'] ?? '');
-			if ($pub !== '') {
-				saveSetting('themestore_private_key', $priv);
-				saveSetting('themestore_public_key', $pub);
-				$site['themestore_private_key'] = $priv;
-				$site['themestore_public_key'] = $pub;
-			}
-		}
-	}
-	return ['private' => $priv, 'public' => $pub];
-}
-
-function storeSign($payload)
-{
-	$keys = storeSigningKeys(true);
-	if ($keys['private'] === '') {
-		return '';
-	}
-	$sig = '';
-	if (!@openssl_sign($payload, $sig, $keys['private'], OPENSSL_ALGO_SHA256)) {
-		return '';
-	}
-	return base64_encode($sig);
-}
-
-function storeThemeRow($r)
-{
-	global $site;
-	$base = rtrim($site['site_url'], '/') . '/';
-	$mods = json_decode((string) ($r['modules'] ?? ''), true);
-	return [
-		'slug' => $r['slug'],
-		'name' => $r['name'],
-		'name_en' => (string) ($r['name_en'] ?: $r['name']),
-		'description' => (string) $r['description'],
-		'description_en' => (string) ($r['description_en'] ?: $r['description']),
-		'version' => $r['version'],
-		'author' => (string) $r['author'],
-		'author_url' => (string) $r['author_url'],
-		'activity_type' => (string) $r['activity_type'],
-		'modules' => is_array($mods) ? $mods : (object) [],
-		'languages' => array_values(array_filter(explode(',', (string) $r['languages']))),
-		'min_script' => (string) $r['min_script'],
-		'demo_url' => (string) $r['demo_url'],
-		'screenshot' => $r['screenshot'] ? $base . 'files/themestore/shots/' . $r['screenshot'] : '',
-		'download' => $base . 'api/v1/theme-download.php?slug=' . rawurlencode($r['slug']),
-		'sha256' => (string) $r['zip_sha256'],
-		'size' => (int) $r['zip_size'],
-		'changelog' => (string) $r['changelog'],
-		'featured' => (int) $r['featured'] === 1,
-		'downloads' => (int) $r['downloads'],
-		'updated' => (string) $r['updated_at'],
-	];
-}
-
-/** الفهرس الموقّع كاملاً (يُخدم من api/v1/themes) */
-function storeCatalogResponse()
-{
-	global $con, $site;
-	storeEnsureTables();
-	$rows = $con->query("SELECT * FROM store_themes WHERE status = 'active' AND zip_file IS NOT NULL ORDER BY featured DESC, ordering ASC, id DESC")->fetchAll(PDO::FETCH_ASSOC);
-	$payload = json_encode([
-		'format' => 1,
-		'store' => $site['name'] ?? 'Ojuba Styles',
-		'url' => rtrim($site['site_url'], '/') . '/',
-		'generated' => gmdate('c'),
-		'themes' => array_map('storeThemeRow', $rows),
-	], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-	return ['payload' => $payload, 'signature' => storeSign($payload), 'alg' => 'RSA-SHA256'];
-}
-
-/**
- * ينشئ ZIP نظيفاً (بلا مجلد لاف، بلا ملفات نظام) من مجلد قالب مفحوص — هذا ما يُوزَّع للمواقع
- * @return array ['ok', 'file', 'sha256', 'size', 'error']
- */
-function storeBuildZip($root, $slug, $version)
-{
-	$dir = storeFilesDir('zips');
-	$name = $slug . '-' . preg_replace('/[^0-9a-zA-Z.-]/', '', $version) . '-' . substr(bin2hex(random_bytes(4)), 0, 8) . '.zip';
-	$zip = new ZipArchive();
-	if ($zip->open($dir . $name, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
-		return ['ok' => false, 'error' => 'تعذّر إنشاء أرشيف التوزيع'];
-	}
-	$real = realpath($root);
-	$it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($real, RecursiveDirectoryIterator::SKIP_DOTS));
-	foreach ($it as $f) {
-		if ($f->isFile() && !in_array(strtolower($f->getFilename()), ['store.json', '.ds_store'], true)) {
-			$zip->addFile($f->getPathname(), substr($f->getPathname(), strlen($real) + 1));
-		}
-	}
-	$zip->close();
-	return ['ok' => true, 'file' => $name, 'sha256' => hash_file('sha256', $dir . $name), 'size' => filesize($dir . $name)];
-}
-
 /* ============================== جهة كل موقع: «متجر القوالب» ============================== */
 
 function themeMarketUrl()
 {
-	global $site;
-	$u = trim((string) ($site['theme_store_url'] ?? ''));
-	if ($u === '') {
-		$u = THEME_STORE_DEFAULT_URL;
-	}
-	return rtrim($u, '/') . '/';
+	return rtrim(THEME_STORE_DEFAULT_URL, '/') . '/';
 }
 
 function themeMarketPublicKey()
 {
-	global $site;
-	$k = trim((string) ($site['theme_store_pubkey'] ?? ''));
-	return $k !== '' ? $k : trim(THEME_STORE_PUBLIC_KEY);
+	return trim(THEME_STORE_PUBLIC_KEY);
 }
 
 /** جلب ثنائي من رابط (cURL أو file_get_contents) */
@@ -558,7 +387,7 @@ function themeMarketCatalog($force = false)
 {
 	$pub = themeMarketPublicKey();
 	if ($pub === '') {
-		return ['ok' => false, 'error' => 'لم يُضبط المفتاح العام للمتجر بعد — الصقه من «إعدادات المتجر».', 'code' => 'no_key'];
+		return ['ok' => false, 'error' => 'المفتاح العام لمتجر القوالب غير موجود بالسكربت — حدّث أُعجوبة لآخر إصدار.', 'code' => 'no_key'];
 	}
 	$cacheFile = themeTmpDir('theme_market') . 'catalog-' . md5(themeMarketUrl() . $pub) . '.json';
 	$raw = null;

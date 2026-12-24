@@ -8,17 +8,26 @@
  * - أي خطأ قاتل مصدره ملفات إضافة يعطّلها تلقائياً ويُسجَّل سببه (plugin_error_{slug}).
  * - لتعطيل كل الإضافات مؤقتاً: define('OJUBA_NO_PLUGINS', true); في includes/config.php.
  *
- * متجر الإضافات (plugins.ojuba.net) بنفس آلية متجر القوالب: فهرس موقّع RSA-SHA256 + بصمة SHA-256 لكل ملف.
- *  - pluginStore*()  : جهة المتجر (وحدة pluginstore).
- *  - pluginMarket*() : جهة كل موقع (تبويب «متجر الإضافات» بصفحة الإضافات البرمجية).
+ * متجر الإضافات الرسمي plugins.ojuba.net بنفس آلية متجر القوالب: فهرس موقّع RSA-SHA256 + بصمة SHA-256 لكل ملف.
+ *  - pluginMarket*() : تبويب «متجر الإضافات» بصفحة الإضافات البرمجية (الرابط والمفتاح ثابتان لكل المواقع).
  */
 
 if (!defined('PLUGIN_STORE_DEFAULT_URL')) {
 	define('PLUGIN_STORE_DEFAULT_URL', 'https://plugins.ojuba.net/');
 }
-/** المفتاح العام الرسمي لمتجر الإضافات (PEM) — يُنسخ من صفحة «سجل الإضافات» بموقع المتجر */
+/** المفتاح العام الرسمي لمتجر الإضافات plugins.ojuba.net (PEM) — لا يُقبل أي فهرس لا يحمل توقيعه */
 if (!defined('PLUGIN_STORE_PUBLIC_KEY')) {
-	define('PLUGIN_STORE_PUBLIC_KEY', '');
+	define('PLUGIN_STORE_PUBLIC_KEY', <<<'PEM'
+-----BEGIN PUBLIC KEY-----
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxMngEPJ998Et4kjHFk3W
+aUTZMSD2wkXJoXazIexwmuoLTQImQuzTVBceEN4Racmtsy50dS3Yv2D+AjAFF4Z9
+CFjM+5DC8GxxwgpCrYNH4ZEaN5Dbw+2qqxCXSXJQnMZo4LeaG3RoQ51ydDm+lrag
+J/9wLxr7XOCryxuspiCP9wajCiQsEaHjGhr9EZRQE1Z5nNr0dx0tnAYNbMd1kQLX
+dXNcQgSn4PAl+f5c2ce8Sj3iXhtrHjgqpNHVka5nX9KEzqtzLHdAtlQ/ioYaNNrL
+QGYd0XLu2r6LTQB69stMm6AqyhVziLG7wY8PiYRW85UfoDfKdhvOyAc0ZPkXb0Fz
+KwIDAQAB
+-----END PUBLIC KEY-----
+PEM);
 }
 
 $GLOBALS['ojuba_plugin_pages'] = [];
@@ -608,175 +617,24 @@ function pluginsInjectHtml($html)
 	return $html;
 }
 
-/* ============================== جهة المتجر: «سجل الإضافات» (pluginstore) ============================== */
-
-function pluginStoreEnsureTables()
-{
-	global $con;
-	$con->exec("CREATE TABLE IF NOT EXISTS `store_plugins` (
-		`id` int(11) NOT NULL AUTO_INCREMENT,
-		`slug` varchar(60) NOT NULL,
-		`name` varchar(190) NOT NULL,
-		`name_en` varchar(190) DEFAULT NULL,
-		`description` text DEFAULT NULL,
-		`description_en` text DEFAULT NULL,
-		`version` varchar(30) NOT NULL DEFAULT '1.0.0',
-		`author` varchar(190) DEFAULT NULL,
-		`author_url` varchar(255) DEFAULT NULL,
-		`category` varchar(60) DEFAULT NULL,
-		`min_script` varchar(30) DEFAULT NULL,
-		`min_php` varchar(30) DEFAULT NULL,
-		`homepage` varchar(255) DEFAULT NULL,
-		`icon` varchar(190) DEFAULT NULL,
-		`zip_file` varchar(190) DEFAULT NULL,
-		`zip_sha256` char(64) DEFAULT NULL,
-		`zip_size` int(11) NOT NULL DEFAULT 0,
-		`changelog` text DEFAULT NULL,
-		`featured` tinyint(1) NOT NULL DEFAULT 0,
-		`ordering` int(11) NOT NULL DEFAULT 0,
-		`downloads` int(11) NOT NULL DEFAULT 0,
-		`status` varchar(20) NOT NULL DEFAULT 'active',
-		`created_at` datetime DEFAULT NULL,
-		`updated_at` datetime DEFAULT NULL,
-		PRIMARY KEY (`id`),
-		UNIQUE KEY `slug` (`slug`)
-	) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
-}
-
-function pluginStoreRequireModule()
-{
-	if (!moduleEnabled('pluginstore')) {
-		sweet("error", "الوحدة غير مفعّلة", "وحدة «سجل الإضافات» غير مفعّلة حالياً. يمكنك تفعيلها من صفحة الإضافات.", "addons");
-		exit;
-	}
-}
-
-function pluginStoreCategories()
+/** تصنيفات الإضافات (تُعرض في متجر الإضافات) */
+function pluginCategories()
 {
 	return ['seo' => 'تحسين محركات البحث', 'marketing' => 'التسويق', 'content' => 'المحتوى', 'forms' => 'النماذج والتواصل',
 		'ecommerce' => 'المبيعات والدفع', 'integrations' => 'تكاملات وخدمات', 'security' => 'الحماية', 'analytics' => 'الإحصائيات',
 		'design' => 'المظهر', 'tools' => 'أدوات', 'other' => 'أخرى'];
 }
 
-function pluginStoreFilesDir($sub)
-{
-	$dir = getpath() . 'files/pluginstore/' . $sub . '/';
-	if (!is_dir($dir)) {
-		@mkdir($dir, 0755, true);
-	}
-	if ($sub === 'zips') {
-		themeDenyHtaccess($dir);
-	}
-	return $dir;
-}
-
-/** مفتاحا توقيع متجر الإضافات (منفصلان عن مفتاح متجر القوالب) */
-function pluginStoreSigningKeys($generate = true)
-{
-	global $site;
-	$priv = (string) ($site['pluginstore_private_key'] ?? '');
-	$pub = (string) ($site['pluginstore_public_key'] ?? '');
-	if (($priv === '' || $pub === '') && $generate && function_exists('openssl_pkey_new')) {
-		$res = @openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA, 'digest_alg' => 'sha256']);
-		if ($res && @openssl_pkey_export($res, $priv)) {
-			$det = openssl_pkey_get_details($res);
-			$pub = (string) ($det['key'] ?? '');
-			if ($pub !== '') {
-				saveSetting('pluginstore_private_key', $priv);
-				saveSetting('pluginstore_public_key', $pub);
-				$site['pluginstore_private_key'] = $priv;
-				$site['pluginstore_public_key'] = $pub;
-			}
-		}
-	}
-	return ['private' => $priv, 'public' => $pub];
-}
-
-function pluginStoreRow($r)
-{
-	global $site;
-	$base = rtrim($site['site_url'], '/') . '/';
-	return [
-		'slug' => $r['slug'],
-		'name' => $r['name'],
-		'name_en' => (string) ($r['name_en'] ?: $r['name']),
-		'description' => (string) $r['description'],
-		'description_en' => (string) ($r['description_en'] ?: $r['description']),
-		'version' => $r['version'],
-		'author' => (string) $r['author'],
-		'author_url' => (string) $r['author_url'],
-		'category' => (string) $r['category'],
-		'min_script' => (string) $r['min_script'],
-		'min_php' => (string) $r['min_php'],
-		'homepage' => (string) $r['homepage'],
-		'icon' => $r['icon'] ? $base . 'files/pluginstore/icons/' . $r['icon'] : '',
-		'download' => $base . 'api/v1/plugin-download.php?slug=' . rawurlencode($r['slug']),
-		'sha256' => (string) $r['zip_sha256'],
-		'size' => (int) $r['zip_size'],
-		'changelog' => (string) $r['changelog'],
-		'featured' => (int) $r['featured'] === 1,
-		'downloads' => (int) $r['downloads'],
-		'updated' => (string) $r['updated_at'],
-	];
-}
-
-/** الفهرس الموقّع (يُخدم من api/v1/plugins) */
-function pluginStoreCatalogResponse()
-{
-	global $con, $site;
-	pluginStoreEnsureTables();
-	$rows = $con->query("SELECT * FROM store_plugins WHERE status = 'active' AND zip_file IS NOT NULL ORDER BY featured DESC, ordering ASC, id DESC")->fetchAll(PDO::FETCH_ASSOC);
-	$payload = json_encode([
-		'format' => 1,
-		'type' => 'plugins',
-		'store' => $site['name'] ?? 'Ojuba Plugins',
-		'url' => rtrim($site['site_url'], '/') . '/',
-		'generated' => gmdate('c'),
-		'plugins' => array_map('pluginStoreRow', $rows),
-	], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-	$keys = pluginStoreSigningKeys(true);
-	$sig = '';
-	if ($keys['private'] !== '' && @openssl_sign($payload, $sig, $keys['private'], OPENSSL_ALGO_SHA256)) {
-		$sig = base64_encode($sig);
-	} else {
-		$sig = '';
-	}
-	return ['payload' => $payload, 'signature' => $sig, 'alg' => 'RSA-SHA256'];
-}
-
-/** ZIP توزيع نظيف داخله مجلد {slug}/ */
-function pluginStoreBuildZip($root, $slug, $version)
-{
-	$dir = pluginStoreFilesDir('zips');
-	$name = $slug . '-' . preg_replace('/[^0-9a-zA-Z.-]/', '', $version) . '-' . bin2hex(random_bytes(4)) . '.zip';
-	$zip = new ZipArchive();
-	if ($zip->open($dir . $name, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
-		return ['ok' => false, 'error' => 'تعذّر إنشاء أرشيف التوزيع'];
-	}
-	$real = realpath($root);
-	foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($real, RecursiveDirectoryIterator::SKIP_DOTS)) as $f) {
-		if ($f->isFile() && !in_array(strtolower($f->getFilename()), ['store.json', '.ds_store'], true)) {
-			$zip->addFile($f->getPathname(), $slug . '/' . substr($f->getPathname(), strlen($real) + 1));
-		}
-	}
-	$zip->close();
-	return ['ok' => true, 'file' => $name, 'sha256' => hash_file('sha256', $dir . $name), 'size' => filesize($dir . $name)];
-}
-
 /* ============================== جهة كل موقع: «متجر الإضافات» ============================== */
 
 function pluginMarketUrl()
 {
-	global $site;
-	$u = trim((string) ($site['plugin_store_url'] ?? ''));
-	return rtrim($u !== '' ? $u : PLUGIN_STORE_DEFAULT_URL, '/') . '/';
+	return rtrim(PLUGIN_STORE_DEFAULT_URL, '/') . '/';
 }
 
 function pluginMarketPublicKey()
 {
-	global $site;
-	$k = trim((string) ($site['plugin_store_pubkey'] ?? ''));
-	return $k !== '' ? $k : trim(PLUGIN_STORE_PUBLIC_KEY);
+	return trim(PLUGIN_STORE_PUBLIC_KEY);
 }
 
 function pluginMarketCacheFile()
@@ -789,7 +647,7 @@ function pluginMarketCatalog($force = false)
 {
 	$pub = pluginMarketPublicKey();
 	if ($pub === '') {
-		return ['ok' => false, 'error' => 'لم يُضبط المفتاح العام لمتجر الإضافات بعد — الصقه من «إعدادات المتجر».', 'code' => 'no_key'];
+		return ['ok' => false, 'error' => 'المفتاح العام لمتجر الإضافات غير موجود بالسكربت — حدّث أُعجوبة لآخر إصدار.', 'code' => 'no_key'];
 	}
 	themeTmpDir('plugin_market');
 	$cacheFile = pluginMarketCacheFile();

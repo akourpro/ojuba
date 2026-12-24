@@ -55,10 +55,7 @@ RewriteRule ^page/([a-zA-Z0-9-]+)/?$ pages.php?slug=$1&lang= [QSA,L]
 # Forms (باني النماذج — رابط مستقل لكل نموذج)
 RewriteRule ^f/([a-zA-Z0-9-]+)/?$ form.php?slug=$1&lang= [QSA,L]
 RewriteRule ^lp/([a-zA-Z0-9-]+)/?$ landing.php?slug=$1&lang= [QSA,L]
-# معرض متجر القوالب العام (وحدة themestore)
-RewriteRule ^themes/?$ themes.php?lang= [QSA,L]
-# معرض متجر الإضافات العام (وحدة pluginstore) + صفحات الإضافات العامة /p/{slug}/{path}
-RewriteRule ^plugins/?$ plugins.php?lang= [QSA,L]
+# صفحات الإضافات البرمجية العامة /p/{slug}/{path}
 RewriteRule ^p/([a-z0-9-]+)/?(.*)$ plugin.php?plugin=$1&path=$2&lang= [QSA,L]
 
 # Account (روابط بديلة ثابتة لصفحة التواصل — تعمل دائماً بجانب الرابط المخصص أعلاه)

@@ -42,3 +42,18 @@ Thumbs.db
 CLAUDE.md
 /plugins/*
 !/plugins/.htaccess
+
+# خادم المتاجر الرسمية (styles/plugins.ojuba.net) — خاص، لا يُنشر
+/includes/store-server.php
+/abma/themestore/
+/abma/pluginstore/
+/abma/api/themestore.php
+/abma/api/pluginstore.php
+/abma/js/themestore.js
+/abma/js/pluginstore.js
+/api/v1/themes.php
+/api/v1/theme-download.php
+/api/v1/plugins.php
+/api/v1/plugin-download.php
+/themes.php
+/plugins.php

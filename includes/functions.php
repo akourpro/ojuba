@@ -5,6 +5,9 @@ include_once __DIR__ . '/forms.php'; // باني النماذج (دوال فقط
 include_once __DIR__ . '/landing.php'; // باني صفحات الهبوط (دوال فقط)
 include_once __DIR__ . '/themes.php'; // فحص/تثبيت القوالب + متجر القوالب (دوال فقط)
 include_once __DIR__ . '/plugins.php'; // الإضافات البرمجية + متجر الإضافات (دوال فقط؛ التحميل في آخر الملف)
+if (is_file(__DIR__ . '/store-server.php')) {
+	include_once __DIR__ . '/store-server.php'; // خادم المتاجر الرسمية فقط (غير موجود بالسكربت المنشور)
+}
 
 include_once 'includes/libs/HTMLPurifier/HTMLPurifier.auto.php';
 
