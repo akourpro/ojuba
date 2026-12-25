@@ -182,7 +182,10 @@ $ojSiteName = $site['name'] ?? 'أُعجوبة';
     <link rel="stylesheet" href="assets/vendor/libs/datatables-responsive-bs5/responsive.bootstrap5.css" />
     <link rel="stylesheet" href="assets/vendor/libs/datatables-buttons-bs5/buttons.bootstrap5.css" />
     <link rel="stylesheet" href="assets/vendor/libs/datatables-checkboxes-jquery/datatables.checkboxes.css" />
-    <link rel="stylesheet" href="assets/css/ojuba-admin.css?v=27" />
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png" />
+    <link rel="icon" href="assets/img/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png" />
+    <link rel="stylesheet" href="assets/css/ojuba-admin.css?v=28" />
 
     <script src="assets/vendor/libs/jquery/jquery.js"></script>
     <script src="assets/js/ojuba-pjax-guard.js?v=1"></script>
@@ -201,14 +204,7 @@ $ojSiteName = $site['name'] ?? 'أُعجوبة';
 
         <aside class="oj-side" id="ojSide" aria-label="القائمة الرئيسية">
             <a class="oj-brand" href="dashboard">
-                <span class="oj-brand-mark">
-                    <svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
-                        <defs><linearGradient id="ojg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8f7bff" /><stop offset="1" stop-color="#5b3df6" /></linearGradient></defs>
-                        <rect width="48" height="48" rx="14" fill="url(#ojg)" />
-                        <path d="M24 11c7.2 0 13 5.8 13 13s-5.8 13-13 13-13-5.8-13-13 5.8-13 13-13zm0 6.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13z" fill="#fff" />
-                        <circle cx="35.5" cy="12.5" r="3.5" fill="#ffd36b" />
-                    </svg>
-                </span>
+                <span class="oj-brand-mark"><img src="assets/img/ojuba-mark.png" width="40" height="40" alt="أُعجوبة"></span>
                 <span class="oj-brand-text"><b>أُعجوبة</b><small><?php echo htmlspecialchars($ojSiteName, ENT_QUOTES, 'UTF-8'); ?></small></span>
             </a>
 

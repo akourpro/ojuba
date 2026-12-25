@@ -84,7 +84,10 @@ if (isset($_POST['verify_2fa']) && $pending2faId) {
     <link rel="stylesheet" href="../assets/vendor/libs/bootstrap-maxlength/bootstrap-maxlength.css" />
 
     <script src="../assets/vendor/libs/jquery/jquery.js"></script>
-    <link rel="stylesheet" href="../assets/css/ojuba-admin.css?v=27" />
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon-32.png" />
+    <link rel="icon" href="../assets/img/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png" />
+    <link rel="stylesheet" href="../assets/css/ojuba-admin.css?v=28" />
 
     <script src="../assets/vendor/js/helpers.js"></script>
     <script src="../assets/js/config.js"></script>
@@ -97,9 +100,7 @@ if (isset($_POST['verify_2fa']) && $pending2faId) {
     <main class="oj-auth">
         <section class="oj-auth-side" aria-hidden="true">
             <a class="oj-brand" href="../../">
-                <span class="oj-brand-mark">
-                    <svg viewBox="0 0 48 48" width="44" height="44"><defs><linearGradient id="ojg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8f7bff" /><stop offset="1" stop-color="#5b3df6" /></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#ojg)" /><path d="M24 11c7.2 0 13 5.8 13 13s-5.8 13-13 13-13-5.8-13-13 5.8-13 13-13zm0 6.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13z" fill="#fff" /><circle cx="35.5" cy="12.5" r="3.5" fill="#ffd36b" /></svg>
-                </span>
+                <span class="oj-brand-mark"><img src="../assets/img/ojuba-mark.png" width="44" height="44" alt="أُعجوبة"></span>
                 <span class="oj-brand-text"><b>أُعجوبة</b><small>نظام إدارة المحتوى</small></span>
             </a>
             <div>

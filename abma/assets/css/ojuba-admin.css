@@ -826,3 +826,5 @@ html.dark-style body.oj-body .oj-editor .note-toolbar { background: rgba(32, 27,
 .ojlb .ojfb-head { gap: 4px; padding: 6px 8px; }
 .ojlb-home { margin-top: 16px; padding: 12px 14px; border-radius: 12px; border: 1px dashed var(--oj-line); }
 .ojlb-home.is-on { border-style: solid; border-color: color-mix(in srgb, var(--oj-primary) 45%, transparent); background: color-mix(in srgb, var(--oj-primary) 5%, transparent); }
+
+.oj-brand-mark img { display: block; object-fit: contain; }
