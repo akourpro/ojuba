@@ -6,6 +6,7 @@ session_start();
 // $installDir: مجلد هذا الملف نفسه (install/) — يُستخدم فقط لقراءة db.sql المجاور.
 // $rootDir: جذر الموقع الفعلي (مجلد واحد للأعلى) — كل شيء آخر (config.php,
 // includes/, files/, .htaccess) يُقرأ/يُكتَب بالنسبة له.
+$installedAlready = false;
 $installDir = __DIR__ . '/';
 $rootDir = dirname(__DIR__) . '/';
 $configPath = $rootDir . 'includes/config.php';
@@ -19,8 +20,9 @@ if (is_file($configPath)) {
 		if ($hasAdminsTable) {
 			$adminCount = (int) $guardCon->query("SELECT COUNT(*) FROM admins")->fetchColumn();
 			if ($adminCount > 0) {
-				http_response_code(403);
-				die('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تم التثبيت بنجاح</title></head><body style="font-family:sans-serif;text-align:center;padding:100px 20px;background:#f6f5fb"><h2>تم التثبيت بنجاح</h2><p style="color:#666">الحمدلله الذي سخّر لنا هذا، شكرًا لاستخدامكم سكربت <a href="https://ojuba.net" target="_blank">أُعجوبة</a>.</p><p><b>يُنصح بشدة بحذف مجلد install/ بالكامل من الاستضافة الآن.</b></p><p><a href="../abma/auth/login">الذهاب لتسجيل الدخول</a></p></body></html>');
+				if (!((int) ($_GET['step'] ?? 0) === 6 && !empty($_SESSION['install_just_done']))) {
+					$installedAlready = true;
+				}
 			}
 		}
 	} catch (\Throwable $e) {
@@ -351,6 +353,28 @@ if ($step === 4) {
 	}
 }
 
+// ===== صفحة اكتمال التثبيت (تُعرض أيضاً عند زيارة install/ لموقع مثبّت) =====
+function installerFinishHtml($justInstalled)
+{
+	ob_start();
+	?>
+	<div class="done">
+		<div class="done-ic">✓</div>
+		<p class="done-lead"><?php echo $justInstalled ? 'تم تثبيت أُعجوبة بنجاح، وأصبح موقعك جاهزاً.' : 'أُعجوبة مثبّت بالفعل على هذا الموقع.'; ?></p>
+		<p class="done-thanks">الحمدلله الذي سخّر لنا هذا، شكراً لاستخدامكم أُعجوبة.</p>
+		<div class="warn"><b>مهم:</b> احذف مجلد <code>install/</code> بالكامل من الاستضافة الآن لأسباب أمنية.</div>
+		<a class="btn" href="../abma/auth/login">الدخول إلى لوحة التحكم</a>
+		<a class="btn btn-ghost" href="../">عرض الموقع</a>
+		<div class="links">
+			<a href="https://ojuba.net" target="_blank" rel="noopener"><b>الموقع الرسمي</b><span>الأخبار والدروس والدعم</span></a>
+			<a href="https://styles.ojuba.net" target="_blank" rel="noopener"><b>متجر القوالب</b><span>قوالب جاهزة لكل نشاط</span></a>
+			<a href="https://plugins.ojuba.net" target="_blank" rel="noopener"><b>متجر الإضافات</b><span>مزايا إضافية لموقعك</span></a>
+		</div>
+	</div>
+	<?php
+	return ob_get_clean();
+}
+
 // ===== الخطوة 5: إنشاء حساب المالك =====
 if ($step === 5 && isset($_POST['owner_submit'])) {
 	if (!is_file($configPath)) {
@@ -392,11 +416,13 @@ if ($step === 5 && isset($_POST['owner_submit'])) {
 		$existing = (int) $con->query("SELECT COUNT(*) FROM admins")->fetchColumn();
 		if ($existing > 0) {
 			// حساب مالك تم إنشاؤه بالفعل (على الأرجح صفحة أُعيد تحميلها) — تابع مباشرة
+			$_SESSION['install_just_done'] = true;
 			header('Location: ?step=6');
 			exit;
 		}
 		$hashed = password_hash(hash('sha512', $password), PASSWORD_BCRYPT);
 		dbInsert("admins", "username, email, password, role, status, date", [safer($username), safer($email), $hashed, 'owner', 'active', date('Y-m-d H:i:s')]);
+		$_SESSION['install_just_done'] = true;
 		header('Location: ?step=6');
 		exit;
 	}
@@ -595,6 +621,21 @@ function installerLayout($step, $title, $bodyHtml, $errors = [], $extraHead = ''
 				color: #5b3df6
 			}
 
+			.done{text-align:center}
+			.done-ic{width:64px;height:64px;margin:6px auto 12px;border-radius:50%;background:#e8f8f0;color:#1fa971;font-size:32px;line-height:64px;font-weight:bold}
+			.done-lead{font-size:17px;font-weight:700;margin:0 0 6px}
+			.done-thanks{color:#847f9c;font-size:14px;margin:0 0 16px}
+			.warn{background:#fff7e6;border:1px solid #ffe2a8;color:#7a5200;border-radius:10px;padding:10px 12px;font-size:13px;text-align:right}
+			.warn code{background:#fff;padding:1px 6px;border-radius:4px}
+			a.btn.btn-ghost{background:#f1effc;color:#5b3df6;margin-inline-start:6px}
+			a.btn.btn-ghost:hover{background:#e7e3fb}
+			.links{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:24px;padding-top:18px;border-top:1px solid #f0eefb}
+			.links a{display:block;border:1px solid #e9e6f7;border-radius:12px;padding:12px 8px;text-decoration:none;color:#1d1a2e;transition:.15s}
+			.links a:hover{border-color:#5b3df6;box-shadow:0 6px 18px rgba(91,61,246,.12);transform:translateY(-1px)}
+			.links b{display:block;font-size:14px;color:#5b3df6}
+			.links span{display:block;font-size:12px;color:#847f9c;margin-top:3px}
+			@media (max-width:560px){.links{grid-template-columns:1fr}}
+
 			.select2-container {
 				margin-top: 2px
 			}
@@ -626,6 +667,11 @@ function installerLayout($step, $title, $bodyHtml, $errors = [], $extraHead = ''
 }
 
 // ===== عرض الخطوة الحالية =====
+if ($installedAlready) {
+	http_response_code(403);
+	echo installerLayout(6, 'أُعجوبة مثبّت', installerFinishHtml(false), []);
+	exit;
+}
 if ($step === 1) {
 	ob_start();
 ?>
@@ -773,5 +819,6 @@ if ($step === 1) {
 <?php
 	echo installerLayout(5, 'إنشاء حساب المالك (Owner)', ob_get_clean(), $errors);
 } elseif ($step === 6) {
-	echo installerLayout(6, 'اكتمل التثبيت 🎉', '<p>تم تثبيت السكربت بنجاح.</p><p><b>مهم: احذف مجلد install/ بالكامل من الاستضافة الآن لأسباب أمنية.</b></p><a class="btn" href="../abma/auth/login">الدخول إلى لوحة التحكم</a>', []);
+	unset($_SESSION['install_just_done']);
+	echo installerLayout(6, 'اكتمل التثبيت 🎉', installerFinishHtml(true), []);
 }
