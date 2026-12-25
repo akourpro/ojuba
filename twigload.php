@@ -121,6 +121,10 @@ function maybeInjectSpa($html)
 function safeRender($template, array $vars = [])
 {
     global $twig, $twigCacheEnabled, $twigCacheDir;
+    // صفحة «غير موجود» بأي مكان تُعرض برمز 404 الحقيقي (لا 200) حتى لا تؤرشفها محركات البحث
+    if ($template === '404.twig' && !headers_sent() && http_response_code() === 200) {
+        http_response_code(404);
+    }
 
     // نقطة امتداد عامة (نظام Hooks/Actions، راجع includes/hooks.php): تسمح لأي
     // إضافة طرف ثالث بمجلد includes/addons/ بتعديل/إضافة أي متغيّر Twig قبل

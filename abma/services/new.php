@@ -14,8 +14,7 @@ if (isset($_POST['submit'])) {
   $icon = safer($_POST['icon'] ?? null);
   $description = $_POST['description'] ?? null;
   $description_en = $_POST['description_en'] ?? null;
-  $slug = safer($_POST['slug'] ?? null);
-  $slug = strtolower($slug);
+  $slug = ojubaSlug($_POST['slug'] ?? '');
 
   dbSelect("services", "slug", "WHERE slug = ? LIMIT 1", [$slug]);
   if ($countrows == 0) {

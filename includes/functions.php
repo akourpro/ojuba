@@ -379,9 +379,26 @@ function routeUrl($type, $identifier = '')
 	global $site;
 	$url = $site['site_url'] . routeSlug($type);
 	if ($identifier !== '' && $identifier !== null) {
-		$url .= '/' . $identifier;
+		$identifier = (string) $identifier;
+		// روابط عربية: تُرمَّز (%D9...) حتى تكون صالحة في الترويسات وخريطة الموقع وJSON-LD
+		$url .= '/' . (preg_match('/[^\x21-\x7e]/', $identifier) ? rawurlencode($identifier) : $identifier);
 	}
 	return $url;
+}
+
+/**
+ * توحيد اسم الرابط (slug) للمقالات والصفحات والخدمات والأعمال: حروف إنجليزية صغيرة وأرقام وحروف عربية
+ * و- و_ فقط. يحذف التشكيل والتطويل والرموز والإيموجي، والمسافات تصبح «-». يقبل نصاً مرمَّزاً (%D9..).
+ */
+function ojubaSlug($s)
+{
+	$s = rawurldecode(html_entity_decode((string) $s, ENT_QUOTES, 'UTF-8'));
+	$s = preg_replace('/[\x{064B}-\x{065F}\x{0670}\x{0640}]/u', '', $s);
+	$s = mb_strtolower(trim($s), 'UTF-8');
+	$s = preg_replace('/\s+/u', '-', $s);
+	$s = preg_replace('/[^a-z0-9_\x{0621}-\x{063A}\x{0641}-\x{064A}\x{0660}-\x{0669}\x{0671}-\x{06D3}-]+/u', '-', $s);
+	$s = trim(preg_replace('/-+/', '-', $s), '-');
+	return mb_substr($s, 0, 180, 'UTF-8');
 }
 
 /**
@@ -460,23 +477,23 @@ function regenerateRouteHtaccess()
 
 	$block .= "# Blogs\n";
 	$block .= "RewriteRule ^{$b}/?\$ blogs/all.php?lang= [QSA,L]\n";
-	$block .= "RewriteRule ^{$b}/([a-zA-Z0-9-]+)/?\$ blogs/view.php?slug=\$1&lang= [QSA,L]\n\n";
+	$block .= "RewriteRule ^{$b}/([^/]+)/?\$ blogs/view.php?slug=\$1&lang= [QSA,L]\n\n";
 
 	$block .= "# Services\n";
 	$block .= "RewriteRule ^{$sv}/?\$ services/all.php?lang= [QSA,L]\n";
-	$block .= "RewriteRule ^{$sv}/([a-zA-Z0-9-]+)/?\$ services/view.php?slug=\$1&lang= [QSA,L]\n\n";
+	$block .= "RewriteRule ^{$sv}/([^/]+)/?\$ services/view.php?slug=\$1&lang= [QSA,L]\n\n";
 
 	$block .= "# Portfolio\n";
 	$block .= "RewriteRule ^{$p}/?\$ portfolio/all.php?lang= [QSA,L]\n";
 	$block .= "RewriteRule ^{$p}/([0-9]+)/?\$ portfolio/view.php?id=\$1&lang= [QSA,L]\n";
-	$block .= "RewriteRule ^{$p}/([a-zA-Z0-9-]+)/?\$ portfolio/view.php?slug=\$1&lang= [QSA,L]\n\n";
+	$block .= "RewriteRule ^{$p}/([^/]+)/?\$ portfolio/view.php?slug=\$1&lang= [QSA,L]\n\n";
 
 	$block .= "# Matches\n";
 	$block .= "RewriteRule ^{$m}/?\$ matches/all.php?lang= [QSA,L]\n";
 	$block .= "RewriteRule ^{$m}/([0-9]+)/?\$ matches/view.php?id=\$1&lang= [QSA,L]\n\n";
 
 	$block .= "# Pages\n";
-	$block .= "RewriteRule ^{$pg}/([a-zA-Z0-9-]+)/?\$ pages.php?slug=\$1&lang= [QSA,L]\n\n";
+	$block .= "RewriteRule ^{$pg}/([^/]+)/?\$ pages.php?slug=\$1&lang= [QSA,L]\n\n";
 
 	$block .= $end;
 

@@ -11,7 +11,7 @@ $action = safer($data->action);
 
 if (!empty($action)) {
     if ($action === "check_slug") {
-        $slug = safer($data->slug) ?? NULL;
+        $slug = ojubaSlug($data->slug ?? '');
         $id = safer($data->id) ?? 0;
         // Check msg Exist
         dbSelect("pages", "id", "WHERE slug = ? AND id != ? LIMIT 1", [$slug, $id]);

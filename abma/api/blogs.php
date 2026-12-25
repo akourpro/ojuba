@@ -11,7 +11,7 @@ $action = safer($data->action);
 
 if (!empty($action)) {
     if ($action === "check_slug") {
-        $slug = safer($data->slug) ?? NULL;
+        $slug = ojubaSlug($data->slug ?? '');
         $id = safer($data->id) ?? 0;
         // Check msg Exist
         dbSelect("blogs", "id", "WHERE slug = ? AND id != ? LIMIT 1", [$slug, $id]);
@@ -33,7 +33,9 @@ if (!empty($action)) {
         // Check msg Exist
         dbSelect("blogs", "id, image", "WHERE id=? LIMIT 1", [$id]);
         if ($countrows === 1) { // 
-            unlink("../../files/blogs/" . $rows[0]['image']); // حذف الصورة
+            if (!empty($rows[0]['image']) && is_file("../../files/blogs/" . basename($rows[0]['image']))) {
+                @unlink("../../files/blogs/" . basename($rows[0]['image'])); // حذف الصورة
+            }
             dbDelete("blogs", "WHERE id = ? LIMIT 1", [$id]);
             echo json_encode(array('status' => true, "message" => "تم حذف المقالة بنجاح"));
             die();

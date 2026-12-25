@@ -26,7 +26,7 @@ if (isset($_POST['submit'])) {
     up(genCode('services', 'image', 'id', 12), 'image', '../../files/services', 20);
     $image = $filename;
   }
-  $slug = safer($_POST['slug'] ?? null);
+  $slug = ojubaSlug($_POST['slug'] ?? '');
   $status = safer($_POST['status'] ?? null);
 
   dbSelect("services", "*", "WHERE slug = ? AND id != ? LIMIT 1", [$slug, $id]);

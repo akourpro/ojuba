@@ -32,23 +32,23 @@ RewriteRule ^contact/?$ contact.php?lang= [QSA,L]
 
 # Blogs
 RewriteRule ^blog/?$ blogs/all.php?lang= [QSA,L]
-RewriteRule ^blog/([a-zA-Z0-9-]+)/?$ blogs/view.php?slug=$1&lang= [QSA,L]
+RewriteRule ^blog/([^/]+)/?$ blogs/view.php?slug=$1&lang= [QSA,L]
 
 # Services
 RewriteRule ^service/?$ services/all.php?lang= [QSA,L]
-RewriteRule ^service/([a-zA-Z0-9-]+)/?$ services/view.php?slug=$1&lang= [QSA,L]
+RewriteRule ^service/([^/]+)/?$ services/view.php?slug=$1&lang= [QSA,L]
 
 # Portfolio
 RewriteRule ^portfolio/?$ portfolio/all.php?lang= [QSA,L]
 RewriteRule ^portfolio/([0-9]+)/?$ portfolio/view.php?id=$1&lang= [QSA,L]
-RewriteRule ^portfolio/([a-zA-Z0-9-]+)/?$ portfolio/view.php?slug=$1&lang= [QSA,L]
+RewriteRule ^portfolio/([^/]+)/?$ portfolio/view.php?slug=$1&lang= [QSA,L]
 
 # Matches
 RewriteRule ^matches/?$ matches/all.php?lang= [QSA,L]
 RewriteRule ^matches/([0-9]+)/?$ matches/view.php?id=$1&lang= [QSA,L]
 
 # Pages
-RewriteRule ^page/([a-zA-Z0-9-]+)/?$ pages.php?slug=$1&lang= [QSA,L]
+RewriteRule ^page/([^/]+)/?$ pages.php?slug=$1&lang= [QSA,L]
 
 # END CUSTOM ROUTES
 
@@ -75,14 +75,14 @@ RewriteRule ^portfolios/?$ portfolio/all.php?lang= [QSA,L]
 RewriteRule ^project/?$ portfolio/all.php?lang= [QSA,L]
 RewriteRule ^projects/?$ portfolio/all.php?lang= [QSA,L]
 RewriteRule ^project/([0-9]+)/?$ portfolio/view.php?id=$1&lang= [QSA,L]
-RewriteRule ^project/([a-zA-Z0-9-]+)/?$ portfolio/view.php?slug=$1&lang= [QSA,L]
+RewriteRule ^project/([^/]+)/?$ portfolio/view.php?slug=$1&lang= [QSA,L]
 
 # Matches (رابط بديل ثابت)
 RewriteRule ^match/?$ matches/all.php?lang= [QSA,L]
 RewriteRule ^match/([0-9]+)/?$ matches/view.php?id=$1&lang= [QSA,L]
 
 # Pages (رابط بديل ثابت)
-RewriteRule ^pages/([a-zA-Z0-9-]+)/?$ pages.php?slug=$1&lang= [QSA,L]
+RewriteRule ^pages/([^/]+)/?$ pages.php?slug=$1&lang= [QSA,L]
 
 # Pricing (صفحة أسعار مستقلة)
 RewriteRule ^pricing/?$ pricing.php?lang= [QSA,L]

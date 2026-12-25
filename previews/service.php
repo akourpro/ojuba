@@ -21,7 +21,7 @@ if (isset($_POST) and !empty($_POST)) {
     $status         = safer($_POST['status'] ?? 'disabled');
 
     // تنظيف وتوحيد السلاگ للمعاينة
-    $slug = strtolower(preg_replace('/[^a-zA-Z0-9_-]+/', '', $slug));
+    $slug = ojubaSlug($slug);
     $slug = $slug ?: 'preview-service';
 
     // تجهيز الصورة للمعاينة (Base64) أو Placeholder

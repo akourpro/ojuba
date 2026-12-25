@@ -337,12 +337,7 @@ function downloadFeedImage($imageUrl, $baseName)
 function slugifyFeedTitle($title)
 {
     global $rows, $countrows;
-    $slug = trim((string) $title);
-    $slug = str_replace(' ', '-', $slug);
-    $slug = preg_replace('/[^\p{Arabic}a-zA-Z0-9_-]+/u', '', $slug);
-    $slug = preg_replace('/-+/', '-', $slug);
-    $slug = trim($slug, '-');
-    $slug = mb_substr($slug, 0, 180);
+    $slug = ojubaSlug($title);
     if ($slug === '') {
         $slug = 'post-' . substr(md5(uniqid('', true)), 0, 10);
     }

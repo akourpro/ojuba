@@ -19,7 +19,7 @@ if (isset($_POST['submit'])) {
   $name_en = safer($_POST['name_en'] ?? '');
   $description = $_POST['description'] ?? '';
   $description_en = $_POST['description_en'] ?? '';
-  $slug = safer(strtolower($_POST['slug']) ?? '');
+  $slug = ojubaSlug($_POST['slug'] ?? '');
   $image = $row['image'] ?? null;
   if (!empty($slug) and $slug != "") {
     dbSelect("portfolio", "slug", "WHERE slug = ? AND id != ? LIMIT 1", [$slug, $id]);
@@ -200,7 +200,7 @@ if (isset($_POST['submit'])) {
       <?php endif; ?>
       <div class="col-md-6">
         <div class="form-floating form-floating-outline">
-          <input type="text" class="form-control" name="slug" value="<?php echo $row['slug'] ?? ''; ?>" id="slug" data-id="<?php echo $id; ?>" onkeyup="this.value = this.value.replace(/[^a-zA-Z0-9-_]/g, '')" placeholder="رابط العمل (slug)">
+          <input type="text" class="form-control" name="slug" value="<?php echo $row['slug'] ?? ''; ?>" id="slug" data-id="<?php echo $id; ?>" onkeyup="this.value = this.value.replace(/\s+/g, '-').replace(/[^a-zA-Z0-9\u0621-\u063A\u0641-\u064A\u0660-\u0669\u0671-\u06D3_-]/g, '')" placeholder="رابط العمل (slug)">
           <label>رابط العمل <sup class="text-primary">(slug)</sup></label>
           <div id="message"></div>
         </div>
