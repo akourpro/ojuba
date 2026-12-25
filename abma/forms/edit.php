@@ -29,7 +29,7 @@ if (isset($_POST['submit'])) {
   $status = (($_POST['status'] ?? 'active') === 'disabled') ? 'disabled' : 'active';
   $slug = formSlug($_POST['slug'] ?? '');
   if ($slug === '') {
-    $slug = formSlug($nameEn) ?: 'form-' . substr(bin2hex(random_bytes(3)), 0, 6);
+    $slug = formSlug($nameEn) ?: formSlug($name) ?: 'form-' . substr(bin2hex(random_bytes(3)), 0, 6);
   }
   $fields = formsSanitizeFields(json_decode((string) ($_POST['fields'] ?? '[]'), true));
   $settings = formsSanitizeSettings($_POST['settings'] ?? []);
@@ -308,7 +308,7 @@ $langMode = $site['language_mode'] ?? 'both';
             <label>الحالة</label>
           </div>
           <div class="form-floating form-floating-outline mb-1">
-            <input type="text" class="form-control" name="slug" id="ojfSlug" value="<?php echo $h($f['slug']) ?>" placeholder="quote-request" dir="ltr" pattern="[a-z0-9-]*">
+            <input type="text" class="form-control" name="slug" id="ojfSlug" value="<?php echo $h($f['slug']) ?>" placeholder="quote-request" dir="auto">
             <label>الرابط المختصر (slug)</label>
           </div>
           <small class="text-muted d-block mb-3">أحرف إنجليزية صغيرة وأرقام وشرطة. يُولَّد تلقائياً إن تركته فارغاً.</small>

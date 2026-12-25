@@ -387,6 +387,72 @@ function routeUrl($type, $identifier = '')
 }
 
 /**
+ * إشعار موقع أُعجوبة (ojuba.net) بتثبيت أو تحديث — فقط إن وافق صاحب الموقع (settings.ojuba_ping = 1).
+ * يرسل: معرّفاً عشوائياً للتركيبة، رابط الموقع واسمه، اللغة، نوع النشاط، إصدار السكربت، إصدار PHP، ونوع الحدث.
+ * لا يرسل أي بريد أو اسم مستخدم أو بيانات دخول. مهلة قصيرة، وأي فشل يُتجاهل.
+ */
+if (!defined('OJUBA_PING_URL')) {
+	define('OJUBA_PING_URL', 'https://ojuba.net/api/plugin.php?plugin=ojuba-installs&action=ping');
+}
+
+function ojubaPingAllowed()
+{
+	global $site;
+	return (string) ($site['ojuba_ping'] ?? '0') === '1';
+}
+
+function ojubaPingPayload($event = 'install')
+{
+	global $site;
+	$installId = (string) ($site['install_id'] ?? '');
+	if (!preg_match('/^[a-f0-9]{32}$/', $installId)) {
+		$installId = bin2hex(random_bytes(16));
+		saveSetting('install_id', $installId);
+		$site['install_id'] = $installId;
+	}
+	return [
+		'install_id' => $installId,
+		'site_url' => (string) ($site['site_url'] ?? ''),
+		'name' => (string) ($site['name'] ?? ''),
+		'name_en' => (string) ($site['name_en'] ?? ''),
+		'language_mode' => (string) ($site['language_mode'] ?? ''),
+		'business_type' => (string) ($site['business_type'] ?? ''),
+		'version' => function_exists('installedVersion') ? installedVersion(true) : '',
+		'php' => PHP_VERSION,
+		'event' => in_array($event, ['install', 'update', 'enable'], true) ? $event : 'install',
+	];
+}
+
+function ojubaPing($event = 'install', $force = false)
+{
+	if (!$force && !ojubaPingAllowed()) {
+		return false;
+	}
+	try {
+		$body = json_encode(ojubaPingPayload($event), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+		if (function_exists('curl_init')) {
+			$ch = curl_init(OJUBA_PING_URL);
+			curl_setopt_array($ch, [
+				CURLOPT_POST => true,
+				CURLOPT_POSTFIELDS => $body,
+				CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'User-Agent: Ojuba'],
+				CURLOPT_RETURNTRANSFER => true,
+				CURLOPT_CONNECTTIMEOUT => 3,
+				CURLOPT_TIMEOUT => 5,
+			]);
+			$res = curl_exec($ch);
+			$code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+			curl_close($ch);
+			return $res !== false && $code >= 200 && $code < 300;
+		}
+		$ctx = stream_context_create(['http' => ['method' => 'POST', 'header' => "Content-Type: application/json\r\nUser-Agent: Ojuba\r\n", 'content' => $body, 'timeout' => 5]]);
+		return @file_get_contents(OJUBA_PING_URL, false, $ctx) !== false;
+	} catch (\Throwable $e) {
+		return false;
+	}
+}
+
+/**
  * توحيد اسم الرابط (slug) للمقالات والصفحات والخدمات والأعمال: حروف إنجليزية صغيرة وأرقام وحروف عربية
  * و- و_ فقط. يحذف التشكيل والتطويل والرموز والإيموجي، والمسافات تصبح «-». يقبل نصاً مرمَّزاً (%D9..).
  */

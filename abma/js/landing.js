@@ -341,7 +341,7 @@
   });
 
   var slug = document.getElementById('ojlSlug'), slugView = document.getElementById('ojlSlugView'), titleEn = editor.querySelector('[name="title_en"]');
-  var paintSlug = function () { slugView.textContent = (slug.value || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-') || (titleEn.value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'slug'; };
+  var paintSlug = function () { slugView.textContent = (slug.value || '').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[^a-z0-9_\u0621-\u063A\u0641-\u064A\u0660-\u0669\u0671-\u06D3-]+/g, '-') || (titleEn.value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'slug'; };
   slug.addEventListener('input', paintSlug); titleEn.addEventListener('input', paintSlug);
 
   var color = document.getElementById('ojlColor'), pick = document.getElementById('ojlColorPick');

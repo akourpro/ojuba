@@ -23,7 +23,7 @@ if (isset($_POST['submit'])) {
   $status = (($_POST['status'] ?? '') === 'active') ? 'active' : 'draft';
   $slug = formSlug($_POST['slug'] ?? '');
   if ($slug === '') {
-    $slug = formSlug($titleEn) ?: 'lp-' . substr(bin2hex(random_bytes(3)), 0, 6);
+    $slug = formSlug($titleEn) ?: formSlug($title) ?: 'lp-' . substr(bin2hex(random_bytes(3)), 0, 6);
   }
   $sections = landingSanitizeSections(json_decode((string) ($_POST['sections'] ?? '[]'), true));
   $settings = landingSanitizeSettings($_POST['settings'] ?? []);
@@ -108,7 +108,7 @@ $publicUrl = $isHome ? $site['site_url'] : $site['site_url'] . 'lp/' . ($p['slug
             </div>
             <div class="col-md-7">
               <div class="form-floating form-floating-outline">
-                <input type="text" class="form-control" name="slug" id="ojlSlug" value="<?php echo $h($p['slug']) ?>" placeholder="ramadan-offer" dir="ltr" pattern="[a-z0-9-]*">
+                <input type="text" class="form-control" name="slug" id="ojlSlug" value="<?php echo $h($p['slug']) ?>" placeholder="ramadan-offer" dir="auto">
                 <label>الرابط المختصر (slug)</label>
               </div>
               <small class="text-muted d-block mt-1" dir="ltr">/lp/<span id="ojlSlugView"><?php echo $h($p['slug'] ?: 'slug') ?></span></small>

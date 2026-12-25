@@ -141,8 +141,8 @@ if ($step === 2 && isset($_POST['db_submit'])) {
 
 			$configContents = "<?php\n\n"
 				. "/**\n * SHOW OR HIDE ERRORS\n */\n"
-				. "ini_set('display_errors', 1);\n"
-				. "ini_set('display_startup_errors', 1);\n"
+				. "ini_set('display_errors', 0); // اجعلها 1 مؤقتاً لعرض الأخطاء أثناء التشخيص\n"
+				. "ini_set('display_startup_errors', 0);\n"
 				. "ini_set('log_errors', 1);\n"
 				. "error_reporting(E_ALL & ~E_DEPRECATED);\n\n"
 				. "/**\n * DB CONFIG\n */\n"
@@ -353,61 +353,6 @@ if ($step === 4) {
 	}
 }
 
-// ===== إشعار موقع أُعجوبة بالتثبيت (اختياري، فقط بموافقة صاحب الموقع) =====
-// يرسل: رابط الموقع واسمه ولغته ونوع نشاطه وإصدار السكربت وإصدار PHP ومعرّفاً عشوائياً للتركيبة.
-// لا يرسل البريد ولا اسم المستخدم ولا أي بيانات دخول. أي فشل يُتجاهل ولا يعطّل التثبيت.
-define('OJUBA_INSTALL_PING_URL', 'https://ojuba.net/api/plugin.php?plugin=ojuba-installs&action=ping');
-
-function installerPingPayload($rootDir, PDO $con)
-{
-	$get = function ($name) use ($con) {
-		$st = $con->prepare("SELECT value FROM settings WHERE name = ? LIMIT 1");
-		$st->execute([$name]);
-		return (string) $st->fetchColumn();
-	};
-	$installId = $get('install_id');
-	if ($installId === '') {
-		$installId = bin2hex(random_bytes(16));
-		try {
-			$con->prepare("INSERT INTO settings (name, value) VALUES ('install_id', ?)")->execute([$installId]);
-		} catch (\Throwable $e) {
-		}
-	}
-	return [
-		'install_id' => $installId,
-		'site_url' => $get('site_url'),
-		'name' => $get('name'),
-		'name_en' => $get('name_en'),
-		'language_mode' => $get('language_mode'),
-		'business_type' => $get('business_type'),
-		'version' => trim((string) @file_get_contents($rootDir . 'VERSION')),
-		'php' => PHP_VERSION,
-		'event' => 'install',
-	];
-}
-
-function installerSendPing(array $payload)
-{
-	$body = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-	if (function_exists('curl_init')) {
-		$ch = curl_init(OJUBA_INSTALL_PING_URL);
-		curl_setopt_array($ch, [
-			CURLOPT_POST => true,
-			CURLOPT_POSTFIELDS => $body,
-			CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'User-Agent: Ojuba-Installer'],
-			CURLOPT_RETURNTRANSFER => true,
-			CURLOPT_CONNECTTIMEOUT => 3,
-			CURLOPT_TIMEOUT => 5,
-		]);
-		$res = curl_exec($ch);
-		$code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-		curl_close($ch);
-		return $res !== false && $code >= 200 && $code < 300;
-	}
-	$ctx = stream_context_create(['http' => ['method' => 'POST', 'header' => "Content-Type: application/json\r\nUser-Agent: Ojuba-Installer\r\n", 'content' => $body, 'timeout' => 5]]);
-	return @file_get_contents(OJUBA_INSTALL_PING_URL, false, $ctx) !== false;
-}
-
 // ===== صفحة اكتمال التثبيت (تُعرض أيضاً عند زيارة install/ لموقع مثبّت) =====
 function installerFinishHtml($justInstalled)
 {
@@ -481,11 +426,9 @@ if ($step === 5 && isset($_POST['owner_submit'])) {
 		if (function_exists('saveSetting')) {
 			saveSetting('ojuba_ping', $allowPing ? '1' : '0');
 		}
-		if ($allowPing) {
-			try {
-				installerSendPing(installerPingPayload($rootDir, $con));
-			} catch (\Throwable $e) {
-			}
+		$site['ojuba_ping'] = $allowPing ? '1' : '0';
+		if ($allowPing && function_exists('ojubaPing')) {
+			ojubaPing('install');
 		}
 		$_SESSION['install_just_done'] = true;
 		header('Location: ?step=6');
@@ -882,7 +825,7 @@ if ($step === 1) {
 		<input type="password" name="owner_password" required>
 		<label>تأكيد كلمة المرور</label>
 		<input type="password" name="owner_confirm" required>
-		<label class="check"><input type="checkbox" name="ojuba_ping" value="1"> <span>أسمح بإرسال إشعار لموقع أُعجوبة بأن السكربت ثُبّت هنا<small>يُرسل مرة واحدة: رابط الموقع واسمه ولغته ونوع نشاطه وإصدار السكربت وإصدار PHP فقط، لنعرف عدد المواقع التي تستخدم أُعجوبة ونحسّنه. لا يُرسل بريدك ولا اسم المستخدم ولا كلمة المرور.</small></span></label>
+		<label class="check"><input type="checkbox" name="ojuba_ping" value="1"> <span>أسمح بإرسال إشعار لموقع أُعجوبة بأن السكربت ثُبّت هنا<small>يُرسل عند التثبيت وبعد كل تحديث: رابط الموقع واسمه ولغته ونوع نشاطه وإصدار السكربت وإصدار PHP فقط، لنعرف عدد المواقع التي تستخدم أُعجوبة ونحسّنه. لا يُرسل بريدك ولا اسم المستخدم ولا كلمة المرور، ويمكنك إيقافه لاحقاً من الإعدادات.</small></span></label>
 		<button type="submit" name="owner_submit">إنشاء الحساب وإنهاء التثبيت</button>
 	</form>
 <?php

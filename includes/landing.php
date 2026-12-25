@@ -586,11 +586,12 @@ function landingStats($page)
 		}
 		if (function_exists('formsTableExists') && formsTableExists()) {
 			$like = '%/lp/' . $page['slug'] . '%';
-			$st = $con->prepare('SELECT COUNT(*) FROM form_entries WHERE page_url LIKE ?');
-			$st->execute([$like]);
+			$likeEnc = '%/lp/' . rawurlencode($page['slug']) . '%';
+			$st = $con->prepare('SELECT COUNT(*) FROM form_entries WHERE (page_url LIKE ? OR page_url LIKE ?)');
+			$st->execute([$like, $likeEnc]);
 			$r['conv'] = (int) $st->fetchColumn();
-			$st = $con->prepare('SELECT COUNT(*) FROM form_entries WHERE page_url LIKE ? AND date >= (NOW() - INTERVAL 30 DAY)');
-			$st->execute([$like]);
+			$st = $con->prepare('SELECT COUNT(*) FROM form_entries WHERE (page_url LIKE ? OR page_url LIKE ?) AND date >= (NOW() - INTERVAL 30 DAY)');
+			$st->execute([$like, $likeEnc]);
 			$r['conv30'] = (int) $st->fetchColumn();
 		}
 		if ($r['views30'] > 0) {
@@ -627,7 +628,7 @@ function landingPageUrl($page)
 {
 	global $site;
 	$root = (string) ($site['site_url'] ?? '');
-	return (!empty($page['id']) && (int) $page['id'] === landingHomeId()) ? $root : $root . 'lp/' . $page['slug'];
+	return (!empty($page['id']) && (int) $page['id'] === landingHomeId()) ? $root : $root . 'lp/' . (preg_match('/[^\x21-\x7e]/', (string) $page['slug']) ? rawurlencode($page['slug']) : $page['slug']);
 }
 
 /** يعرض صفحة الهبوط للزائر (مستقلة أو داخل القالب) — يُستدعى من landing.php و home.php */

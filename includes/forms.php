@@ -110,9 +110,12 @@ function formClean($v, $max = 500)
 	return mb_substr($v, 0, $max, 'UTF-8');
 }
 
-/** slug آمن (أحرف لاتينية/أرقام/شرطة) */
+/** slug آمن: أحرف لاتينية/عربية وأرقام وشرطة (عبر ojubaSlug إن وُجدت) */
 function formSlug($v)
 {
+	if (function_exists('ojubaSlug')) {
+		return trim(mb_substr(ojubaSlug($v), 0, 120, 'UTF-8'), '-');
+	}
 	$v = strtolower(trim((string) $v));
 	$v = preg_replace('/[^a-z0-9-]+/', '-', $v);
 	return trim(preg_replace('/-+/', '-', $v), '-');
@@ -475,7 +478,7 @@ function formsShortcodes($html)
 	if (strpos($html, '[form:') === false) {
 		return $html;
 	}
-	return preg_replace_callback('#(?:<p[^>]*>\s*)?\[form:([a-zA-Z0-9-]+)\](?:\s*</p>)?#u', function ($m) {
+	return preg_replace_callback('#(?:<p[^>]*>\s*)?\[form:([^\]\s<>"\x27]+)\](?:\s*</p>)?#u', function ($m) {
 		$out = renderFormHtml($m[1]);
 		return $out !== '' ? $out : '';
 	}, $html);

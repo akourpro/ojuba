@@ -30,7 +30,7 @@ if (moduleEnabled('landing') && landingTableExists()) {
         $ls = landingSanitizeSettings(json_decode((string) $row['settings'], true) ?: []);
         if ($ls['noindex'] || (int) $row['id'] === landingHomeId()) continue; // الرئيسية مُدرجة أصلاً بجذر الموقع
         $urls[] = [
-            'loc' => $site['site_url'] . 'lp/' . $row['slug'],
+            'loc' => $site['site_url'] . 'lp/' . rawurlencode($row['slug']),
             'lastmod' => date("Y-m-d", strtotime($row['updated'] ?: 'now')),
             'changefreq' => 'weekly',
             'priority' => '0.7',

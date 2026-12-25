@@ -84,6 +84,14 @@ if (isset($_POST['submit'])) {
         if ($tickerSpeed > 120) $tickerSpeed = 120;
         saveSetting('ticker_speed', $tickerSpeed);
 
+        $pingBefore = (string) ($site['ojuba_ping'] ?? '0') === '1';
+        $pingNow = isset($_POST['ojuba_ping']);
+        saveSetting('ojuba_ping', $pingNow ? '1' : '0');
+        $site['ojuba_ping'] = $pingNow ? '1' : '0';
+        if ($pingNow && !$pingBefore && function_exists('ojubaPing')) {
+            ojubaPing('enable');
+        }
+
         $routeTypes = customizableRoutes();
         $submittedRoutes = [];
         foreach ($routeTypes as $type => $default) {
@@ -462,6 +470,14 @@ if (isset($_POST['submit'])) {
                 </div>
             <?php endforeach; ?>
         </div>
+
+        <hr class="my-4 mx-n4">
+        <h6>8. مشاركة بيانات الاستخدام مع أُعجوبة</h6>
+        <div class="form-check form-switch mt-2">
+            <input class="form-check-input" type="checkbox" role="switch" name="ojuba_ping" id="ojubaPingSwitch" <?php if ((string) ($site['ojuba_ping'] ?? '0') === '1') echo 'checked'; ?>>
+            <label class="form-check-label" for="ojubaPingSwitch">إرسال إشعار لموقع أُعجوبة عند التثبيت وبعد كل تحديث</label>
+        </div>
+        <small class="form-text text-muted d-block mt-1">يُرسل فقط: رابط الموقع واسمه ولغته ونوع نشاطه وإصدار السكربت وإصدار PHP، لنعرف عدد المواقع التي تستخدم أُعجوبة وإصداراتها. لا يُرسل أي بريد أو اسم مستخدم أو كلمة مرور.</small>
 
         <div class="pt-4">
             <?php $csrf->input(); ?>

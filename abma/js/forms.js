@@ -321,7 +321,7 @@
   if (auto) auto.addEventListener('change', function () { editor.querySelector('.ojfb-auto').hidden = !auto.checked; });
   var slug = document.getElementById('ojfSlug'), nameEn = editor.querySelector('[name="name_en"]');
   var paint = function () {
-    var s = (slug.value || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || (nameEn && nameEn.value ? nameEn.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') : '') || 'slug';
+    var s = (slug.value || '').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[^a-z0-9_\u0621-\u063A\u0641-\u064A\u0660-\u0669\u0671-\u06D3-]+/g, '-').replace(/^-+|-+$/g, '') || (nameEn && nameEn.value ? nameEn.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') : '') || 'slug';
     document.getElementById('code1').textContent = '[form:' + s + ']';
     document.getElementById('code2').textContent = "{{ form('" + s + "') }}";
     editor.querySelectorAll('.ojfb-slug').forEach(function (x) { x.textContent = s; });

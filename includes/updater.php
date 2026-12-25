@@ -606,6 +606,7 @@ function updaterRunCoreMigrations()
 		'abma/portfolio/migrate.php',
 		'abma/forms/migrate.php',
 		'abma/landing/migrate.php',
+		'abma/pages/migrate.php',
 	];
 
 	$results = [];
@@ -938,8 +939,12 @@ function updaterFinalizeIfNeeded()
 		if (function_exists('regenerateRouteHtaccess')) {
 			regenerateRouteHtaccess();
 		}
+		$prevFinalized = (string) ($site['update_finalized_version'] ?? '');
 		updaterRunCoreMigrations();
 		saveSetting('update_finalized_version', $ver);
+		if ($prevFinalized !== '' && $prevFinalized !== $ver && function_exists('ojubaPing')) {
+			ojubaPing('update');
+		}
 		$site['update_finalized_version'] = $ver;
 	} catch (\Throwable $e) {
 	} finally {
