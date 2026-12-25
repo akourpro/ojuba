@@ -98,4 +98,4 @@ $disabled = defined('OJUBA_NO_PLUGINS') && OJUBA_NO_PLUGINS;
   <p class="text-muted small"><i class="mdi mdi-lifebuoy"></i> إن تعطّل الموقع بعد تفعيل إضافة: تُعطَّل الإضافة المسبِّبة تلقائياً عند أول خطأ قاتل. ولتعطيل كل الإضافات يدوياً أضف <code>define('OJUBA_NO_PLUGINS', true);</code> إلى <code>includes/config.php</code>، أو احذف مجلد الإضافة من <code>plugins/</code>.</p>
 </div>
 
-<script src="js/plugins.js?v=1"></script>
+<script src="js/plugins.js?v=2"></script>

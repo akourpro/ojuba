@@ -90,6 +90,10 @@ if ($action === 'catalog') {
       'downloads' => (int) ($p['downloads'] ?? 0),
       'featured' => !empty($p['featured']),
       'changelog' => (string) ($p['changelog'] ?? ''),
+      'screenshots' => array_values(array_filter(array_map(function ($sh) {
+        $u = is_array($sh) ? (string) ($sh['url'] ?? '') : '';
+        return preg_match('#^https://#i', $u) ? ['url' => $u, 'caption' => mb_substr((string) ($sh['caption'] ?? ''), 0, 160)] : null;
+      }, array_slice((array) ($p['screenshots'] ?? []), 0, 12)))),
       'updated' => (string) ($p['updated'] ?? ''),
       'state' => $state,
       'installed_version' => $inst['version'] ?? '',

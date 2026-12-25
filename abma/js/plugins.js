@@ -160,6 +160,10 @@
       title: esc(p.name) + ' <small class="text-muted" dir="ltr">v' + esc(p.version) + '</small>', width: 680,
       html: '<div class="text-start" dir="rtl">' + (p.description ? '<p>' + esc(p.description) + '</p>' : '') +
         (p.blocking ? '<div class="alert alert-danger small">' + esc(p.blocking) + '</div>' : '') +
+        (p.screenshots && p.screenshots.length ? '<div class="d-flex gap-2 mb-3 pb-2" style="overflow-x:auto;scroll-snap-type:x mandatory">' + p.screenshots.map(function (s) {
+          return '<a href="' + esc(s.url) + '" target="_blank" rel="noopener" style="flex:0 0 82%;scroll-snap-align:start;text-decoration:none"><img src="' + esc(s.url) + '" alt="' + esc(s.caption || '') + '" loading="lazy" style="width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px;border:1px solid rgba(127,127,127,.25)">' +
+            (s.caption ? '<span class="d-block small text-muted mt-1">' + esc(s.caption) + '</span>' : '') + '</a>';
+        }).join('') + '</div>' : '') +
         (p.changelog ? '<h6>ما الجديد</h6><p class="small" style="white-space:pre-line">' + esc(p.changelog) + '</p>' : '') +
         '<p class="small text-muted mb-0">' + [p.author ? 'المطوّر: ' + esc(p.author) : '', p.category_label ? esc(p.category_label) : '', p.size ? 'الحجم: ' + (p.size / 1048576).toFixed(2) + ' ميجابايت' : '', p.downloads ? p.downloads + ' تثبيت' : ''].filter(Boolean).join(' · ') + '</p></div>',
       showCancelButton: true, cancelButtonText: 'إغلاق',

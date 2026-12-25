@@ -82,7 +82,7 @@
     <div class="section-head"><h2 class="section-head__title">{{ en ? siteName ~ ' sections' : 'أقسام ' ~ siteName }}</h2></div>
     <div class="sections" id="homeSections">
         {% for c in cats %}
-        <a class="section-card{{ loop.index > 4 ? ' is-more' : '' }}" href="{{ c.url }}" style="--sec-art:url('{{ templatePath }}/assets/img/topo.svg');background-position:{{ (loop.index0 * 23) % 100 }}% {{ (loop.index0 * 37) % 100 }}%">
+        <a class="section-card{{ loop.index > 4 ? ' is-more' : '' }}" href="{{ c.url }}" style="--sec-art:url('{{ siteUrl }}{{ templatePath }}/assets/img/topo.svg');background-position:{{ (loop.index0 * 23) % 100 }}% {{ (loop.index0 * 37) % 100 }}%">
             <h3 class="section-card__title">{{ i.ic('book', 24) }}<span>{{ c.name }}</span></h3>
             <span class="section-card__more">{{ en ? 'Browse ' ~ c.name : 'استعرض ' ~ c.name }}{{ i.ic('arrow', 14) }}</span>
         </a>
