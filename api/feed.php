@@ -14,7 +14,7 @@ header("Content-Type: application/rss+xml; charset=UTF-8");
 // $sql = "SELECT title, slug, content, pub_date FROM posts ORDER BY pub_date DESC LIMIT 10";
 // $result = $conn->query($sql);
 
-dbSelect("blogs", "slug, name, name_en, description, description_en, image, last_update, date", "WHERE status = ? ORDER BY id DESC LIMIT 10", ["active"]);
+dbSelect("blogs", "id, slug, name, name_en, description, description_en, image, last_update, date", "WHERE status = ? ORDER BY id DESC LIMIT 10", ["active"]);
 
 // إخراج ملف RSS
 echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
@@ -34,6 +34,11 @@ echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
             } else {
                 $row['name'] = $row['name_en'];
                 $row['description'] = $row['description_en'];
+            }
+            // للإضافات (مثل «الأعضاء»): المحتوى المقيّد يظهر بالمقدمة فقط
+            if (function_exists('apply_filters')) {
+                $__it = apply_filters('ojuba_api_item', ['id' => (int) $row['id'], 'description' => (string) $row['description']], 'blog', $row);
+                $row['description'] = (string) ($__it['description'] ?? '');
             }
             if (!empty($row['last_update'])) {
                 $date_modified = date(DATE_RSS, strtotime($row['last_update']));

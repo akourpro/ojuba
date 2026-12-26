@@ -49,6 +49,8 @@ CLAUDE.md
 /abma/storelicenses/
 /api/v1/license.php
 /api/v1/store-order.php
+/api/v1/paypal.php
+/includes/store-paypal.php
 /item.php
 /abma/themestore/
 /abma/pluginstore/
