@@ -25,8 +25,24 @@ $result = updaterCheckForUpdate(false);
 // بـ includes/updater.php لتفسير هذا القرار بالتفصيل.
 if (($site['update_auto_apply_patches'] ?? '0') === '1') {
 	$info = updaterAvailableInfo();
-	if ($info['available'] && updaterIsPatchOnlyBump($info['current'], $info['latest'])) {
-		updaterApplyUpdate();
+	// محاولة تلقائية واحدة لكل إصدار هدف كل 12 ساعة، ولا شيء إن كان تحديث يدوي يعمل الآن —
+	// حتى لا يتكرر التحديث (ونسخته الاحتياطية) مع كل نبضة إن لم يغيّر الإصدار رقم VERSION.
+	$autoKey = (string) ($info['latest'] ?? '');
+	$lastTry = explode('|', (string) ($site['update_auto_last_try'] ?? ''));
+	$recent = ($lastTry[0] ?? '') === $autoKey && (time() - (int) ($lastTry[1] ?? 0)) < 43200;
+	$applyLock = getpath() . 'abma/tmp/updates/apply.lock';
+	$busy = is_file($applyLock) && (time() - (int) @filemtime($applyLock)) < 900;
+	if ($info['available'] && !$recent && !$busy && updaterIsPatchOnlyBump($info['current'], $info['latest'])) {
+		saveSetting('update_auto_last_try', $autoKey . '|' . time());
+		if (!is_dir(dirname($applyLock))) {
+			@mkdir(dirname($applyLock), 0755, true);
+		}
+		@file_put_contents($applyLock, (string) time());
+		try {
+			updaterApplyUpdate();
+		} finally {
+			@unlink($applyLock);
+		}
 	}
 }
 

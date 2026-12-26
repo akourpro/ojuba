@@ -817,7 +817,7 @@ function updaterApplyUpdate()
 		$rootDir = rtrim(getpath(), '/');
 		$copy = updaterCopyTree($extract['root'], $rootDir, updaterDefaultExcludes());
 		updaterRemoveDir($extractDir);
-		$push(true, 'تم نسخ ' . $copy['copied'] . ' ملفاً' . (!empty($copy['errors']) ? (' (تعذّر نسخ ' . count($copy['errors']) . ' ملف)') : ''));
+		$push(empty($copy['errors']), 'تم نسخ ' . $copy['copied'] . ' ملفاً' . (!empty($copy['errors']) ? (' (تعذّر نسخ ' . count($copy['errors']) . ' ملف: ' . implode('، ', array_slice($copy['errors'], 0, 5)) . (count($copy['errors']) > 5 ? '…' : '') . ' — تحقّق من صلاحيات الكتابة)') : ''));
 
 		// إعادة تطبيق المسار الحقيقي لهذا الموقع تحديداً على .htaccess/.user.ini/
 		// js/functions.js — النسخ أعلاه استبدلها بالنسخة الخام من GitHub التي تحمل
@@ -836,6 +836,12 @@ function updaterApplyUpdate()
 		$push(true, 'سيُستكمل تحديث قاعدة البيانات تلقائياً عند فتح الصفحة التالية في لوحة التحكم');
 
 		$newVersion = installedVersion(true);
+		if ($newVersion !== $release['version']) {
+			// ملف VERSION في أرشيف الإصدار لا يطابق الوسم (أو تعذّرت كتابته): لا نترك الموقع في وضع الصيانة
+			// ولا نعلن نجاحاً، حتى يظهر الخلل لصاحب الموقع بدل «تحديث» لا ينتهي.
+			$push(false, 'نُسخت الملفات لكن رقم الإصدار المثبَّت بقي ' . $newVersion . ' بدل ' . $release['version'] . ' (ملف VERSION في أرشيف الإصدار لا يطابق الوسم أو تعذّرت كتابته). أُلغي وضع الصيانة.');
+			return ['ok' => false, 'log' => $log, 'version' => $newVersion, 'backup_file' => $backup['file']];
+		}
 		saveSetting('update_last_applied_at', date('Y-m-d H:i:s'));
 		saveSetting('update_last_applied_version', $newVersion);
 		saveSetting('update_last_checked_at', ''); // إجبار فحص جديد بالمرة القادمة ليعكس الحالة الفعلية بدقة
@@ -919,7 +925,10 @@ function updaterFinalizeIfNeeded()
 	global $site;
 	$ver = installedVersion(true);
 	if (($site['update_finalized_version'] ?? '') === $ver) {
-		if (is_file(updaterMaintenanceFlagPath()) && (time() - (int) @filemtime(updaterMaintenanceFlagPath())) > 120) {
+		// لا تحديث بانتظار الإكمال: تُزال علامة الصيانة فوراً ما لم تكن عملية تحديث تعمل الآن (apply.lock حديث)
+		$applyLock = getpath() . 'abma/tmp/updates/apply.lock';
+		$applying = is_file($applyLock) && (time() - (int) @filemtime($applyLock)) < 900;
+		if (is_file(updaterMaintenanceFlagPath()) && !$applying) {
 			updaterDisableMaintenanceMode();
 		}
 		return false;
