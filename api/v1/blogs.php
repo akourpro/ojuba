@@ -1,7 +1,7 @@
 <?php
 defined('OJUBA_BOOT') || require_once dirname(__DIR__, 2) . '/minimal.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
-include_once dirname(__DIR__, 2) . '/includes/config.php';
-include_once dirname(__DIR__, 2) . '/includes/functions.php';
+include_once 'includes/config.php';
+include_once 'includes/functions.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
@@ -30,7 +30,7 @@ function apiBlogShape($blog, $apiLang, $site, $blogCategoriesEnabled)
 			$categoryName = unescapeSafe($apiLang === 'en' ? $rows[0]['name_en'] : $rows[0]['name']);
 		}
 	}
-	return [
+	$item = [
 		'id' => (int) $blog['id'],
 		'slug' => $blog['slug'],
 		'title' => unescapeSafe($name),
@@ -42,6 +42,8 @@ function apiBlogShape($blog, $apiLang, $site, $blogCategoriesEnabled)
 		'reading_time' => function_exists('readingTimeMinutes') ? readingTimeMinutes($description) : null,
 		'url' => routeUrl('blog', $blog['slug']),
 	];
+	// للإضافات (مثل «الأعضاء»): إخفاء نص المحتوى المقيّد أو إضافة حقول
+	return function_exists('apply_filters') ? apply_filters('ojuba_api_item', $item, 'blog', $blog) : $item;
 }
 
 $blogCategoriesEnabled = moduleEnabled('blog_categories');

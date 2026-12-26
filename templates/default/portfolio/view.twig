@@ -39,7 +39,7 @@
     <section class="related">
         <div class="section-head"><h2 class="section-head__title">{{ en ? 'More work' : 'أعمال أخرى' }}</h2></div>
         <div class="cards">
-            {% for op in other_portfolios %}{% set post = { url: op.url, name: op.name, image: op.image } %}{% include 'partials/card.twig' %}{% endfor %}
+            {% for op in other_portfolios %}{% set post = { url: op.url, name: op.name, image: op.image ? siteUrl ~ 'files/portfolio/' ~ op.image : '' } %}{% include 'partials/card.twig' %}{% endfor %}
         </div>
     </section>
     {% endif %}

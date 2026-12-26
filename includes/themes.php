@@ -537,7 +537,11 @@ function themeMarketInstall($slug)
 	if (!preg_match('/^[a-f0-9]{64}$/', (string) ($t['sha256'] ?? ''))) {
 		return ['ok' => false, 'error' => 'بصمة القالب في الفهرس غير صالحة'];
 	}
-	$dl = themeMarketFetch((string) $t['download'], 25 * 1024 * 1024, 60);
+	$prep = marketPrepareDownload('themes', $t);
+	if (!$prep['ok']) {
+		return ['ok' => false, 'error' => $prep['error'], 'code' => $prep['code'] ?? ''];
+	}
+	$dl = themeMarketFetch($prep['url'], 25 * 1024 * 1024, 60);
 	if ($dl['body'] === null) {
 		return ['ok' => false, 'error' => 'تعذّر تنزيل القالب: ' . $dl['error']];
 	}
@@ -561,6 +565,126 @@ function themeMarketInstall($slug)
 	}
 	logAction($was ? 'theme_store_update' : 'theme_store_install', ($was ? 'تحديث قالب من المتجر: ' : 'تثبيت قالب من المتجر: ') . $slug . ' ' . $t['version']);
 	return ['ok' => true, 'slug' => $slug, 'version' => $t['version'], 'updated' => $was, 'backup' => $res['backup'], 'warnings' => $st['warnings']];
+}
+
+
+/* ============================== تراخيص العناصر المدفوعة (جهة كل موقع) ============================== */
+
+/** مفاتيح التراخيص المحفوظة: settings.market_licenses = {"themes:slug": "OJ-…", "plugins:slug": "OJ-…"} */
+function marketLicenses()
+{
+	global $site;
+	$a = json_decode((string) ($site['market_licenses'] ?? ''), true);
+	return is_array($a) ? $a : [];
+}
+
+function marketLicenseFor($kind, $slug)
+{
+	return (string) (marketLicenses()[$kind . ':' . $slug] ?? '');
+}
+
+function marketLicenseSave($kind, $slug, $key)
+{
+	global $site;
+	$a = marketLicenses();
+	if ($key === '' || $key === null) {
+		unset($a[$kind . ':' . $slug]);
+	} else {
+		$a[$kind . ':' . $slug] = (string) $key;
+	}
+	$v = json_encode($a, JSON_UNESCAPED_SLASHES);
+	saveSetting('market_licenses', $v);
+	$site['market_licenses'] = $v;
+}
+
+function marketNormalizeKey($key)
+{
+	$k = strtoupper(preg_replace('/[^A-Za-z0-9-]/', '', (string) $key));
+	return preg_match('/^OJ(-[A-Z0-9]{4}){4}$/', $k) ? $k : '';
+}
+
+function marketInstallId()
+{
+	global $site;
+	$id = (string) ($site['install_id'] ?? '');
+	if (!preg_match('/^[a-f0-9-]{16,64}$/', $id)) {
+		$id = bin2hex(random_bytes(16));
+		saveSetting('install_id', $id);
+		$site['install_id'] = $id;
+	}
+	return $id;
+}
+
+function marketStoreBase($kind)
+{
+	return $kind === 'plugins' ? (function_exists('pluginMarketUrl') ? pluginMarketUrl() : '') : themeMarketUrl();
+}
+
+/**
+ * طلب لخادم التراخيص في المتجر: action = check | activate | deactivate
+ * @return array ['ok', 'code', 'error', 'license' => [...]|null]
+ */
+function marketLicenseCall($kind, $slug, $key, $action = 'check')
+{
+	global $site;
+	$base = marketStoreBase($kind);
+	if ($base === '') {
+		return ['ok' => false, 'code' => 'net', 'error' => 'المتجر غير متاح'];
+	}
+	$url = $base . 'api/v1/license.php?' . http_build_query(['action' => $action, 'kind' => $kind, 'slug' => $slug, 'key' => $key, 'site' => rtrim((string) $site['site_url'], '/') . '/', 'iid' => marketInstallId()]);
+	$r = themeMarketFetch($url, 65536, 20);
+	if ($r['body'] === null) {
+		return ['ok' => false, 'code' => 'net', 'error' => 'تعذّر الاتصال بخادم التراخيص: ' . $r['error']];
+	}
+	$j = json_decode((string) $r['body'], true);
+	if (!is_array($j)) {
+		return ['ok' => false, 'code' => 'net', 'error' => 'استجابة غير صالحة من خادم التراخيص'];
+	}
+	return ['ok' => !empty($j['status']), 'code' => (string) ($j['code'] ?? ''), 'error' => (string) ($j['message'] ?? ''), 'license' => is_array($j['license'] ?? null) ? $j['license'] : null];
+}
+
+/** أسعار العنصر من الفهرس للعرض: [['tier' => '1', 'price' => 29, 'label' => 'موقع واحد'], ...] + العملة */
+function marketPricesShape(array $item)
+{
+	if (empty($item['paid'])) {
+		return null;
+	}
+	$labels = ['1' => 'موقع واحد', '5' => '5 مواقع', 'unlimited' => 'مواقع غير محدودة'];
+	$out = [];
+	foreach ((array) ($item['prices'] ?? []) as $t => $p) {
+		if (isset($labels[$t]) && (float) $p > 0) {
+			$out[] = ['tier' => (string) $t, 'price' => (float) $p, 'label' => $labels[$t]];
+		}
+	}
+	return ['currency' => preg_replace('/[^A-Z]/', '', strtoupper((string) ($item['currency'] ?? 'USD'))), 'options' => $out];
+}
+
+/** رابط التنزيل للعنصر المدفوع: نفس رابط الفهرس الموقّع + المفتاح ورابط الموقع (البصمة تبقى من الفهرس) */
+function marketPaidDownloadUrl($url, $key)
+{
+	global $site;
+	return $url . (strpos($url, '?') === false ? '?' : '&') . http_build_query(['license' => $key, 'site' => rtrim((string) $site['site_url'], '/') . '/', 'iid' => marketInstallId()]);
+}
+
+/** قبل تنزيل عنصر مدفوع: يتحقق من الترخيص ويفعّله لهذا الموقع. يعيد ['ok', 'url', 'error', 'code'] */
+function marketPrepareDownload($kind, array $item)
+{
+	$url = (string) ($item['download'] ?? '');
+	if (empty($item['paid'])) {
+		return ['ok' => true, 'url' => $url];
+	}
+	$key = marketLicenseFor($kind, (string) $item['slug']);
+	if ($key === '') {
+		return ['ok' => false, 'code' => 'license_required', 'error' => 'هذا العنصر مدفوع: أدخل مفتاح الترخيص أولاً (زر «لديّ ترخيص»)، أو اشترِه من المتجر.'];
+	}
+	$r = marketLicenseCall($kind, (string) $item['slug'], $key, 'activate');
+	if (!$r['ok']) {
+		return ['ok' => false, 'code' => $r['code'] ?: 'license', 'error' => $r['error'] ?: 'الترخيص غير صالح'];
+	}
+	if (empty($r['license']['updates_active'])) {
+		return ['ok' => false, 'code' => 'expired', 'error' => 'انتهت فترة التحديثات لترخيص هذا العنصر. جدّد الترخيص من المتجر للحصول على الإصدارات الجديدة.'];
+	}
+	return ['ok' => true, 'url' => marketPaidDownloadUrl($url, $key)];
 }
 
 /** القوالب المثبّتة التي لها إصدار أحدث في آخر فهرس مخزَّن (بلا اتصال شبكة) */

@@ -95,6 +95,10 @@ if ($action === 'catalog') {
         return preg_match('#^https://#i', $u) ? ['url' => $u, 'caption' => mb_substr((string) ($sh['caption'] ?? ''), 0, 160)] : null;
       }, array_slice((array) ($p['screenshots'] ?? []), 0, 12)))),
       'updated' => (string) ($p['updated'] ?? ''),
+      'paid' => !empty($p['paid']),
+      'prices' => marketPricesShape($p),
+      'buy_url' => preg_match('#^https?://#i', (string) ($p['buy_url'] ?? '')) ? $p['buy_url'] : '',
+      'license' => marketLicenseFor('plugins', $s) !== '' ? substr(marketLicenseFor('plugins', $s), -4) : '',
       'state' => $state,
       'installed_version' => $inst['version'] ?? '',
       'active' => $inst ? pluginIsActive($s) : false,
@@ -102,6 +106,33 @@ if ($action === 'catalog') {
     ];
   }
   $out(['status' => true, 'store' => (string) ($cat['catalog']['store'] ?? ''), 'cached_at' => date('Y-m-d H:i', $cat['cached_at']), 'plugins' => $list] + $base);
+}
+
+
+if ($action === 'license') {
+  $slug = (string) ($in['slug'] ?? '');
+  if (!pluginSlugValid($slug)) {
+    $out(['status' => false, 'message' => 'معرّف غير صالح']);
+  }
+  $key = marketNormalizeKey($in['key'] ?? '');
+  if (!empty($in['remove'])) {
+    $old = marketLicenseFor('plugins', $slug);
+    if ($old !== '') {
+      marketLicenseCall('plugins', $slug, $old, 'deactivate');
+    }
+    marketLicenseSave('plugins', $slug, '');
+    $out(['status' => true, 'message' => 'تمت إزالة الترخيص من هذا الموقع وتحرير مقعده']);
+  }
+  if ($key === '') {
+    $out(['status' => false, 'message' => 'صيغة المفتاح غير صحيحة — مثال: OJ-ABCD-EFGH-JKLM-NPQR']);
+  }
+  $r = marketLicenseCall('plugins', $slug, $key, 'activate');
+  if (!$r['ok']) {
+    $out(['status' => false, 'message' => $r['error'] ?: 'تعذّر التحقق من الترخيص']);
+  }
+  marketLicenseSave('plugins', $slug, $key);
+  $l = $r['license'] ?: [];
+  $out(['status' => true, 'message' => 'تم تفعيل الترخيص لهذا الموقع' . (!empty($l['updates_until']) ? ' — التحديثات حتى ' . $l['updates_until'] : '') . (empty($l['updates_active']) ? ' (منتهية: جدّد للحصول على التحديثات)' : ''), 'license' => $l]);
 }
 
 if ($action === 'install') {
@@ -116,7 +147,7 @@ if ($action === 'install') {
     @unlink($lock);
   }
   if (!$r['ok']) {
-    $out(['status' => false, 'message' => $r['error']]);
+    $out(['status' => false, 'message' => $r['error'], 'code' => $r['code'] ?? '']);
   }
   $out(['status' => true, 'slug' => $r['slug'], 'version' => $r['version'], 'updated' => $r['updated'], 'active' => pluginIsActive($r['slug']),
     'warnings' => array_values(array_filter(array_merge($r['warnings'], [$r['warning']]))),

@@ -1,7 +1,7 @@
 <?php
 defined('OJUBA_BOOT') || require_once dirname(__DIR__, 2) . '/minimal.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
-include_once dirname(__DIR__, 2) . '/includes/config.php';
-include_once dirname(__DIR__, 2) . '/includes/functions.php';
+include_once 'includes/config.php';
+include_once 'includes/functions.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
@@ -26,7 +26,7 @@ if (isset($_GET['slug'])) {
 	$s = $rows[0];
 	echo json_encode([
 		'ok' => true,
-		'data' => [
+		'data' => (function_exists('apply_filters') ? apply_filters('ojuba_api_item', [
 			'id' => (int) $s['id'],
 			'slug' => $s['slug'],
 			'title' => unescapeSafe($apiLang === 'en' ? $s['name_en'] : $s['name']),
@@ -34,7 +34,15 @@ if (isset($_GET['slug'])) {
 			'image' => !empty($s['image']) ? ($site['site_url'] . 'files/services/' . $s['image']) : '',
 			'icon' => $s['icon'] ?? '',
 			'url' => routeUrl('service', $s['slug']),
-		],
+		], 'service', $s) : [
+			'id' => (int) $s['id'],
+			'slug' => $s['slug'],
+			'title' => unescapeSafe($apiLang === 'en' ? $s['name_en'] : $s['name']),
+			'description' => unescapeSafe($apiLang === 'en' ? ($s['description_en'] ?? '') : ($s['description'] ?? '')),
+			'image' => !empty($s['image']) ? ($site['site_url'] . 'files/services/' . $s['image']) : '',
+			'icon' => $s['icon'] ?? '',
+			'url' => routeUrl('service', $s['slug']),
+		]),
 	], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 	exit;
 }

@@ -1,7 +1,7 @@
 <?php
 defined('OJUBA_BOOT') || require_once dirname(__DIR__, 2) . '/minimal.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
-include_once dirname(__DIR__, 2) . '/includes/config.php';
-include_once dirname(__DIR__, 2) . '/includes/functions.php';
+include_once 'includes/config.php';
+include_once 'includes/functions.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
@@ -34,7 +34,7 @@ if (isset($_GET['id'])) {
 	}
 	echo json_encode([
 		'ok' => true,
-		'data' => [
+		'data' => (function_exists('apply_filters') ? apply_filters('ojuba_api_item', [
 			'id' => (int) $p['id'],
 			'title' => unescapeSafe($apiLang === 'en' ? $p['name_en'] : $p['name']),
 			'description' => unescapeSafe($apiLang === 'en' ? ($p['description_en'] ?? $p['description']) : $p['description']),
@@ -42,7 +42,15 @@ if (isset($_GET['id'])) {
 			'category' => $categoryName,
 			'demo_url' => $p['url'] ?? '',
 			'url' => routeUrl('portfolio', $p['id']),
-		],
+		], 'portfolio', $p) : [
+			'id' => (int) $p['id'],
+			'title' => unescapeSafe($apiLang === 'en' ? $p['name_en'] : $p['name']),
+			'description' => unescapeSafe($apiLang === 'en' ? ($p['description_en'] ?? $p['description']) : $p['description']),
+			'image' => !empty($p['image']) ? ($site['site_url'] . 'files/portfolio/' . $p['image']) : '',
+			'category' => $categoryName,
+			'demo_url' => $p['url'] ?? '',
+			'url' => routeUrl('portfolio', $p['id']),
+		]),
 	], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 	exit;
 }

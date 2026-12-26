@@ -56,6 +56,10 @@ if ($action === 'catalog') {
       'featured' => !empty($t['featured']),
       'changelog' => (string) ($t['changelog'] ?? ''),
       'updated' => (string) ($t['updated'] ?? ''),
+      'paid' => !empty($t['paid']),
+      'prices' => marketPricesShape($t),
+      'buy_url' => preg_match('#^https?://#i', (string) ($t['buy_url'] ?? '')) ? $t['buy_url'] : '',
+      'license' => marketLicenseFor('themes', $slug) !== '' ? substr(marketLicenseFor('themes', $slug), -4) : '',
       'state' => $state,
       'installed_version' => $iv,
       'active' => ($site['theme'] ?? '') === $slug,
@@ -67,6 +71,30 @@ if ($action === 'catalog') {
     return [$b['compat']['recommended'], $b['featured']] <=> [$a['compat']['recommended'], $a['featured']];
   });
   $out(['status' => true, 'store' => (string) ($cat['catalog']['store'] ?? ''), 'cached_at' => date('Y-m-d H:i', $cat['cached_at']), 'themes' => $list] + $base);
+}
+
+
+if ($action === 'license') {
+  $slug = themeSlugify($in['slug'] ?? '');
+  $key = marketNormalizeKey($in['key'] ?? '');
+  if (!empty($in['remove'])) {
+    $old = marketLicenseFor('themes', $slug);
+    if ($old !== '') {
+      marketLicenseCall('themes', $slug, $old, 'deactivate');
+    }
+    marketLicenseSave('themes', $slug, '');
+    $out(['status' => true, 'message' => 'تمت إزالة الترخيص من هذا الموقع وتحرير مقعده']);
+  }
+  if ($key === '') {
+    $out(['status' => false, 'message' => 'صيغة المفتاح غير صحيحة — مثال: OJ-ABCD-EFGH-JKLM-NPQR']);
+  }
+  $r = marketLicenseCall('themes', $slug, $key, 'activate');
+  if (!$r['ok']) {
+    $out(['status' => false, 'message' => $r['error'] ?: 'تعذّر التحقق من الترخيص']);
+  }
+  marketLicenseSave('themes', $slug, $key);
+  $l = $r['license'] ?: [];
+  $out(['status' => true, 'message' => 'تم تفعيل الترخيص لهذا الموقع' . (!empty($l['updates_until']) ? ' — التحديثات حتى ' . $l['updates_until'] : '') . (empty($l['updates_active']) ? ' (منتهية: جدّد للحصول على التحديثات)' : ''), 'license' => $l]);
 }
 
 if ($action === 'install') {
@@ -81,7 +109,7 @@ if ($action === 'install') {
     @unlink($lock);
   }
   if (!$r['ok']) {
-    $out(['status' => false, 'message' => $r['error']]);
+    $out(['status' => false, 'message' => $r['error'], 'code' => $r['code'] ?? '']);
   }
   $out(['status' => true, 'slug' => $r['slug'], 'version' => $r['version'], 'updated' => $r['updated'], 'backup' => $r['backup'], 'warnings' => $r['warnings'],
     'preview_url' => rtrim($site['site_url'], '/') . '/?start_preview=' . rawurlencode($r['slug']),

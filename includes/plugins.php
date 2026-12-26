@@ -712,7 +712,11 @@ function pluginMarketInstall($slug)
 	if (!preg_match('/^[a-f0-9]{64}$/', (string) ($p['sha256'] ?? ''))) {
 		return ['ok' => false, 'error' => 'بصمة الإضافة في الفهرس غير صالحة'];
 	}
-	$dl = themeMarketFetch((string) $p['download'], 25 * 1024 * 1024, 60);
+	$prep = marketPrepareDownload('plugins', $p);
+	if (!$prep['ok']) {
+		return ['ok' => false, 'error' => $prep['error'], 'code' => $prep['code'] ?? ''];
+	}
+	$dl = themeMarketFetch($prep['url'], 25 * 1024 * 1024, 60);
 	if ($dl['body'] === null) {
 		return ['ok' => false, 'error' => 'تعذّر تنزيل الإضافة: ' . $dl['error']];
 	}

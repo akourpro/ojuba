@@ -35,6 +35,7 @@ defined('OJUBA_BOOT') || require_once __DIR__ . '/autoload.php'; // بوتستر
             <div class="col-md-4"><a href="developers#landing">17. صفحات الهبوط</a></div>
             <div class="col-md-4"><a href="developers#store">18. نشر قالبك في متجر القوالب</a></div>
             <div class="col-md-4"><a href="developers#plugins">19. بناء إضافة برمجية (Plugin)</a></div>
+            <div class="col-md-4"><a href="developers#members">20. الأعضاء والعناصر المدفوعة</a></div>
         </div>
     </div>
 </div>
@@ -1127,6 +1128,11 @@ defined('OJUBA_BOOT') || require_once __DIR__ . '/autoload.php'; // بوتستر
                     <td>عقدة BlogPosting في JSON-LD صفحة المقال قبل بنائها — <code>apply_filters('ojuba_blog_schema', $article, $blog)</code> (مثال: استبدال <code>author</code> بالكاتب الفعلي، من الإصدار 1.3.5)</td>
                 </tr>
                 <tr>
+                    <td><code>ojuba_api_item</code></td>
+                    <td>Filter</td>
+                    <td>كل عنصر تُرجعه واجهة <code>api/v1</code> (مقال/صفحة/خدمة/عمل) — <code>apply_filters('ojuba_api_item', $item, $type, $row)</code>، تستخدمه إضافة «الأعضاء» لإخفاء نص المحتوى المقيّد (من الإصدار 1.4.0)</td>
+                </tr>
+                <tr>
                     <td><code>ojuba_render_vars</code></td>
                     <td>Filter</td>
                     <td>قبل عرض أي صفحة عامة عبر <code>safeRender()</code> مباشرة (يشمل الصفحة الرئيسية) — <code>apply_filters('ojuba_render_vars', $vars, $templateName)</code>، أقوى نقطة امتداد متاحة لأنها تتيح إضافة/تعديل أي متغيّر Twig لأي صفحة دون لمس أي ملف Twig أو PHP</td>
@@ -1323,6 +1329,40 @@ ojuba_add_admin_page('my-plugin', 'settings', [
             <li><strong>التحديث:</strong> رفع ZIP بنفس المعرّف يستبدل الإضافة بعد نسخة احتياطية في <code>backups/plugins/</code>، وتبقى على حالتها، ويُعاد تشغيل <code>install.php</code> إن كانت مفعّلة — فاجعله آمناً لإعادة التشغيل.</li>
             <li><strong>النشر في المتجر:</strong> أرسل الأرشيف لإدارة plugins.ojuba.net؛ تُراجَع الإضافة ثم تُنشر في المتجر. الفهرس موقّع بمفتاح المتجر (RSA-SHA256)، وكل موقع يتحقق من التوقيع ومن SHA-256 للملف قبل التثبيت.</li>
             <li>لا تعدّل ملفات النواة ولا تكتب خارج مجلد إضافتك أو <code>files/</code>؛ واستخدم أسماء جداول وإعدادات تبدأ بمعرّف إضافتك.</li>
+        </ul>
+    </div>
+</div>
+
+<div class="card mb-4" id="members">
+    <div class="card-body">
+        <h5 class="card-title">20. الأعضاء والعناصر المدفوعة</h5>
+        <h6 class="mt-3">إضافة «الأعضاء والعضويات» (members)</h6>
+        <p>إضافة مجانية في متجر الإضافات تضيف حسابات للزوار: تسجيل، دخول، تأكيد البريد، استعادة كلمة المرور، صفحة «حسابي» (<code>/p/members/account</code>)، وعضويات بمدة صلاحية، وتقييد أي مقال أو صفحة أو تصنيف أو خدمة أو عمل. صُمّمت لتكون أساساً لإضافات أخرى — استخدم دوالها بدل بناء نظام حسابات جديد:</p>
+        <pre class="bg-lighter p-3 rounded" dir="ltr"><code>if (function_exists('members_current')) {
+    $m = members_current();            // null أو [id, email, name, phone, lang, meta, levels[...]]
+    members_logged_in();               // true/false
+    members_has_level(['gold']);       // يملك عضوية «gold» سارية؟ (مصفوفة فارغة = أي عضو)
+    members_grant($memberId, 'gold', 30, 'my-plugin');  // منح/تمديد عضوية 30 يوماً (0 = دائمة)
+    members_create(['email' =&gt; ..., 'name' =&gt; ..., 'password' =&gt; ...]);
+    members_set_meta($memberId, 'my_key', $value);
+    members_url('login', $returnUrl);  // login | register | account | logout | forgot
+}
+add_action('members_registered', function ($id, $source) { /* ... */ }, 10, 2);
+add_action('members_level_granted', function ($memberId, $levelId, $expires) { /* ... */ }, 10, 3);
+add_filter('members_account_sections', function ($sections, $member) {
+    $sections[] = ['key' =&gt; 'orders', 'title' =&gt; 'طلباتي', 'html' =&gt; '...'];  // تبويب جديد في «حسابي»
+    return $sections;
+}, 10, 2);</code></pre>
+        <ul>
+            <li><strong>في القوالب:</strong> المتغيّر <code>current_member</code> متاح بكل صفحة (أو <code>null</code>)، و<code>members_urls.login|register|account|logout</code>، و<code>{{ hook('member_menu') }}</code> يطبع رابط «دخول» أو «حسابي». عند تقييد محتوى تستقبل صفحة العرض <code>members_locked = true</code> ويصبح <code>description</code> المقدمة + صندوق التسجيل.</li>
+            <li>الأحداث الأخرى: <code>members_login</code>، <code>members_logout</code>، <code>members_level_revoked</code>، <code>members_deleted</code>، <code>members_profile_saved</code>. وفلتر <code>members_admin_member_html</code> يضيف محتوى لصفحة العضو بلوحة التحكم.</li>
+            <li>الجلسة كوكي <code>ojmb_auth</code> مستقل عن جلسات لوحة التحكم، فيعمل في الصفحات وواجهات <code>api/plugin</code>.</li>
+        </ul>
+        <h6 class="mt-4">بيع قالب أو إضافة في المتجر</h6>
+        <ul>
+            <li>تحدد إدارة المتجر سعراً للعنصر بثلاث باقات: موقع واحد، 5 مواقع، غير محدود. يحصل المشتري على مفتاح <code dir="ltr">OJ-XXXX-XXXX-XXXX-XXXX</code> يعمل للأبد، مع تحديثات لمدة سنة.</li>
+            <li>في لوحة تحكم كل موقع: العنصر المدفوع يظهر بسعره وزر «شراء» و«لديّ ترخيص». الترخيص يُفعَّل لهذا الموقع ويستهلك مقعداً، ويمكن إزالته لتحرير المقعد. تنزيل العنصر المدفوع يتطلب ترخيصاً سارياً، والبصمة تبقى من الفهرس الموقّع.</li>
+            <li>لا يحتاج القالب أو الإضافة أي كود خاص ليكون مدفوعاً — الترخيص يُتحقق منه عند التنزيل والتحديث فقط.</li>
         </ul>
     </div>
 </div>

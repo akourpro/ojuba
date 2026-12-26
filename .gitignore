@@ -45,6 +45,11 @@ CLAUDE.md
 
 # خادم المتاجر الرسمية (styles/plugins.ojuba.net) — خاص، لا يُنشر
 /includes/store-server.php
+/includes/store-licenses.php
+/abma/storelicenses/
+/api/v1/license.php
+/api/v1/store-order.php
+/item.php
 /abma/themestore/
 /abma/pluginstore/
 /abma/api/themestore.php

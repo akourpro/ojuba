@@ -14,6 +14,31 @@
   var LANG = { ar: 'عربي', en: 'إنجليزي' };
   var data = null, filter = '', q = '', loading = false;
 
+  var money = function (n, cur) { var s = (Math.round(n * 100) / 100).toString(); var sym = { USD: '$', EUR: '€' }[cur]; return sym ? sym + s : s + ' ' + ({ SAR: 'ر.س', AED: 'د.إ', JOD: 'د.أ' }[cur] || cur); };
+  var priceFrom = function (x) { return x.prices && x.prices.options && x.prices.options.length ? money(x.prices.options[0].price, x.prices.currency) : ''; };
+  var priceList = function (x) { return x.prices ? x.prices.options.map(function (o) { return esc(o.label) + ': <b>' + esc(money(o.price, x.prices.currency)) + '</b>'; }).join(' · ') : ''; };
+  function licenseDialog(x, after) {
+    Swal.fire({
+      title: x.license ? 'ترخيص «' + esc(x.name) + '»' : 'أدخل مفتاح الترخيص',
+      html: '<div class="text-start" dir="rtl">' + (x.license ? '<p>هذا الموقع مفعّل بالترخيص المنتهي بـ <b dir="ltr">' + esc(x.license) + '</b>. يمكنك استبداله بمفتاح آخر أو إزالته (يحرّر مقعد هذا الموقع لموقع آخر).</p>'
+        : '<p>' + esc(x.name) + ' عنصر مدفوع: ' + priceList(x) + '</p><p class="small text-muted">بعد الشراء يصلك المفتاح على بريدك، ويظهر أيضاً في «تراخيصي» بحسابك على المتجر.</p>') +
+        '<input id="mlKey" class="swal2-input" dir="ltr" style="width:100%;margin:8px 0 0;letter-spacing:1px" placeholder="OJ-XXXX-XXXX-XXXX-XXXX" autocomplete="off"></div>',
+      showCancelButton: true, cancelButtonText: 'إغلاق', confirmButtonText: 'تفعيل الترخيص',
+      showDenyButton: !!x.license || !!x.buy_url, denyButtonText: x.license ? 'إزالة الترخيص' : 'شراء من المتجر', denyButtonColor: x.license ? '#d33' : '#6c757d',
+      preConfirm: function () { var v = (document.getElementById('mlKey').value || '').trim(); if (!v) { Swal.showValidationMessage('اكتب المفتاح'); return false; } return v; }
+    }).then(function (r) {
+      if (r.isDenied && !x.license) { window.open(x.buy_url, '_blank', 'noopener'); return; }
+      if (!r.isConfirmed && !r.isDenied) return;
+      Swal.fire({ title: 'جاري التحقق من الترخيص…', allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } });
+      api(r.isDenied ? { action: 'license', slug: x.slug, remove: 1 } : { action: 'license', slug: x.slug, key: r.value }).done(function (res) {
+        if (!res.status) return Swal.fire('تعذّر التفعيل', res.message || '', 'error');
+        Swal.fire({ icon: 'success', title: res.message, confirmButtonText: r.isDenied ? 'تم' : (x.state === 'installed' ? 'تم' : 'تثبيت الآن') }).then(function () {
+          if (!r.isDenied && x.state !== 'installed' && after) { x.license = 'ok'; after(x); } else { data = null; load(true); }
+        });
+      }).fail(function () { Swal.fire('تعذّر التفعيل', 'خطأ في الخادم', 'error'); });
+    });
+  }
+
   var showTab = function (name) {
     var store = name === 'store';
     document.getElementById('tplStore').hidden = !store;
@@ -85,6 +110,7 @@
 
   function actionBtn(t) {
     if (t.compat.blocking.length) return '<button type="button" class="btn btn-sm btn-outline-secondary" disabled>غير متوافق</button>';
+    if (t.paid && !t.license && t.state !== 'installed') return (t.buy_url ? '<a class="btn btn-sm btn-primary" href="' + esc(t.buy_url) + '" target="_blank" rel="noopener"><i class="mdi mdi-cart-outline"></i> شراء · ' + esc(priceFrom(t)) + '</a>' : '') + '<button type="button" class="btn btn-sm btn-outline-primary" data-tm="license" data-slug="' + esc(t.slug) + '"><i class="mdi mdi-key-outline"></i> لديّ ترخيص</button>';
     if (t.state === 'update') return '<button type="button" class="btn btn-sm btn-warning" data-tm="install" data-slug="' + esc(t.slug) + '"><i class="mdi mdi-update"></i> تحديث إلى ' + esc(t.version) + '</button>';
     if (t.state === 'installed') return t.active ? '<span class="btn btn-sm btn-success disabled">مفعّل</span>' : '<button type="button" class="btn btn-sm btn-outline-primary" data-tm="activate" data-slug="' + esc(t.slug) + '">تفعيل</button>';
     return '<button type="button" class="btn btn-sm btn-primary" data-tm="install" data-slug="' + esc(t.slug) + '"><i class="mdi mdi-download-outline"></i> تثبيت</button>';
@@ -94,6 +120,8 @@
     var tags = [];
     if (t.compat.recommended) tags.push('<span class="badge bg-label-primary">مقترح لنشاطك</span>');
     if (t.featured) tags.push('<span class="badge bg-label-warning">مميّز</span>');
+    if (t.paid) tags.push(t.license ? '<span class="badge bg-label-success"><i class="mdi mdi-key-variant"></i> مرخّص</span>' : '<span class="badge bg-label-info">مدفوع · من ' + esc(priceFrom(t)) + '</span>');
+    else tags.push('<span class="badge bg-label-secondary">مجاني</span>');
     if (t.state === 'installed') tags.push('<span class="badge bg-label-success">مثبّت</span>');
     if (t.state === 'update') tags.push('<span class="badge bg-label-danger">مثبّت ' + esc(t.installed_version || '') + ' · يوجد تحديث</span>');
     return '<div class="col-md-6 col-xl-4 mb-4"><div class="card h-100">' +
@@ -108,6 +136,7 @@
       '<div class="card-footer d-flex flex-wrap gap-2">' + actionBtn(t) +
         '<button type="button" class="btn btn-sm btn-outline-secondary" data-tm="details" data-slug="' + esc(t.slug) + '">التفاصيل</button>' +
         (t.demo_url ? '<a class="btn btn-sm btn-outline-secondary" href="' + esc(t.demo_url) + '" target="_blank" rel="noopener"><i class="mdi mdi-open-in-new"></i> تجربة حيّة</a>' : '') +
+        (t.paid && (t.license || t.state === 'installed') ? '<button type="button" class="btn btn-sm btn-text-secondary" data-tm="license" data-slug="' + esc(t.slug) + '"><i class="mdi mdi-key-outline"></i> الترخيص</button>' : '') +
       '</div></div></div>';
   }
 
@@ -157,6 +186,7 @@
       html: '<div class="text-start" dir="rtl">' +
         (t.screenshot ? '<img src="' + esc(t.screenshot) + '" alt="" style="width:100%;border-radius:12px;border:1px solid rgba(0,0,0,.08);margin-bottom:14px">' : '') +
         (t.description ? '<p>' + esc(t.description) + '</p>' : '') +
+        (t.paid ? '<p class="alert alert-info py-2 small">' + (t.license ? '<i class="mdi mdi-key-variant"></i> مرخّص لهذا الموقع.' : 'عنصر مدفوع — ' + priceList(t) + (t.buy_url ? ' · <a href="' + esc(t.buy_url) + '" target="_blank" rel="noopener">اشترِ من المتجر</a>' : '')) + '</p>' : '') +
         (t.screenshots && t.screenshots.length ? '<div class="d-flex gap-2 mb-3 pb-2" style="overflow-x:auto;scroll-snap-type:x mandatory">' + t.screenshots.map(function (s) {
           return '<a href="' + esc(s.url) + '" target="_blank" rel="noopener" style="flex:0 0 82%;scroll-snap-align:start;text-decoration:none"><img src="' + esc(s.url) + '" alt="' + esc(s.caption || '') + '" loading="lazy" style="width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top;border-radius:10px;border:1px solid rgba(127,127,127,.25)">' +
             (s.caption ? '<span class="d-block small text-muted mt-1">' + esc(s.caption) + '</span>' : '') + '</a>';
@@ -168,10 +198,11 @@
       showCancelButton: true, cancelButtonText: 'إغلاق',
       showConfirmButton: !c.blocking.length && t.state !== 'installed',
       confirmButtonText: t.state === 'update' ? 'تحديث الآن' : 'تثبيت'
-    }).then(function (r) { if (r.isConfirmed) install(t); });
+    }).then(function (r) { if (r.isConfirmed) { if (t.paid && !t.license) licenseDialog(t, install); else install(t); } });
   });
 
   $(document).on('click', '[data-tm="install"]', function () { var t = find(this.getAttribute('data-slug')); if (t) install(t); });
+  $(document).on('click', '[data-tm="license"]', function () { var t = find(this.getAttribute('data-slug')); if (t) licenseDialog(t, install); });
   $(document).on('click', '[data-tm="activate"]', function () { activate(this.getAttribute('data-slug')); });
 
   function install(t) {
@@ -186,7 +217,7 @@
       if (!r.isConfirmed) return;
       Swal.fire({ title: 'جاري التنزيل والتحقق…', text: 'لا تغلق الصفحة', allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } });
       api({ action: 'install', slug: t.slug }).done(function (res) {
-        if (!res.status) return Swal.fire('تعذّر التثبيت', res.message || '', 'error');
+        if (!res.status) { if (res.code === 'license_required') return licenseDialog(t, install); return Swal.fire('تعذّر التثبيت', res.message || '', 'error'); }
         Swal.fire({
           icon: 'success', title: res.message,
           html: (res.warnings && res.warnings.length ? '<div class="small text-start text-muted">' + res.warnings.map(esc).join('<br>') + '</div>' : '') +
