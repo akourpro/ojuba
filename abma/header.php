@@ -185,7 +185,7 @@ $ojSiteName = $site['name'] ?? 'أُعجوبة';
     <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png" />
     <link rel="icon" href="assets/img/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png" />
-    <link rel="stylesheet" href="assets/css/ojuba-admin.css?v=28" />
+    <link rel="stylesheet" href="assets/css/ojuba-admin.css?v=29" />
 
     <script src="assets/vendor/libs/jquery/jquery.js"></script>
     <script src="assets/js/ojuba-pjax-guard.js?v=1"></script>

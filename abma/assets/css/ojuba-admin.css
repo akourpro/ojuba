@@ -464,9 +464,9 @@ body.oj-body .note-editor.fullscreen { z-index: 100000 !important; }
 body.oj-body .note-dropdown-menu, body.oj-body .note-modal { z-index: 100001 !important; }
 body.oj-body .note-editor.note-frame { border-radius: 12px !important; border: 1px solid var(--oj-line) !important; box-shadow: none; }
 body.oj-body .note-editor .note-toolbar { border-radius: 12px 12px 0 0; background: var(--oj-surface-2) !important; border-bottom: 1px solid var(--oj-line) !important; padding: 6px 8px; }
-body.oj-body .note-editor .note-btn { border-radius: 8px !important; border-color: var(--oj-line) !important; background: var(--oj-surface) !important; min-height: 0; }
-body.oj-body .note-editor .note-btn { color: var(--oj-text) !important; }
-body.oj-body .note-editor .note-btn:hover { background: var(--oj-hover) !important; }
+body.oj-body .note-editor .note-btn:not(.note-color-btn) { border-radius: 8px !important; border-color: var(--oj-line) !important; background: var(--oj-surface) !important; min-height: 0; }
+body.oj-body .note-editor .note-btn:not(.note-color-btn) { color: var(--oj-text) !important; }
+body.oj-body .note-editor .note-btn:not(.note-color-btn):hover { background: var(--oj-hover) !important; }
 body.oj-body .note-editor .note-statusbar { background: var(--oj-surface-2) !important; border-top: 1px solid var(--oj-line) !important; }
 body.oj-body .note-editable { min-height: 160px; }
 
@@ -572,10 +572,10 @@ body.oj-body .oj-editor:not(.fullscreen) .note-toolbar { position: sticky; top: 
 body.oj-body .oj-editor .note-toolbar { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 10px !important; }
 body.oj-body .oj-editor .note-toolbar > .note-btn-group { margin: 0 !important; padding-inline-end: 6px; border-inline-end: 1px solid var(--oj-line); display: inline-flex; gap: 2px; }
 body.oj-body .oj-editor .note-toolbar > .note-btn-group:last-child { border: 0; }
-body.oj-body .oj-editor .note-btn { border: 0 !important; background: transparent !important; width: 34px; height: 34px; padding: 0 !important; display: inline-grid; place-items: center; font-size: 15px; border-radius: 8px !important; }
+body.oj-body .oj-editor .note-btn:not(.note-color-btn) { border: 0 !important; background: transparent !important; width: 34px; height: 34px; padding: 0 !important; display: inline-grid; place-items: center; font-size: 15px; border-radius: 8px !important; }
 body.oj-body .oj-editor .note-btn.dropdown-toggle, body.oj-body .oj-editor .note-current-style + .note-btn, body.oj-body .oj-editor .note-btn-group.note-style .note-btn { width: auto; padding: 0 10px !important; gap: 4px; display: inline-flex; align-items: center; }
 body.oj-body .oj-editor .note-btn .mdi { font-size: 18px; line-height: 1; }
-body.oj-body .oj-editor .note-btn:hover, body.oj-body .oj-editor .note-btn.active { background: var(--oj-primary-soft) !important; color: var(--oj-link) !important; }
+body.oj-body .oj-editor .note-btn:not(.note-color-btn):hover, body.oj-body .oj-editor .note-btn.active:not(.note-color-btn) { background: var(--oj-primary-soft) !important; color: var(--oj-link) !important; }
 body.oj-body .oj-editor .note-editing-area { background: #fff; }
 body.oj-body .oj-editor .note-editable { padding: 22px 26px !important; font-size: 1rem; line-height: 1.95; color: #23262f; font-family: inherit; }
 body.oj-body .oj-editor .note-editable h2 { font-size: 1.45rem; font-weight: 800; margin: 1.2em 0 .5em; }
@@ -828,3 +828,5 @@ html.dark-style body.oj-body .oj-editor .note-toolbar { background: rgba(32, 27,
 .ojlb-home.is-on { border-style: solid; border-color: color-mix(in srgb, var(--oj-primary) 45%, transparent); background: color-mix(in srgb, var(--oj-primary) 5%, transparent); }
 
 .oj-brand-mark img { display: block; object-fit: contain; }
+body.oj-body .note-editor .note-color-palette .note-color-btn { width: 20px; height: 20px; padding: 0 !important; margin: 0; border: 0 !important; border-radius: 0 !important; display: inline-block; vertical-align: top; }
+body.oj-body .note-editor .note-color-palette .note-color-btn:hover { transform: scale(1.2); position: relative; z-index: 1; }
