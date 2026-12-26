@@ -1,5 +1,11 @@
 <?php
 defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/minimal.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
+if (!login_check_admin()) {
+  http_response_code(403);
+  header('Content-Type: application/json; charset=utf-8');
+  echo json_encode(['status' => false, 'message' => 'غير مصرح لك بالوصول']);
+  exit;
+}
 header('Content-Type: application/json; charset=utf-8');
 
 $raw = file_get_contents('php://input');

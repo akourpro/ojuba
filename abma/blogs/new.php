@@ -204,6 +204,7 @@ if (isset($_POST['submit'])) {
                 </div>
             <?php endif; ?>
         </div>
+        <?php if (function_exists('do_action')) { do_action('ojuba_blog_form_fields', 0); } ?>
         <div class="pt-4">
             <?php $csrf->input(); ?>
             <button type="submit" name="submit" class="btn btn-primary me-sm-3 me-1 waves-effect waves-light" disabled><i class="mdi mdi-plus"></i> انشاء</button>

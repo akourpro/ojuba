@@ -155,6 +155,9 @@ if (isset($_GET['slug'])) {
         if ($bImage) {
             $bWebPage['primaryImageOfPage'] = ['@id' => $bPageUrl . '#primaryimage'];
         }
+        if (function_exists('apply_filters')) {
+            $bArticle = apply_filters('ojuba_blog_schema', $bArticle, $blog);
+        }
         $bSchemaJson = schemaGraphJson([schemaOrganization(), schemaWebSite(), $bWebPage, $bImage, schemaBreadcrumb($bPageUrl, $bCrumbs), $bArticle]);
 
 

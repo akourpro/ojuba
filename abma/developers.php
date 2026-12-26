@@ -1117,6 +1117,16 @@ defined('OJUBA_BOOT') || require_once __DIR__ . '/autoload.php'; // بوتستر
                     <td>بعد إنشاء/تعديل مقال — <code>do_action('ojuba_blog_saved', $blogId, $isNew)</code></td>
                 </tr>
                 <tr>
+                    <td><code>ojuba_blog_form_fields</code></td>
+                    <td>Action</td>
+                    <td>داخل نموذج إضافة/تعديل المقال قبل زر الحفظ مباشرة — <code>do_action('ojuba_blog_form_fields', $blogId)</code> (صفر في صفحة الإضافة). اطبع حقولك هنا واقرأها من <code>$_POST</code> في <code>ojuba_blog_saved</code> (من الإصدار 1.3.5)</td>
+                </tr>
+                <tr>
+                    <td><code>ojuba_blog_schema</code></td>
+                    <td>Filter</td>
+                    <td>عقدة BlogPosting في JSON-LD صفحة المقال قبل بنائها — <code>apply_filters('ojuba_blog_schema', $article, $blog)</code> (مثال: استبدال <code>author</code> بالكاتب الفعلي، من الإصدار 1.3.5)</td>
+                </tr>
+                <tr>
                     <td><code>ojuba_render_vars</code></td>
                     <td>Filter</td>
                     <td>قبل عرض أي صفحة عامة عبر <code>safeRender()</code> مباشرة (يشمل الصفحة الرئيسية) — <code>apply_filters('ojuba_render_vars', $vars, $templateName)</code>، أقوى نقطة امتداد متاحة لأنها تتيح إضافة/تعديل أي متغيّر Twig لأي صفحة دون لمس أي ملف Twig أو PHP</td>
