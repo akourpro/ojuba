@@ -157,6 +157,11 @@
       html: '<div class="text-start" dir="rtl">' +
         (t.screenshot ? '<img src="' + esc(t.screenshot) + '" alt="" style="width:100%;border-radius:12px;border:1px solid rgba(0,0,0,.08);margin-bottom:14px">' : '') +
         (t.description ? '<p>' + esc(t.description) + '</p>' : '') +
+        (t.screenshots && t.screenshots.length ? '<div class="d-flex gap-2 mb-3 pb-2" style="overflow-x:auto;scroll-snap-type:x mandatory">' + t.screenshots.map(function (s) {
+          return '<a href="' + esc(s.url) + '" target="_blank" rel="noopener" style="flex:0 0 82%;scroll-snap-align:start;text-decoration:none"><img src="' + esc(s.url) + '" alt="' + esc(s.caption || '') + '" loading="lazy" style="width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top;border-radius:10px;border:1px solid rgba(127,127,127,.25)">' +
+            (s.caption ? '<span class="d-block small text-muted mt-1">' + esc(s.caption) + '</span>' : '') + '</a>';
+        }).join('') + '</div>' : '') +
+        (t.demo_url ? '<p class="mb-2"><a class="btn btn-sm btn-outline-primary" href="' + esc(t.demo_url) + '" target="_blank" rel="noopener"><i class="mdi mdi-play-box-outline"></i> معاينة حية على الموقع التجريبي</a></p>' : '') +
         '<h6 class="mt-3">التوافق مع محتوى موقعك</h6><ul class="list-unstyled mb-3" style="line-height:2">' + rows.join('') + '</ul>' +
         (t.changelog ? '<h6>ما الجديد</h6><p class="small" style="white-space:pre-line">' + esc(t.changelog) + '</p>' : '') +
         '<p class="small text-muted mb-0">' + [t.author ? 'المصمم: ' + esc(t.author) : '', t.size ? 'الحجم: ' + (t.size / 1048576).toFixed(1) + ' ميجابايت' : '', t.downloads ? t.downloads + ' تثبيت' : ''].filter(Boolean).join(' · ') + '</p></div>',

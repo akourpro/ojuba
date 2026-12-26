@@ -47,6 +47,10 @@ if ($action === 'catalog') {
       'languages' => $t['languages'] ?? [],
       'demo_url' => preg_match('#^https?://#i', (string) ($t['demo_url'] ?? '')) ? $t['demo_url'] : '',
       'screenshot' => preg_match('#^https?://#i', (string) ($t['screenshot'] ?? '')) ? $t['screenshot'] : '',
+      'screenshots' => array_values(array_filter(array_map(function ($sh) {
+        $u = is_array($sh) ? (string) ($sh['url'] ?? '') : '';
+        return preg_match('#^https://#i', $u) ? ['url' => $u, 'caption' => mb_substr((string) ($sh['caption'] ?? ''), 0, 160)] : null;
+      }, array_slice((array) ($t['screenshots'] ?? []), 0, 12)))),
       'size' => (int) ($t['size'] ?? 0),
       'downloads' => (int) ($t['downloads'] ?? 0),
       'featured' => !empty($t['featured']),
