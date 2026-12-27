@@ -462,7 +462,7 @@ function themeMarketActivityFor($businessType)
 {
 	$m = ['person' => 'personal_portfolio', 'blog_site' => 'blog', 'news_site' => 'blog', 'sports_site' => 'blog',
 		'professional_service' => 'consulting_company', 'organization' => 'company', 'local_business' => 'company',
-		'restaurant' => 'company', 'store' => 'company', 'medical_business' => 'company', 'educational_organization' => 'company'];
+		'restaurant' => 'company', 'store' => 'company', 'medical_business' => 'company', 'educational_organization' => 'education'];
 	return $m[$businessType] ?? '';
 }
 

@@ -156,7 +156,7 @@ defined('OJUBA_BOOT') || require_once __DIR__ . '/autoload.php'; // بوتستر
         "certificates": false
     }
 }</code></pre>
-        <p class="text-muted">أنواع النشاط المستخدمة حالياً في معالج اختيار نوع النشاط: <code>personal_portfolio</code>, <code>blog</code>, <code>consulting_company</code>, <code>company</code>, <code>tech_company</code> — يمكنك استخدام قيمة جديدة، ستظهر ضمن تصنيف "أخرى" حتى تُضاف كتصنيف رسمي.</p>
+        <p class="text-muted">أنواع النشاط المستخدمة حالياً في معالج اختيار نوع النشاط: <code>personal_portfolio</code>, <code>blog</code>, <code>consulting_company</code>, <code>company</code>, <code>tech_company</code>, <code>education</code> (أكاديمي/تعليمي) — يمكنك استخدام قيمة جديدة، ستظهر ضمن تصنيف "أخرى" حتى تُضاف كتصنيف رسمي.</p>
         <p class="mb-0"><b>ملاحظة مهمة:</b> إن لم يوجد theme.json إطلاقاً، تُعتبر الوحدات التسع الأساسية (pages, blogs, services, portfolio, categories, contact, search, clients) مفعّلة تلقائياً، والوحدات الأحدث (team, testimonials, faq, stats, pricing, branches, certificates) معطّلة افتراضياً.</p>
 
         <h6 class="mt-4">مفتاح <code>data</code> (اختياري) — بيانات القالب والمصمم</h6>

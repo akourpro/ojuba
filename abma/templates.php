@@ -102,7 +102,7 @@ $themeUpdates = themeMarketUpdatesCached();
 </div>
 
 <script src="js/templates_import.js"></script>
-<script src="js/theme-market.js?v=6"></script>
+<script src="js/theme-market.js?v=7"></script>
 <script>
     $("span.active[data-name]").click(function() {
         name = $(this).data("name");

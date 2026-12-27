@@ -10,7 +10,7 @@
   };
   var toast = function (icon, title) { if (window.Swal) Swal.fire({ toast: true, position: 'top-end', icon: icon, title: title, showConfirmButton: false, timer: 2600 }); };
   var reload = function () { var u = new URL('templates?tab=store&r=' + Date.now(), location.href).href; if (window.OJ && OJ.go) OJ.go(u); else location.href = u; };
-  var ACT = { company: 'شركات', tech_company: 'منتجات تقنية', consulting_company: 'خدمات مهنية', blog: 'مدونات وأخبار', personal_portfolio: 'معارض شخصية', other: 'أخرى' };
+  var ACT = { company: 'شركات', tech_company: 'منتجات تقنية', consulting_company: 'خدمات مهنية', blog: 'مدونات وأخبار', personal_portfolio: 'معارض شخصية', education: 'أكاديمي', other: 'أخرى' };
   var LANG = { ar: 'عربي', en: 'إنجليزي' };
   var data = null, filter = '', q = '', loading = false;
 
