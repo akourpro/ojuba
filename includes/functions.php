@@ -938,7 +938,7 @@ function schemaGraphJson(array $nodes)
 		}
 		return is_string($v) ? mb_convert_encoding($v, 'UTF-8', 'UTF-8') : $v;
 	};
-	return json_encode($fix(['@context' => 'https://schema.org', '@graph' => $nodes]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+	return json_encode($fix(['@context' => 'https://schema.org', '@graph' => $nodes]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_HEX_TAG);
 }
 
 /** إعدادات الـschema الخاصة بالقالب النشط (مفتاح "schema" اختياري بـ theme.json). */

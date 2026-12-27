@@ -133,6 +133,10 @@ function safeRender($template, array $vars = [])
         $vars = apply_filters('ojuba_render_vars', $vars, $template);
     }
 
+    if (isset($vars['schema_json']) && is_string($vars['schema_json'])) {
+        $vars['schema_json'] = str_replace(['<', '>'], ['\u003c', '\u003e'], $vars['schema_json']);
+    }
+
     // باني النماذج: الكود المختصر [form:slug] داخل محتوى الصفحات/المقالات/الخدمات/الأعمال
     if (function_exists('formsShortcodes')) {
         foreach (['page', 'blog', 'service', 'portfolio'] as $__k) {
