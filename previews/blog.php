@@ -14,14 +14,14 @@ if (isset($_POST) and !empty($_POST)) {
     }
 
     // سحب الحقول وحمايتها
-    $name           = safer($_POST['name'] ?? '');
-    $name_en        = safer($_POST['name_en'] ?? '');
+    $name           = unescapeSafe(safer($_POST['name'] ?? ''));
+    $name_en        = unescapeSafe(safer($_POST['name_en'] ?? ''));
     $description    = $_POST['description'] ?? '';
     $description_en = $_POST['description_en'] ?? '';
     $slug           = safer($_POST['slug'] ?? '');
     $slug           = strtolower(preg_replace('/[^\p{Arabic}a-zA-Z0-9_-]+/u', '', $slug));
-    $tags           = safer($_POST['tags'] ?? '');
-    $tags_en        = safer($_POST['tags_en'] ?? '');
+    $tags           = unescapeSafe(safer($_POST['tags'] ?? ''));
+    $tags_en        = unescapeSafe(safer($_POST['tags_en'] ?? ''));
     $status         = safer($_POST['status'] ?? 'disabled');
 
     // تجهيز صورة المعاينة (إن وُجدت)

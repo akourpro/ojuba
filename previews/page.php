@@ -13,8 +13,8 @@ if (isset($_POST) and !empty($_POST)) {
         die();
     }
 
-    $name           = safer($_POST['name'] ?? '');
-    $name_en        = safer($_POST['name_en'] ?? '');
+    $name           = unescapeSafe(safer($_POST['name'] ?? ''));
+    $name_en        = unescapeSafe(safer($_POST['name_en'] ?? ''));
     $description    = $_POST['description'] ?? '';
     $description_en = $_POST['description_en'] ?? '';
     $slug           = safer($_POST['slug'] ?? '');
