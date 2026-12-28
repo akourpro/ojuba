@@ -191,6 +191,7 @@ RewriteRule ^wizard/?$ wizard.php [QSA,L]
 # Settings
 RewriteRule ^settings/?$ settings/settings.php [QSA,L]
 RewriteRule ^templates/?$ templates.php [QSA,L]
+RewriteRule ^customize/?$ customize.php [QSA,L]
 RewriteRule ^addons/?$ addons/index.php?lang= [QSA,L]
 RewriteRule ^theme-editor/?$ theme-editor/index.php [QSA,L]
 

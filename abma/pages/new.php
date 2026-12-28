@@ -7,11 +7,10 @@ if (isset($_POST['submit'])) {
     $name_en = safer($_POST['name_en']);
     $description = $_POST['description'];
     $description_en = $_POST['description_en'];
-    $slug = safer($_POST['slug']);
+    $slug = ojubaUniqueSlug('pages', $_POST['slug'] ?? '', [$_POST['name'] ?? '', $_POST['name_en'] ?? ''], 0, 'page');
     $status = safer($_POST['status']);
-    if (!empty($slug) and !empty($status) and $status != "") {
-        $slug = ojubaSlug($slug);
-        dbSelect("pages", "slug", "WHERE slug = ? LIMIT 1", [$slug]);
+    if (!empty($status) and $status != "") {
+        $countrows = 0;
         if ($countrows == 0) {
             $columns = "name, name_en, description, description_en, slug, status, date";
             $values = [$name, $name_en, $description, $description_en, $slug, $status, date("Y-m-d H:i:s")];
@@ -59,7 +58,7 @@ if (isset($_POST['submit'])) {
             </div>
             <div class="col-md-6">
                 <div class="form-floating form-floating-outline">
-                    <input type="text" class="form-control" name="slug" id="slug" data-id="" placeholder="أدخل اسم رابط الصفحة" onkeyup="this.value = this.value.replace(/\s+/g, '-').replace(/[^a-zA-Z0-9\u0621-\u063A\u0641-\u064A\u0660-\u0669\u0671-\u06D3_-]/g, '')" required>
+                    <input type="text" class="form-control" name="slug" id="slug" data-id="" placeholder="اتركه فارغاً ليُنشأ من العنوان" onkeyup="this.value = this.value.replace(/\s+/g, '-').replace(/[^a-zA-Z0-9\u0621-\u063A\u0641-\u064A\u0660-\u0669\u0671-\u06D3_-]/g, '')" required>
                     <label>اسم الرابط slug</label>
                     <div id="message"></div>
                 </div>
@@ -76,11 +75,11 @@ if (isset($_POST['submit'])) {
         </div>
         <div class="pt-4">
             <?php $csrf->input(); ?>
-            <button type="submit" name="submit" class="btn btn-primary me-sm-3 me-1 waves-effect waves-light" disabled><i class="mdi mdi-plus"></i> انشاء</button>
+            <button type="submit" name="submit" class="btn btn-primary me-sm-3 me-1 waves-effect waves-light"><i class="mdi mdi-plus"></i> انشاء</button>
             <button type="submit" name="preview" class="btn btn-secondary" formaction="../preview-page" formtarget="_blank" formnovalidate> معاينة </button>
         </div>
     </form>
 </div>
 
 <script src="js/editor.js?v=3"></script>
-<script src="js/pages.js"></script>
+<script src="js/pages.js?v=2"></script>

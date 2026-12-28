@@ -1,6 +1,6 @@
 {
     "name": "Naqsh",
-    "version": "3.0.0",
+    "version": "3.1.0",
     "requires": "1.3.0",
     "languages": [
         "ar",
@@ -32,5 +32,188 @@
         "stats": true,
         "branches": false,
         "certificates": false
+    },
+    "customize": {
+        "dark_selector": "html.dark",
+        "controls": [
+            {
+                "key": "ink",
+                "type": "color",
+                "label": "اللون الأساسي (النيلي)",
+                "label_en": "Primary (ink)",
+                "vars": [
+                    "--ink"
+                ],
+                "default": "#14213d",
+                "dark_default": "#18233f"
+            },
+            {
+                "key": "ink_2",
+                "type": "color",
+                "label": "درجة ثانية للأساسي",
+                "label_en": "Primary shade",
+                "vars": [
+                    "--ink-2"
+                ],
+                "default": "#22335a",
+                "dark_default": "#22305a"
+            },
+            {
+                "key": "gold",
+                "type": "color",
+                "label": "لون الزخرفة (الذهبي)",
+                "label_en": "Ornament (gold)",
+                "vars": [
+                    "--gold"
+                ],
+                "default": "#b8894a",
+                "dark_default": "#d0a565"
+            },
+            {
+                "key": "gold_2",
+                "type": "color",
+                "label": "الذهبي الفاتح",
+                "label_en": "Light gold",
+                "vars": [
+                    "--gold-2"
+                ],
+                "default": "#d8b77c",
+                "dark_default": "#e5c58e"
+            },
+            {
+                "key": "gold_ink",
+                "type": "color",
+                "label": "لون الروابط والتسميات",
+                "label_en": "Links and labels",
+                "vars": [
+                    "--gold-ink"
+                ],
+                "default": "#8a6230",
+                "dark_default": "#e5c58e"
+            },
+            {
+                "key": "teal",
+                "type": "color",
+                "label": "اللون المساعد",
+                "label_en": "Helper color",
+                "vars": [
+                    "--teal"
+                ],
+                "default": "#1f6f78",
+                "dark_default": "#4fb3bd"
+            },
+            {
+                "key": "bg",
+                "type": "color",
+                "label": "خلفية الصفحة",
+                "label_en": "Page background",
+                "vars": [
+                    "--bg"
+                ],
+                "default": "#f6f2ea",
+                "dark_default": "#0e1526"
+            },
+            {
+                "key": "bg_soft",
+                "type": "color",
+                "label": "الخلفية الثانوية",
+                "label_en": "Secondary background",
+                "vars": [
+                    "--bg-soft"
+                ],
+                "default": "#efe8db",
+                "dark_default": "#121b30"
+            },
+            {
+                "key": "surface",
+                "type": "color",
+                "label": "خلفية البطاقات",
+                "label_en": "Card background",
+                "vars": [
+                    "--surface"
+                ],
+                "default": "#ffffff",
+                "dark_default": "#16203a"
+            },
+            {
+                "key": "text",
+                "type": "color",
+                "label": "لون النص",
+                "label_en": "Text color",
+                "vars": [
+                    "--text"
+                ],
+                "default": "#1d2538",
+                "dark_default": "#e9e3d6"
+            },
+            {
+                "key": "muted",
+                "type": "color",
+                "label": "النص الخافت",
+                "label_en": "Muted text",
+                "vars": [
+                    "--muted"
+                ],
+                "default": "#646a78",
+                "dark_default": "#a3a9b8"
+            },
+            {
+                "key": "line",
+                "type": "color",
+                "label": "لون الحدود",
+                "label_en": "Borders",
+                "vars": [
+                    "--line"
+                ],
+                "default": "#e4dccd",
+                "dark_default": "#26324f"
+            },
+            {
+                "key": "font_head",
+                "type": "font",
+                "label": "خط العناوين الكبيرة",
+                "label_en": "Display font",
+                "vars": [
+                    "--f-head"
+                ],
+                "default": "Reem Kufi"
+            },
+            {
+                "key": "font_body",
+                "type": "font",
+                "label": "خط النص",
+                "label_en": "Body font",
+                "vars": [
+                    "--f-body"
+                ],
+                "default": "IBM Plex Sans Arabic"
+            },
+            {
+                "key": "radius",
+                "type": "range",
+                "label": "استدارة البطاقات",
+                "label_en": "Card radius",
+                "vars": [
+                    "--r"
+                ],
+                "min": 0,
+                "max": 32,
+                "unit": "px",
+                "default": 16
+            },
+            {
+                "key": "radius_lg",
+                "type": "range",
+                "label": "استدارة الأقسام الكبيرة",
+                "label_en": "Large radius",
+                "vars": [
+                    "--r-lg"
+                ],
+                "min": 0,
+                "max": 44,
+                "unit": "px",
+                "default": 26
+            }
+        ]
     }
 }

@@ -45,21 +45,19 @@ if ($countrows == 1) {
 
     $page['ago'] = ago($page['date'], true);
 
-    $schema = [
-        "@context" => "https://schema.org",
-        "@type" => "WebPage",
-        "name" => $page['name'],
-        "url" => routeUrl('page', $page['slug']),
-        "description" => str_replace(["\r\n", "\n", "\r", "    ", "'", '"'], '', strip_tags($page['description'])),
-        "inLanguage" => $lang['lang_code'],
-        "isPartOf" => [
-            "@type" => "WebSite",
-            "name" => $site['name'],
-            "url" => $site['site_url']
-        ]
-    ];
-
-    $schema_utf8 = utf8ize($schema);
+    // @graph موحّد: الجهة + الموقع + الصفحة (AboutPage لصفحة "من نحن") + مسار التنقل
+    $pgUrl = schemaPageUrl(routeUrl('page', $page['slug']));
+    $pgType = preg_match('/^(about|about-us|من-نحن|عن-.+)$/u', (string) $page['slug']) ? 'AboutPage' : 'WebPage';
+    $pgExtra = ["about" => schemaOrgRef(), "breadcrumb" => ["@id" => $pgUrl . "#breadcrumb"]];
+    if (!empty($page['date']) && strtotime($page['date'])) {
+        $pgExtra['datePublished'] = date('c', strtotime($page['date']));
+    }
+    $schema_json = schemaGraphJson([
+        schemaOrganization(),
+        schemaWebSite(),
+        schemaWebPage($pgUrl, $page['name'] . ' - ' . schemaSiteName(), schemaText($page['description'], 300), $pgType, $pgExtra),
+        schemaBreadcrumb($pgUrl, [[$page['name'], null]]),
+    ]);
 
     // Get all pages
     dbSelect("pages", "slug, name, name_en", "WHERE status = ? ORDER BY id DESC", ['active']);
@@ -79,7 +77,7 @@ if ($countrows == 1) {
     echo safeRender('pages.twig', [
         'no_header' => true,
         'page' => $page,
-        'schema_json' => json_encode($schema_utf8, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT),
+        'schema_json' => $schema_json,
         'pages' => $pages
     ]);
 } else {

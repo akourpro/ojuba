@@ -147,7 +147,7 @@ function safeRender($template, array $vars = [])
     }
 
     try {
-        return pluginsInjectHtml(maybeInjectSpa(maybeInjectPreviewBanner($twig->render($template, $vars))));
+        return pluginsInjectHtml(maybeInjectCustomize(maybeInjectSpa(maybeInjectPreviewBanner($twig->render($template, $vars)))));
     } catch (\Throwable $e) {
         error_log('[Twig] فشل عرض "' . $template . '": ' . $e->getMessage());
 
@@ -158,7 +158,7 @@ function safeRender($template, array $vars = [])
             $twig->setCache(false);
             $html = $twig->render($template, $vars);
             $twig->setCache($originalCache);
-            return pluginsInjectHtml(maybeInjectSpa(maybeInjectPreviewBanner($html)));
+            return pluginsInjectHtml(maybeInjectCustomize(maybeInjectSpa(maybeInjectPreviewBanner($html))));
         } catch (\Throwable $e2) {
             error_log('[Twig] فشل العرض مجدداً بعد تفريغ الكاش لـ "' . $template . '": ' . $e2->getMessage());
             if (!headers_sent()) {
@@ -185,7 +185,7 @@ function safeRenderLanding($landingHtml, array $vars = [])
     }
     try {
         $tpl = $twig->createTemplate('{% extends "base.twig" %}{% block content %}{{ landing_html|raw }}{% endblock %}', 'landing.twig');
-        return pluginsInjectHtml(maybeInjectSpa(maybeInjectPreviewBanner($tpl->render($vars))));
+        return pluginsInjectHtml(maybeInjectCustomize(maybeInjectSpa(maybeInjectPreviewBanner($tpl->render($vars)))));
     } catch (\Throwable $e) {
         error_log('[Twig] فشل عرض صفحة الهبوط: ' . $e->getMessage());
         return null;

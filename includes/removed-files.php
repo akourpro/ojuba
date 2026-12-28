@@ -1,0 +1,37 @@
+<?php
+defined('OJUBA_BOOT') || exit;
+// مولَّد تلقائياً بـ _tools/build-removed-files.py — لا تعدّله يدوياً.
+// ملفات حُذفت من السكربت في إصدارات سابقة، مع بصمات sha1 لنسخها الرسمية.
+return [
+	'abma/.user.ini' => ['3f6bbb482d4e645269046ec4c0e8c62d63b2184f', '8badb8d6ee9d8898d6bd316f02d0ffbf5a2d9e0b', 'f0141b6f6428ef9138d8dd06e5ffecb8199ee8ca'],
+	'abma/api/.htaccess' => ['1cc31b9c5e97e48c6064d9d46b62e59589c55b90', '31c5e26296d664ca114697ed44416298d0fbc2f6', 'ada6585e06e2b372f547636275f6c31eb9ffadeb', 'faaa82192528c79b55fa577396af5700e558b8cd'],
+	'abma/api/.user.ini' => ['2ace6a554884065f2c417c9b3f7c7f0d426bb345', 'c37ae05c2cf0cbe59d697f48f6ee7a6f4ae0616f'],
+	'abma/auth/.htaccess' => ['1cc31b9c5e97e48c6064d9d46b62e59589c55b90', '31c5e26296d664ca114697ed44416298d0fbc2f6', 'ada6585e06e2b372f547636275f6c31eb9ffadeb', 'faaa82192528c79b55fa577396af5700e558b8cd'],
+	'abma/auth/.user.ini' => ['2ace6a554884065f2c417c9b3f7c7f0d426bb345', '414cd98fb5800da9c8c3779177fed131329efc32'],
+	'api/.htaccess' => ['0a7b9ce67b3eb476352a552c62a5dfba941e368e', '31c5e26296d664ca114697ed44416298d0fbc2f6', 'cfcf99fc127489e06fda760e5d3f3d1c350db7b6', 'faaa82192528c79b55fa577396af5700e558b8cd'],
+	'api/.user.ini' => ['128d851272c6825135804dc2e32d5462d556ff10', '212868ae2b5333ee3349eb76d2f910de697ab302', 'beaa83f1b9e6f09888bf61deb7653eb880f61694'],
+	'css/flags.css' => ['8c781ade9730af6a308366de67d5fdb10b7a4876'],
+	'includes/lang/.htaccess' => ['1ae4de0ef0d2ee4d9008ac7b9c194a5727b228cf', '325cc7b91bc61147fb455e211237f007519e0911', '7dc9f8b50d7e16b7d3ee20ccd577340b59348867', 'faaa82192528c79b55fa577396af5700e558b8cd'],
+	'includes/lang/.user.ini' => ['2ace6a554884065f2c417c9b3f7c7f0d426bb345'],
+	'includes/libs/twig/composer.lock' => ['a67da9f56c775ddc63555202f8660ad983686962'],
+	'includes/libs/twig/vendor/symfony/polyfill-php80/LICENSE' => ['327476e6a6ddac2d6a896cd0bcffe23524bd21fd'],
+	'includes/libs/twig/vendor/symfony/polyfill-php80/Php80.php' => ['a84383bd262c017385115807572b08d255e6d0b1'],
+	'includes/libs/twig/vendor/symfony/polyfill-php80/PhpToken.php' => ['a32d6759cb17bdfb46909c2fe4c9fd97bf4efa4b'],
+	'includes/libs/twig/vendor/symfony/polyfill-php80/README.md' => ['cdf9b0f530b8b0435b277fada38d95a38ab960a2'],
+	'includes/libs/twig/vendor/symfony/polyfill-php80/Resources/stubs/Attribute.php' => ['47c6abc4ac611a90c5b2467dcb2ea538e007ba86'],
+	'includes/libs/twig/vendor/symfony/polyfill-php80/Resources/stubs/PhpToken.php' => ['e0e4bac5c82637b71bfdf01c897435f71d41cd02'],
+	'includes/libs/twig/vendor/symfony/polyfill-php80/Resources/stubs/Stringable.php' => ['e357f36e99e71a1ac08785024dd6fda3c0b6e50a'],
+	'includes/libs/twig/vendor/symfony/polyfill-php80/Resources/stubs/UnhandledMatchError.php' => ['84ba3b5c3e0a192c71d9dabad016b25f87206100'],
+	'includes/libs/twig/vendor/symfony/polyfill-php80/Resources/stubs/ValueError.php' => ['fed6a92720e1d9b3692ac59205e682bcb8648c27'],
+	'includes/libs/twig/vendor/symfony/polyfill-php80/bootstrap.php' => ['3739aee633bbf2d9e57a460e72a74025c9779bd8'],
+	'includes/libs/twig/vendor/symfony/polyfill-php80/composer.json' => ['db5edc9c9332661291fd739d2f1f7edc55c1b6a0'],
+	'includes/libs/twig/vendor/twig/twig/src/NodeVisitor/MacroAutoImportNodeVisitor.php' => ['0f0dc40b5ce47d6051bd391512c6528b9bc9d55d'],
+	'install/.user.ini' => ['2ace6a554884065f2c417c9b3f7c7f0d426bb345'],
+	'templates/default/assets/css/font/Workup-Bold.ttf' => ['81dc8e6e0066164f1b4c255206321da2ff7a643b'],
+	'templates/default/assets/css/font/Workup-Bold.woff2' => ['e9a967aaafdc4fb336990f75a4ffa4ae0627cb99'],
+	'templates/default/assets/css/font/Workup-Heavy.ttf' => ['1bcbb947477374694251cdeb52597671505ad692'],
+	'templates/default/assets/css/font/Workup-Heavy.woff2' => ['eb5d65b5e26b1490fe4fbce9726b71af763689a0'],
+	'templates/default/assets/css/font/Workup-Regular.ttf' => ['4f9a0b0835d3484dea901e9a0cba52381f5d7128'],
+	'templates/default/assets/css/font/Workup-Regular.woff2' => ['de4a727f1bfe1e5181956a99ef2c38b0d5f44807'],
+	'templates/default/assets/img/topo.svg' => ['8e892b713d98273503119d7fcca0f5e4fa95fcad'],
+];

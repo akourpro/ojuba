@@ -52,4 +52,4 @@
         </table>
     </div>
 </div>
-<script src="js/pages.js"></script>
+<script src="js/pages.js?v=2"></script>

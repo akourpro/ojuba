@@ -71,5 +71,5 @@ document.getElementById('ogRegenAll').addEventListener('click', function () {
     .then(function (r) { st.textContent = 'تم توليد ' + r.done + ' من ' + r.total + ' صورة مشاركة'; b.disabled = false; });
 });
 </script>
-<script src="js/portfolio.js"></script>
+<script src="js/portfolio.js?v=2"></script>
 <script src="js/tables.js"></script>

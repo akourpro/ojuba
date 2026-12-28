@@ -1366,3 +1366,26 @@ add_filter('members_account_sections', function ($sections, $member) {
         </ul>
     </div>
 </div>
+
+<div class="card mb-4" id="customize">
+    <div class="card-body">
+        <h5 class="card-title">21. تخصيص الألوان والخطوط (customize)</h5>
+        <p>أعلن متغيرات CSS التي يُسمح لصاحب الموقع بتغييرها في <code>theme.json</code>، فتظهر له صفحة <b>المظهر ▸ تخصيص الألوان والخطوط</b> بمعاينة مباشرة، دون أي كود إضافي في القالب. القيم تُحقن كـ <code>&lt;style id="ojCustomize"&gt;</code> قبل <code>&lt;/head&gt;</code>، والقيمة المطابقة للافتراضي لا تُكتب.</p>
+        <pre class="bg-lighter p-3 rounded" dir="ltr"><code>"customize": {
+  "dark_selector": "html.dark",
+  "controls": [
+    {"key": "accent", "type": "color", "label": "اللون الرئيسي", "label_en": "Accent",
+     "vars": ["--accent"], "default": "#7c5cff", "dark_default": "#a996ff"},
+    {"key": "accent_soft", "type": "derived", "from": "accent", "mix": 14, "vars": ["--accent-soft"]},
+    {"key": "font_body", "type": "font", "label": "خط النص", "vars": ["--f-body"], "default": "IBM Plex Sans Arabic"},
+    {"key": "radius", "type": "range", "label": "استدارة البطاقات", "vars": ["--radius"], "min": 0, "max": 32, "unit": "px", "default": 18}
+  ]
+}</code></pre>
+        <ul>
+            <li><strong>الأنواع:</strong> <code>color</code> (لون، و<code>dark_default</code> اختياري يُظهر حقلاً للوضع الليلي إن عرّفت <code>dark_selector</code>)، <code>derived</code> (يُحسب تلقائياً من لون آخر عبر <code>color-mix</code> بنسبة <code>mix</code> مع الشفافية)، <code>font</code> (خط من قائمة الخطوط العربية في Google Fonts، يُحمَّل تلقائياً بأوزانه)، <code>range</code> (رقم بوحدة <code>px</code>/<code>rem</code>/<code>em</code>/<code>%</code>).</li>
+            <li><strong>شرط القالب:</strong> يجب أن يستخدم القالب هذه المتغيرات فعلاً (<code>color: var(--accent)</code>، <code>font-family: var(--f-body)</code>) بدل القيم الثابتة. الألوان تُكتب على <code>:root</code> فلا تغلب ألوان الوضع الليلي، والخطوط والمقاسات على <code>:root,html[lang]</code>.</li>
+            <li><code>default</code> يجب أن يطابق قيمة المتغير في CSS القالب؛ ولخط القالب اكتب اسم العائلة الأولى فقط.</li>
+            <li>كل القوالب الرسمية (نقش، أخبار، نوفا، شفاء، أرينا، سُفرة، رحلة، مَدار، رِواق، مهارة) تدعم التخصيص؛ راجع أياً منها كمثال.</li>
+        </ul>
+    </div>
+</div>

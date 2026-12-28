@@ -843,3 +843,16 @@ body.oj-body .note-editor .note-color-palette .note-color-btn:hover { transform:
 @media (min-width: 992px) {
 	.oj-post-side { position: sticky; top: calc(var(--oj-top-h) + 16px); align-self: flex-start; max-height: calc(100vh - var(--oj-top-h) - 32px); overflow-y: auto; scrollbar-width: thin; }
 }
+
+.oj-cz .form-control-color{width:46px;height:38px;padding:4px;border-radius:10px;cursor:pointer}
+.oj-cz .cz-hex{direction:ltr;min-width:66px}
+.cz-preview-card{position:sticky;top:84px}
+.cz-frame-wrap{position:relative;background:var(--bs-gray-100,#f4f5fa);border-radius:12px;overflow:hidden}
+.cz-frame-wrap iframe{position:absolute;top:0;border:0;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.06)}
+@media (max-width:991px){.cz-preview-card{position:static}}
+
+.oj-ai-bar{display:flex;justify-content:flex-end;margin:4px 0 10px}
+.oj-ai-btn{display:inline-flex;align-items:center;gap:5px;border:1px dashed rgba(96,60,247,.45);background:rgba(96,60,247,.06);color:#603cf7;font-size:12.5px;font-weight:600;border-radius:999px;padding:3px 12px;cursor:pointer;transition:background .2s}
+.oj-ai-btn:hover{background:rgba(96,60,247,.14)}
+.oj-ai-btn:disabled{opacity:.7;cursor:wait}
+html.dark-style .oj-ai-btn,[data-bs-theme=dark] .oj-ai-btn{color:#a996ff;border-color:rgba(169,150,255,.45)}

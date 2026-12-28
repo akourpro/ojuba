@@ -94,6 +94,7 @@ $ojMenu = [
     ]],
     'design' => ['المظهر', [
         ['mdi-palette-swatch-outline', 'القوالب', 'templates', ['abma_templates'], $ojOwner, ($ojOwner && ($ojThemeUpd = count(themeMarketUpdatesCached()))) ? (string) $ojThemeUpd : null],
+        ['mdi-palette-outline', 'تخصيص الألوان والخطوط', 'customize', ['abma_customize'], $ojOwner],
         ['mdi-view-dashboard-edit-outline', 'ترتيب أقسام الرئيسية', 'home', ['home_index'], $ojOwner],
         ['mdi-code-tags', 'تحرير القالب', 'theme-editor', ['theme-editor_index'], $ojOwner],
         ['mdi-magic-staff', 'معالج نوع النشاط', 'wizard', ['abma_wizard'], $ojOwner],
@@ -185,7 +186,7 @@ $ojSiteName = $site['name'] ?? 'أُعجوبة';
     <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png" />
     <link rel="icon" href="assets/img/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png" />
-    <link rel="stylesheet" href="assets/css/ojuba-admin.css?v=30" />
+    <link rel="stylesheet" href="assets/css/ojuba-admin.css?v=33" />
 
     <script src="assets/vendor/libs/jquery/jquery.js"></script>
     <script src="assets/js/ojuba-pjax-guard.js?v=1"></script>

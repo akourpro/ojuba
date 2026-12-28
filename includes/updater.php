@@ -900,6 +900,35 @@ function updaterCleanupObsoleteFiles($rootDir = null)
 			}
 		}
 	}
+	// ملفات حذفها السكربت في إصدارات سابقة (includes/removed-files.php، مولَّد من وسوم GitHub):
+	// يُحذف الملف فقط إن طابقت بصمته sha1 نسخة رسمية — أي ملف عدّله صاحب الموقع يبقى كما هو.
+	$listFile = $rootDir . 'includes/removed-files.php';
+	$list = is_file($listFile) ? (include $listFile) : [];
+	if (is_array($list)) {
+		$protected = updaterDefaultExcludes();
+		foreach ($list as $rel => $hashes) {
+			$rel = ltrim(str_replace('\\', '/', (string) $rel), '/');
+			if ($rel === '' || strpos($rel, '..') !== false) continue;
+			$skip = false;
+			foreach ($protected as $ex) {
+				$ex = rtrim($ex, '/');
+				if ($rel === $ex || strpos($rel, $ex . '/') === 0) { $skip = true; break; }
+			}
+			if ($skip || strpos($rel, 'plugins/') === 0) continue;
+			$p = $rootDir . $rel;
+			if (!is_file($p) || is_link($p)) continue;
+			if (!in_array(sha1_file($p), (array) $hashes, true)) continue;
+			if (@unlink($p)) {
+				$removed++;
+				// إزالة المجلدات التي أصبحت فارغة (حتى جذر الموقع فقط)
+				$dir = dirname($p);
+				while (strlen($dir) > strlen($rootDir) && is_dir($dir) && count(scandir($dir)) === 2) {
+					@rmdir($dir);
+					$dir = dirname($dir);
+				}
+			}
+		}
+	}
 	// .htaccess بجذر abma من الإصدارات القديمة قد يبقى بأسطر php_value إن فشل استبداله
 	foreach (['.htaccess', 'abma/.htaccess'] as $rel) {
 		$p = $rootDir . $rel;

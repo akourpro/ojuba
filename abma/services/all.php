@@ -56,5 +56,5 @@
   </div>
 </div>
 
-<script src="js/services.js"></script>
+<script src="js/services.js?v=2"></script>
 <script src="js/tables.js"></script>

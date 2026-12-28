@@ -79,13 +79,13 @@ $schema = [
         "@type" => "SportsTeam",
         "name" => $match['team_away'],
     ],
-    "url" => $match['url'],
-    "organizer" => [
-        "@type" => businessSchemaType(),
-        "name" => $site['name'],
-        "url" => $site['site_url'],
-    ],
+    "url" => schemaPageUrl($match['url']),
+    "@id" => schemaPageUrl($match['url']) . "#event",
+    "organizer" => schemaOrgRef(),
+    "mainEntityOfPage" => ["@id" => schemaPageUrl($match['url']) . "#webpage"],
 ];
+if (!empty($match['team_home_logo'])) $schema['homeTeam']['logo'] = $match['team_home_logo'];
+if (!empty($match['team_away_logo'])) $schema['awayTeam']['logo'] = $match['team_away_logo'];
 
 if (!empty($match['competition'])) {
     $schema['superEvent'] = [
@@ -114,10 +114,23 @@ if ($match['match_status'] === 'finished' && $match['score_home'] !== null && $m
         : "Final score: {$match['score_home']} - {$match['score_away']}";
 }
 
-$schema_utf8 = utf8izeMatchView($schema);
+// @graph موحّد: الجهة + الموقع + الصفحة + مسار التنقل + الحدث
+$mUrl = schemaPageUrl($match['url']);
+$matchesLabel = ($_COOKIE['lang'] == "ar") ? 'المباريات' : 'Matches';
+$schema_json = schemaGraphJson([
+    schemaOrganization(),
+    schemaWebSite(),
+    schemaWebPage($mUrl, $schema['name'] . ' - ' . schemaSiteName(), $schema['description'] ?? '', 'WebPage', [
+        "mainEntity" => ["@id" => $mUrl . "#event"],
+        "breadcrumb" => ["@id" => $mUrl . "#breadcrumb"],
+    ]),
+    schemaBreadcrumb($mUrl, [[$matchesLabel, routeUrl('matches')], [$schema['name'], null]]),
+    $schema,
+]);
+
 
 echo safeRender('matches/view.twig', [
     'match' => $match,
     'related_articles' => $related_articles,
-    'schema_json' => json_encode($schema_utf8, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT),
+    'schema_json' => $schema_json,
 ]);

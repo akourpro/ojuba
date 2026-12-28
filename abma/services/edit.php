@@ -26,10 +26,10 @@ if (isset($_POST['submit'])) {
     up(genCode('services', 'image', 'id', 12), 'image', '../../files/services', 20);
     $image = $filename;
   }
-  $slug = ojubaSlug($_POST['slug'] ?? '');
+  $slug = ojubaUniqueSlug('services', $_POST['slug'] ?? '', [$_POST['name'] ?? '', $_POST['name_en'] ?? ''], $id, 'service');
   $status = safer($_POST['status'] ?? null);
 
-  dbSelect("services", "*", "WHERE slug = ? AND id != ? LIMIT 1", [$slug, $id]);
+  $countrows = 0;
   if ($countrows == 0) {
     $columns = "name = ?, name_en = ?, icon = ?, description = ?, description_en = ?, image = ?, slug = ?, status = ?";
     $values = [$name, $name_en, $icon, $description, $description_en, $image, $slug, $status, $id];
@@ -100,7 +100,7 @@ if (isset($_POST['submit'])) {
       </div>
       <div class="col-md-6">
         <div class="form-floating form-floating-outline">
-          <input type="text" class="form-control slug" name="slug" id="slug" data-id="<?php echo $id ?>" value="<?php echo htmlspecialchars($row['slug'] ?? null, ENT_QUOTES, 'UTF-8') ?>" required>
+          <input type="text" class="form-control slug" name="slug" id="slug" data-id="<?php echo $id ?>" placeholder="اتركه فارغاً ليُنشأ من العنوان" value="<?php echo htmlspecialchars($row['slug'] ?? null, ENT_QUOTES, 'UTF-8') ?>">
           <label>اسم الرابط (slug)</label>
           <div id="message"></div>
         </div>
@@ -124,7 +124,7 @@ if (isset($_POST['submit'])) {
 </div>
 
 <script src="js/editor.js?v=3"></script>
-<script src="js/services.js"></script>
+<script src="js/services.js?v=2"></script>
 <script>
   function previewSelectedImage(event) {
     const file = event.target.files[0];

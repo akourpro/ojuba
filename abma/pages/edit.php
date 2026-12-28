@@ -14,11 +14,10 @@ if (isset($_POST['submit'])) {
     $name_en = safer($_POST['name_en']);
     $description = $_POST['description'];
     $description_en = $_POST['description_en'];
-    $slug = safer($_POST['slug']);
+    $slug = ojubaUniqueSlug('pages', $_POST['slug'] ?? '', [$_POST['name'] ?? '', $_POST['name_en'] ?? ''], $id, 'page');
     $status = safer($_POST['status']);
-    if (!empty($slug) and !empty($status) and $status != "") {
-        $slug = ojubaSlug($slug);
-        dbSelect("pages", "slug", "WHERE slug = ? AND id != ? LIMIT 1", [$slug, $id]);
+    if (!empty($status) and $status != "") {
+        $countrows = 0;
         if ($countrows == 0) {
             $columns = "name = ?, name_en = ?, description = ?, description_en = ?, slug = ?, status = ?";
             $values = [$name, $name_en, $description, $description_en, $slug, $status, $id];
@@ -67,7 +66,7 @@ pagesEnsureUtf8();
             </div>
             <div class="col-md-6">
                 <div class="form-floating form-floating-outline">
-                    <input type="text" class="form-control" name="slug" id="slug" data-id="<?php echo $id; ?>" placeholder="أدخل اسم رابط الصفحة" onkeyup="this.value = this.value.replace(/\s+/g, '-').replace(/[^a-zA-Z0-9\u0621-\u063A\u0641-\u064A\u0660-\u0669\u0671-\u06D3_-]/g, '')" value="<?php echo $page['slug'] ?>" required>
+                    <input type="text" class="form-control" name="slug" id="slug" data-id="<?php echo $id; ?>" placeholder="اتركه فارغاً ليُنشأ من العنوان" onkeyup="this.value = this.value.replace(/\s+/g, '-').replace(/[^a-zA-Z0-9\u0621-\u063A\u0641-\u064A\u0660-\u0669\u0671-\u06D3_-]/g, '')" value="<?php echo $page['slug'] ?>">
                     <label>اسم الرابط slug</label>
                     <div id="message"></div>
                 </div>
@@ -91,4 +90,4 @@ pagesEnsureUtf8();
 </div>
 
 <script src="js/editor.js?v=3"></script>
-<script src="js/pages.js"></script>
+<script src="js/pages.js?v=2"></script>

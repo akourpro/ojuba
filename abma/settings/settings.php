@@ -84,6 +84,17 @@ if (isset($_POST['submit'])) {
         if ($tickerSpeed > 120) $tickerSpeed = 120;
         saveSetting('ticker_speed', $tickerSpeed);
 
+        // الذكاء الاصطناعي (الترجمة): المفتاح لا يُعرض بعد حفظه، والحقل الفارغ يُبقي المفتاح الحالي
+        $aiProv = (string) ($_POST['ai_provider'] ?? '');
+        saveSetting('ai_provider', isset(aiProviders()[$aiProv]) ? $aiProv : '');
+        $aiModel = trim((string) ($_POST['ai_model'] ?? ''));
+        saveSetting('ai_model', preg_match('/^[a-zA-Z0-9._:\/-]{2,80}$/', $aiModel) ? $aiModel : '');
+        if (!empty($_POST['ai_key_remove'])) {
+            saveSetting('ai_api_key', '');
+        } elseif (trim((string) ($_POST['ai_api_key'] ?? '')) !== '') {
+            saveSetting('ai_api_key', trim((string) $_POST['ai_api_key']));
+        }
+
         $pingBefore = (string) ($site['ojuba_ping'] ?? '0') === '1';
         $pingNow = isset($_POST['ojuba_ping']);
         saveSetting('ojuba_ping', $pingNow ? '1' : '0');
@@ -478,6 +489,56 @@ if (isset($_POST['submit'])) {
             <label class="form-check-label" for="ojubaPingSwitch">إرسال إشعار لموقع أُعجوبة عند التثبيت وبعد كل تحديث</label>
         </div>
         <small class="form-text text-muted d-block mt-1">يُرسل فقط: رابط الموقع واسمه ولغته ونوع نشاطه وإصدار السكربت وإصدار PHP، لنعرف عدد المواقع التي تستخدم أُعجوبة وإصداراتها. لا يُرسل أي بريد أو اسم مستخدم أو كلمة مرور.</small>
+
+        <hr class="my-4 mx-n4">
+        <h6>9. الذكاء الاصطناعي (ترجمة المحتوى)</h6>
+        <p class="text-muted small mb-3">يُظهر زر «ترجم» بجانب حقول المحتوى العربية والإنجليزية في كل صفحات لوحة التحكم. ضع مفتاح API من حسابك لدى المزوّد؛ يُرسَل النص المطلوب ترجمته فقط عند ضغط الزر، وتُحسب التكلفة على حسابك لديه.</p>
+        <?php $aiList = aiProviders(); $aiHasKey = trim((string) ($site['ai_api_key'] ?? '')) !== ''; ?>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="form-floating form-floating-outline">
+                    <select class="form-select" name="ai_provider" id="aiProvider">
+                        <option value="">معطّل</option>
+                        <?php foreach ($aiList as $aiK => $aiP): ?>
+                        <option value="<?php echo $aiK ?>" data-model="<?php echo htmlspecialchars($aiP['model']) ?>" data-keys="<?php echo htmlspecialchars($aiP['keys_url']) ?>" <?php if (($site['ai_provider'] ?? '') === $aiK) echo 'selected'; ?>><?php echo htmlspecialchars($aiP['label']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <label>المزوّد</label>
+                </div>
+            </div>
+            <div class="col-md-5">
+                <div class="form-floating form-floating-outline">
+                    <input type="password" class="form-control" name="ai_api_key" id="aiKey" autocomplete="new-password" dir="ltr" placeholder="<?php echo $aiHasKey ? 'محفوظ — اتركه فارغاً للإبقاء عليه' : 'API key' ?>">
+                    <label>مفتاح API <?php if ($aiHasKey): ?><span class="badge bg-label-success">محفوظ</span><?php endif; ?></label>
+                </div>
+                <small class="form-text text-muted"><a href="#" id="aiKeysLink" target="_blank" rel="noopener">احصل على مفتاح من المزوّد</a><?php if ($aiHasKey): ?> · <label class="ms-1"><input type="checkbox" name="ai_key_remove" value="1"> حذف المفتاح المحفوظ</label><?php endif; ?></small>
+            </div>
+            <div class="col-md-3">
+                <div class="form-floating form-floating-outline">
+                    <input type="text" class="form-control" name="ai_model" id="aiModel" dir="ltr" value="<?php echo htmlspecialchars((string) ($site['ai_model'] ?? '')) ?>" placeholder="">
+                    <label>النموذج (اختياري)</label>
+                </div>
+                <small class="form-text text-muted">فارغ = الافتراضي: <code id="aiModelDef"></code></small>
+            </div>
+        </div>
+        <?php if (aiEnabled()): ?>
+        <button type="button" class="btn btn-sm btn-outline-primary mt-3" id="aiTest" data-no-pjax><i class="mdi mdi-flask-outline"></i> اختبار المفتاح</button>
+        <?php endif; ?>
+        <script>
+        (function () {
+            var sel = document.getElementById('aiProvider'), def = document.getElementById('aiModelDef'), link = document.getElementById('aiKeysLink'), model = document.getElementById('aiModel');
+            function upd() { var o = sel.options[sel.selectedIndex]; def.textContent = o.getAttribute('data-model') || '—'; model.placeholder = o.getAttribute('data-model') || ''; link.href = o.getAttribute('data-keys') || '#'; link.style.display = o.value ? '' : 'none'; }
+            sel.addEventListener('change', upd); upd();
+            var t = document.getElementById('aiTest');
+            if (t) t.addEventListener('click', function () {
+                t.disabled = true;
+                $.ajax({ type: 'POST', url: 'api/ai', dataType: 'json', contentType: 'application/json', headers: { '_csrf': $('meta[name="_csrf"]').attr('content') }, data: JSON.stringify({ action: 'test' }) })
+                    .done(function (r) { Swal.fire({ icon: r.status ? 'success' : 'error', title: r.status ? 'يعمل' : 'لم ينجح', text: r.message }); })
+                    .fail(function () { Swal.fire({ icon: 'error', title: 'تعذّر الاختبار' }); })
+                    .always(function () { t.disabled = false; });
+            });
+        })();
+        </script>
 
         <div class="pt-4">
             <?php $csrf->input(); ?>

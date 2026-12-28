@@ -4,6 +4,8 @@ include_once 'includes/hooks.php';
 include_once __DIR__ . '/forms.php'; // باني النماذج (دوال فقط)
 include_once __DIR__ . '/landing.php'; // باني صفحات الهبوط (دوال فقط)
 include_once __DIR__ . '/themes.php'; // فحص/تثبيت القوالب + متجر القوالب (دوال فقط)
+include_once __DIR__ . '/customize.php'; // محرّر ألوان وخطوط القوالب (دوال فقط)
+include_once __DIR__ . '/ai.php'; // ترجمة المحتوى بالذكاء الاصطناعي (دوال فقط)
 include_once __DIR__ . '/plugins.php'; // الإضافات البرمجية + متجر الإضافات (دوال فقط؛ التحميل في آخر الملف)
 if (is_file(__DIR__ . '/store-server.php')) {
 	include_once __DIR__ . '/store-server.php'; // خادم المتاجر الرسمية فقط (غير موجود بالسكربت المنشور)
@@ -516,19 +518,29 @@ function ojubaSlug($s)
  */
 function blogUniqueSlug($slug, $titles = [], $excludeId = 0)
 {
+	return ojubaUniqueSlug('blogs', $slug, $titles, $excludeId, 'post');
+}
+
+/**
+ * رابط فريد لأي جدول محتوى يملك عمود slug (blogs/pages/services/portfolio).
+ * فارغ = يُشتق من العناوين بالترتيب، والتكرار يضيف -2, -3...
+ */
+function ojubaUniqueSlug($table, $slug, $titles = [], $excludeId = 0, $fallbackPrefix = 'item')
+{
+	global $con;
+	if (!in_array($table, ['blogs', 'pages', 'services', 'portfolio'], true)) return ojubaSlug($slug);
 	$base = ojubaSlug($slug);
 	if ($base === '') {
 		foreach ((array) $titles as $t) {
-			$base = ojubaSlug($t);
+			$base = ojubaSlug(html_entity_decode(strip_tags((string) $t), ENT_QUOTES, 'UTF-8'));
 			if ($base !== '') break;
 		}
 	}
-	if ($base === '') $base = 'post-' . date('YmdHis');
-	$base = mb_substr($base, 0, 170, 'UTF-8');
+	if ($base === '') $base = $fallbackPrefix . '-' . date('YmdHis');
+	$base = trim(mb_substr($base, 0, 170, 'UTF-8'), '-');
 	$candidate = $base;
 	for ($n = 2; $n < 1000; $n++) {
-		global $con;
-		$q = $con->prepare("SELECT id FROM blogs WHERE slug = ? AND id != ? LIMIT 1");
+		$q = $con->prepare("SELECT id FROM `$table` WHERE slug = ? AND id != ? LIMIT 1");
 		$q->execute([$candidate, (int) $excludeId]);
 		if (!$q->fetch()) return $candidate;
 		$candidate = $base . '-' . $n;

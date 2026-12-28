@@ -14,9 +14,9 @@ if (isset($_POST['submit'])) {
   $icon = safer($_POST['icon'] ?? null);
   $description = $_POST['description'] ?? null;
   $description_en = $_POST['description_en'] ?? null;
-  $slug = ojubaSlug($_POST['slug'] ?? '');
+  $slug = ojubaUniqueSlug('services', $_POST['slug'] ?? '', [$_POST['name'] ?? '', $_POST['name_en'] ?? ''], 0, 'service');
 
-  dbSelect("services", "slug", "WHERE slug = ? LIMIT 1", [$slug]);
+  $countrows = 0;
   if ($countrows == 0) {
     $image = null;
     if (!empty($_FILES['image']['name'])) {
@@ -81,7 +81,7 @@ if (isset($_POST['submit'])) {
       </div>
       <div class="col-md-6">
         <div class="form-floating form-floating-outline">
-          <input type="text" class="form-control slug" id="slug" value="<?php echo $slug ?? '' ?>" name="slug" placeholder="اسم الرابط (slug)" required>
+          <input type="text" class="form-control slug" id="slug" value="<?php echo $slug ?? '' ?>" name="slug" placeholder="اتركه فارغاً ليُنشأ من العنوان">
           <label>اسم الرابط (slug)</label>
           <div id="message"></div>
         </div>
@@ -98,11 +98,11 @@ if (isset($_POST['submit'])) {
     </div>
     <div class="pt-4">
       <?php $csrf->input(); ?>
-      <button type="submit" name="submit" class="btn btn-primary" disabled><i class="mdi mdi-plus"></i> حفظ</button>
+      <button type="submit" name="submit" class="btn btn-primary"><i class="mdi mdi-plus"></i> حفظ</button>
       <button type="submit" name="preview" class="btn btn-secondary" formaction="../preview-service" formtarget="_blank" formnovalidate> معاينة </button>
     </div>
   </form>
 </div>
 
 <script src="js/editor.js?v=3"></script>
-<script src="js/services.js"></script>
+<script src="js/services.js?v=2"></script>

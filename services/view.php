@@ -51,41 +51,33 @@ if (isset($_GET['slug'])) {
         $shortDescription = mb_substr($shortDescription, 0, 160);
 
 
-        $schema = [
-            "@context" => "https://schema.org",
-            "@type"    => "Service",
-            "name"     => $service['name'],
-            "serviceType" => $service['name'],   // يمكن إضافة نوع الخدمة هنا
-            "description" => str_replace(["\r\n", "\n", "\r", "    ", "'", '"'], '', $shortDescription),
-            "articleBody" => strip_tags($service['description']),
-            "image" => [
-                "@type"  => "ImageObject",
-                "url"    => $service['image'],
-                "width"  => 1200,
-                "height" => 630
-            ],
-            "author" => [
-                "@type" => businessSchemaType(),     // نوع الكيان المناسب حسب "نوع الموقع" بإعدادات الموقع
-                "name" => $site['name'],
-                "url"  => $service['url'],
-            ],
-            "publisher" => [
-                "@type" => businessSchemaType(),
-                "name" => $site['name'],
-                "logo" => [
-                    "@type" => "ImageObject",
-                    "url"   => schemaLogoUrl() ?: ($site['site_url'] . "files/images/" . $site['logo'])
-                ]
-            ],
-            "url" => $service['url'],
-            "mainEntityOfPage" => [
-                "@type" => "WebPage",
-                "@id"   => routeUrl('service', $service['id']),
-            ]
+        // @graph موحّد: الجهة + الموقع + الصفحة + مسار التنقل + الخدمة (المزوّد = الجهة)
+        $svcUrl = schemaPageUrl($service['url']);
+        $svcDesc = schemaText($service['description'], 300);
+        $svcNode = [
+            "@type" => "Service",
+            "@id" => $svcUrl . "#service",
+            "name" => $service['name'],
+            "serviceType" => $service['name'],
+            "url" => $svcUrl,
+            "provider" => schemaOrgRef(),
+            "mainEntityOfPage" => ["@id" => $svcUrl . "#webpage"],
+            "inLanguage" => schemaLang(),
         ];
-
-        // ضمان ترميز UTF‑8 في المخطط
-        $schema_utf8 = utf8ize($schema);
+        if ($svcDesc !== '') $svcNode['description'] = $svcDesc;
+        $svcImg = schemaImage($service['image'], $svcUrl . '#primaryimage');
+        if ($svcImg) $svcNode['image'] = ["@id" => $svcUrl . '#primaryimage'];
+        $servicesLabel = $lang['services'] ?? ($_COOKIE['lang'] == 'ar' ? 'الخدمات' : 'Services');
+        $pageExtra = ["mainEntity" => ["@id" => $svcUrl . "#service"], "breadcrumb" => ["@id" => $svcUrl . "#breadcrumb"]];
+        if ($svcImg) $pageExtra['primaryImageOfPage'] = ["@id" => $svcUrl . '#primaryimage'];
+        $schema_json = schemaGraphJson([
+            schemaOrganization(),
+            schemaWebSite(),
+            schemaWebPage($svcUrl, $service['name'] . ' - ' . schemaSiteName(), $svcDesc, 'ItemPage', $pageExtra),
+            schemaBreadcrumb($svcUrl, [[$servicesLabel, routeUrl('service')], [$service['name'], null]]),
+            $svcImg,
+            $svcNode,
+        ]);
 
         dbSelect("services", "id, slug, name, name_en", "WHERE status = ? AND id != ? ORDER BY id DESC LIMIT 5", ["active", $service['id']]);
         $other_services = [];
@@ -103,7 +95,7 @@ if (isset($_GET['slug'])) {
         echo safeRender('services/view.twig', [
             'service'     => $service,
             'other_services' => $other_services,
-            'schema_json' => json_encode($schema_utf8, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT)
+            'schema_json' => $schema_json
         ]);
     } else {
         echo safeRender('404.twig', [
