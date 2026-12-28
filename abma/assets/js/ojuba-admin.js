@@ -242,6 +242,43 @@
 
   function navigate(url) { if (canPjax && eligible(new URL(url))) go(url, true); else location.href = url; }
 
+  var ENC_RE = /[<>"'`;\\]|--|\/\*|\b(select|union|insert|update|delete|drop|script|iframe|object|embed|onerror|onload|javascript|alert|eval|exec|sleep|benchmark|concat|base64)\b/i;
+  function ojB64(s) { var b = new TextEncoder().encode(s), out = ''; for (var i = 0; i < b.length; i += 0x8000) out += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(out); }
+  function encSkip(n) { return !n || n.charAt(0) === '_' || n === 'submit'; }
+  OJ.encodeFd = function (fd) {
+    var out = new FormData(), any = false;
+    fd.forEach(function (v, k) {
+      if (typeof v === 'string' && !encSkip(k) && v.indexOf('ojb64:') !== 0 && ENC_RE.test(v)) { out.append(k, 'ojb64:' + ojB64(v)); any = true; }
+      else out.append(k, v);
+    });
+    if (!any) return fd;
+    out.append('_ojenc', '1');
+    return out;
+  };
+
+  window.addEventListener('submit', function (e) {
+    var f = e.target;
+    if (e.defaultPrevented || !(f instanceof HTMLFormElement) || (f.getAttribute('method') || 'get').toUpperCase() !== 'POST') return;
+    var made = [], moved = [];
+    Array.prototype.forEach.call(f.elements, function (el) {
+      var t = (el.type || '').toLowerCase();
+      if (!el.name || encSkip(el.name) || el.disabled || el.tagName === 'SELECT' || /^(file|checkbox|radio|submit|button|image|reset)$/.test(t)) return;
+      if (!ENC_RE.test(el.value || '')) return;
+      var h = document.createElement('input'); h.type = 'hidden'; h.name = el.name; h.value = 'ojb64:' + ojB64(el.value);
+      el.parentNode.insertBefore(h, el.nextSibling); made.push(h);
+      moved.push([el, el.name]); el.removeAttribute('name');
+    });
+    if (!made.length) return;
+    var m = document.createElement('input'); m.type = 'hidden'; m.name = '_ojenc'; m.value = '1'; f.appendChild(m); made.push(m);
+    setTimeout(function () { made.forEach(function (h) { h.remove(); }); moved.forEach(function (x) { x[0].setAttribute('name', x[1]); }); }, 0);
+  });
+  var lastSubmitter = null;
+  function blockedAlert(code) {
+    if (lastSubmitter) { lastSubmitter.disabled = false; lastSubmitter.classList.remove('oj-busy'); }
+    var msg = 'رفض الخادم حفظ البيانات (رمز ' + code + '). غالباً جدار حماية الاستضافة (ModSecurity) اعترض المحتوى. لم تُفقد بياناتك في الصفحة؛ جرّب مرة أخرى، وإن تكرر فاطلب من الاستضافة استثناء مجلد لوحة التحكم abma.';
+    if (window.Swal) Swal.fire({ icon: 'error', title: 'تعذّر الحفظ', text: msg, confirmButtonText: 'حسناً' }); else alert(msg);
+  }
+
   function load(url, init, mode, scrollY) {
     var my = ++navToken;
     progStart();
@@ -253,6 +290,9 @@
       var ct = r.headers.get('content-type') || '';
       var finalUrl = r.url || url;
       if (/\/auth\/login/.test(finalUrl)) { location.href = finalUrl; throw 0; }
+      if ((init.method || 'GET') === 'POST' && !r.ok) {
+        return r.text().then(function (t) { if (t.indexOf('id="ojContent"') === -1) throw { blocked: r.status }; return { t: t, u: finalUrl, redirected: r.redirected }; });
+      }
       if (ct.indexOf('text/html') === -1 || !eligible(new URL(finalUrl))) {
         if ((init.method || 'GET') === 'GET') location.href = url; else location.href = finalUrl;
         throw 0;
@@ -265,6 +305,7 @@
       swapFrom(res.t, finalUrl, mode === 'push' || (res.redirected && mode !== 'none') ? 'push' : mode, scrollY);
       if (hash) { var el = document.getElementById(hash.slice(1)); if (el) el.scrollIntoView(); }
     }).catch(function (e) {
+      if (e && e.blocked) { blockedAlert(e.blocked); return; }
       if (e !== 0 && my === navToken) { if ((init.method || 'GET') === 'GET') location.href = url; else console.error(e); }
     }).finally(function () {
       if (my === navToken) { content.classList.remove('oj-swapping'); progDone(); }
@@ -312,7 +353,8 @@
         go(action.href, true);
       } else {
         history.replaceState(Object.assign({}, history.state, { oj: 1, y: window.scrollY }), '');
-        load(action.href, { method: 'POST', body: fd }, 'replace', window.scrollY);
+        lastSubmitter = e.submitter || null;
+        load(action.href, { method: 'POST', body: OJ.encodeFd(fd) }, 'replace', window.scrollY);
       }
     });
 

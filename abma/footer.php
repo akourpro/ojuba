@@ -32,7 +32,7 @@
 
 <script src="assets/js/main.js"></script>
 <script src="js/media-picker.js"></script>
-<script src="assets/js/ojuba-admin.js?v=6"></script>
+<script src="assets/js/ojuba-admin.js?v=7"></script>
 <script src="assets/js/ojuba-ui.js?v=9"></script>
 
 <?php if (($site['language_mode'] ?? 'both') !== 'both'): ?>
@@ -46,6 +46,7 @@
     window.ojHideEnFields = function () {
         var wrapperSelectors = '.form-floating, .col-md-12, .col-md-8, .col-md-6, .col-md-4, .col-md-3, .col-12, .mb-3, .form-group';
         document.querySelectorAll('[name$="_en"], [name*="_en["]').forEach(function (el) {
+            el.removeAttribute('required');
             var wrapper = el.closest(wrapperSelectors) || el.parentElement;
             if (wrapper) {
                 wrapper.style.display = 'none';

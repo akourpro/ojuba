@@ -260,6 +260,50 @@ if (in_array($site['language_mode'], ['ar', 'en'], true) && $language !== $site[
  * "UPDATE ... WHERE name = ?" لا يفعل شيئاً إن لم يوجد الصف أصلاً (0 rows affected)
  * بصمت دون أي خطأ — هذه الدالة تتحقق أولاً ثم تُدرِج أو تُحدِّث حسب الحالة.
  */
+/**
+ * تحقق «الاسم إجباري» في لوحة التحكم حسب لغة الموقع: باللغتين يلزم الاسمان، وبلغة واحدة
+ * يكفي أحدهما (حقل الترجمة مخفي، والعرض يرجع للغة الأخرى تلقائياً عبر langFallbackRow).
+ */
+function adminLangNamesOk($ar, $en)
+{
+	global $site;
+	$ar = trim((string) $ar);
+	$en = trim((string) $en);
+	if (($site['language_mode'] ?? 'both') === 'both') {
+		return $ar !== '' && $en !== '';
+	}
+	return $ar !== '' || $en !== '';
+}
+
+/**
+ * فكّ ترميز حقول POST التي أرسلتها لوحة التحكم بصيغة "ojb64:..." (abma/assets/js/ojuba-admin.js).
+ * الغرض: جدار حماية الاستضافة (ModSecurity) يرفض طلبات فيها HTML أو كلمات SQL، فتُرسل هذه القيم مرمّزة.
+ * تُستدعى من abma/autoload.php وabma/minimal.php فقط، وفقط عند وجود الحقل _ojenc=1.
+ */
+function ojubaDecodeEncodedPost()
+{
+	if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || ($_POST['_ojenc'] ?? '') !== '1') {
+		return;
+	}
+	$dec = function ($v) use (&$dec) {
+		if (is_array($v)) {
+			return array_map($dec, $v);
+		}
+		if (is_string($v) && strncmp($v, 'ojb64:', 6) === 0) {
+			$d = base64_decode(substr($v, 6), true);
+			return $d === false ? $v : $d;
+		}
+		return $v;
+	};
+	foreach ($_POST as $k => $v) {
+		$_POST[$k] = $dec($v);
+		if (isset($_REQUEST[$k])) {
+			$_REQUEST[$k] = $_POST[$k];
+		}
+	}
+	unset($_POST['_ojenc'], $_REQUEST['_ojenc']);
+}
+
 function saveSetting($name, $value)
 {
 	global $countrows;

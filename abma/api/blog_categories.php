@@ -16,7 +16,7 @@ if (!empty($action)) {
         $name = safer($data->name);
         $name_en = safer($data->name_en);
 
-        if (!empty($name) && !empty($name_en)) {
+        if (adminLangNamesOk($name, $name_en)) {
             // Insert into DB
             $columns = "name, name_en";
             $values = [$name, $name_en];
@@ -35,7 +35,7 @@ if (!empty($action)) {
         $name = safer($data->name);
         $name_en = safer($data->name_en);
 
-        if (!empty($id) && !empty($name) && !empty($name_en)) {
+        if (!empty($id) && adminLangNamesOk($name, $name_en)) {
             // Check if category exists
             dbSelect("blog_categories", "id", "WHERE id=? LIMIT 1", [$id]);
             if ($countrows === 1) {

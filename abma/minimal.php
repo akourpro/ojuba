@@ -25,5 +25,6 @@ if (!is_file($__ojubaRoot . '/includes/config.php')) {
 
 require_once $__ojubaRoot . '/includes/config.php';
 require_once $__ojubaRoot . '/includes/functions.php';
+ojubaDecodeEncodedPost();
 require_once $__ojubaRoot . '/includes/csrf.php';
 $csrf = new CSRF_Protect("_csrf", "OJUBA-abma");

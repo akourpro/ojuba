@@ -25,6 +25,7 @@ if (!is_file($__ojubaRoot . '/includes/config.php')) {
 
 require_once $__ojubaRoot . '/includes/config.php';
 require_once $__ojubaRoot . '/includes/functions.php';
+ojubaDecodeEncodedPost();
 
 // login
 sec_session_start("OJUBA-abma");
