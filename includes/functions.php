@@ -2364,6 +2364,22 @@ function previewModeInit()
 		$site['theme'] = $_SESSION['preview_theme'];
 		$GLOBALS['previewModeActive'] = true;
 	}
+
+	// معاينة «تخصيص القالب» لقالب غير مفعّل: تعمل فقط داخل إطار المعاينة (?oj_cz= أو طلب iframe)، والزوار لا يتأثرون
+	$cz = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) ($_SESSION['cz_theme'] ?? ''));
+	if ($cz !== '' && is_dir(getpath() . 'templates/' . $cz)) {
+		$byParam = isset($_GET['oj_cz']) && (string) $_GET['oj_cz'] === $cz;
+		$byFrame = strtolower((string) ($_SERVER['HTTP_SEC_FETCH_DEST'] ?? '')) === 'iframe';
+		if ($byParam || $byFrame) {
+			if (empty($GLOBALS['previewModeActive'])) {
+				$GLOBALS['previewOriginalTheme'] = $site['theme'];
+			}
+			$site['theme'] = $cz;
+			$GLOBALS['previewModeActive'] = false;
+			$GLOBALS['czPreviewActive'] = $cz;
+			header('X-Robots-Tag: noindex');
+		}
+	}
 }
 
 // delete password from login function

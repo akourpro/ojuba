@@ -17,8 +17,16 @@ foreach (glob(getpath() . 'templates/*', GLOB_ONLYDIR) as $dir) {
 $spec = themeCustomizeSpec($slug);
 $values = $spec ? customizeValues($slug) : [];
 $fonts = customizeFontList();
-$canPreview = ($slug === $activeTheme && $previewTheme === '') || $slug === $previewTheme;
+$currentTheme = $previewTheme !== '' ? $previewTheme : $activeTheme;
+// القالب غير المفعّل يُعاين داخل الإطار فقط (?oj_cz=)، دون أي أثر على الزوار أو على تبويبات الموقع الأخرى
+if ($spec && $slug !== $currentTheme) {
+	$_SESSION['cz_theme'] = $slug;
+} else {
+	unset($_SESSION['cz_theme']);
+}
+$canPreview = (bool) $spec;
 $siteUrl = rtrim($site['site_url'], '/') . '/';
+$frameQuery = ($spec && $slug !== $currentTheme) ? '?oj_cz=' . rawurlencode($slug) : '';
 $label = function ($c) { return (string) ($c['label'] ?? $c['key']); };
 ?>
 <title>تخصيص القالب</title>
@@ -121,7 +129,7 @@ $label = function ($c) { return (string) ($c['label'] ?? $c['key']); };
 				<a class="btn btn-sm btn-text-primary ms-auto" href="<?php echo $h($siteUrl) ?>" target="_blank"><i class="mdi mdi-open-in-new"></i> فتح الموقع</a>
 			</div>
 			<?php if ($canPreview): ?>
-			<div class="cz-frame-wrap"><iframe id="czFrame" src="<?php echo $h($siteUrl) ?>" title="معاينة"></iframe></div>
+			<div class="cz-frame-wrap"><iframe id="czFrame" src="<?php echo $h($siteUrl . $frameQuery) ?>" data-home="<?php echo $h($siteUrl) ?>" data-cz="<?php echo $h($frameQuery !== '' ? $slug : '') ?>" title="معاينة"></iframe></div>
 			<?php else: ?>
 			<div class="text-center text-muted py-5">
 				<i class="mdi mdi-eye-off-outline" style="font-size:40px"></i>
@@ -133,5 +141,5 @@ $label = function ($c) { return (string) ($c['label'] ?? $c['key']); };
 	</div>
 </div>
 <script>window.OJCZ = <?php echo json_encode(['spec' => $spec['controls'], 'dark' => $spec['dark_selector']], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script>
-<script src="js/customize.js?v=3"></script>
+<script src="js/customize.js?v=4"></script>
 <?php endif; ?>

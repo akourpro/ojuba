@@ -136,8 +136,9 @@
     darkBtn.addEventListener('click', function () { darkOn = !darkOn; darkBtn.classList.toggle('active', darkOn); apply(); });
   }
   var pageSel = document.getElementById('czPage');
-  var home = frame ? frame.getAttribute('src') : '';
-  if (pageSel && frame) pageSel.addEventListener('change', function () { frame.src = home + (pageSel.value || ''); });
+  var home = frame ? (frame.getAttribute('data-home') || frame.getAttribute('src')) : '';
+  var czSlug = frame ? (frame.getAttribute('data-cz') || '') : '';
+  if (pageSel && frame) pageSel.addEventListener('change', function () { frame.src = home + (pageSel.value || '') + (czSlug ? '?oj_cz=' + encodeURIComponent(czSlug) : ''); });
 
   var themeSel = document.getElementById('czTheme');
   if (themeSel) themeSel.addEventListener('change', function () {

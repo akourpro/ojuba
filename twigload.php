@@ -89,6 +89,12 @@ function maybeInjectPreviewBanner($html)
 function maybeInjectSpa($html)
 {
     global $site;
+    // داخل معاينة «تخصيص القالب» لقالب غير مفعّل: تنقّل عادي يحمل ?oj_cz= بدل التنقّل بدون تحديث
+    if (!empty($GLOBALS['czPreviewActive']) && is_string($html) && stripos($html, '</body>') !== false) {
+        $cz = json_encode((string) $GLOBALS['czPreviewActive']);
+        $js = '<script>(function(){var c=' . $cz . ';document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href]");if(!a||a.target==="_blank")return;try{var u=new URL(a.href,location.href);if(u.origin!==location.origin)return;u.searchParams.set("oj_cz",c);a.href=u.href}catch(x){}},true);document.addEventListener("submit",function(e){var f=e.target;if((f.method||"get").toLowerCase()!=="get")return;var i=f.querySelector("input[name=oj_cz]");if(!i){i=document.createElement("input");i.type="hidden";i.name="oj_cz";f.appendChild(i)}i.value=c},true)})();</script>';
+        return preg_replace('/<\/body>/i', $js . '</body>', $html, 1);
+    }
     if (!is_string($html) || stripos($html, '</head>') === false || strpos($html, 'ojuba-spa.js') !== false) {
         return $html;
     }
