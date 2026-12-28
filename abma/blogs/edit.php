@@ -160,6 +160,7 @@ if (isset($_POST['submit'])) {
                     </select>
                     <label>تصنيف المقالة</label>
                 </div>
+                <button type="button" class="btn btn-sm btn-outline-primary mt-2" data-oj-newcat data-lang-mode="<?php echo htmlspecialchars($site['language_mode'] ?? 'both', ENT_QUOTES, 'UTF-8'); ?>"><i class="mdi mdi-plus me-1"></i>تصنيف جديد</button>
             </div>
             <div class="col-md-6">
                 <div class="form-floating form-floating-outline">
@@ -245,3 +246,4 @@ if (isset($_POST['submit'])) {
 </script>
 <script src="js/editor.js?v=3"></script>
 <script src="js/blogs.js"></script>
+<script src="js/quick-category.js?v=1"></script>

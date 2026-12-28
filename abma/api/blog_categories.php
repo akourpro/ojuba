@@ -20,8 +20,8 @@ if (!empty($action)) {
             // Insert into DB
             $columns = "name, name_en";
             $values = [$name, $name_en];
-            dbInsert("blog_categories", $columns, $values);
-            echo json_encode(array('status' => true, "message" => "تم إضافة التصنيف بنجاح"));
+            $newId = dbInsert("blog_categories", $columns, $values);
+            echo json_encode(array('status' => true, "message" => "تم إضافة التصنيف بنجاح", "id" => (int) $newId, "name" => unescapeSafe($name), "name_en" => unescapeSafe($name_en)));
             die();
         } else {
             echo json_encode(array('status' => false, "message" => "جميع الحقول الاجبارية يجب ملئها"));
