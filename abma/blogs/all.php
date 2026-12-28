@@ -54,4 +54,4 @@
         </table>
     </div>
 </div>
-<script src="js/blogs.js"></script>
+<script src="js/blogs.js?v=2"></script>

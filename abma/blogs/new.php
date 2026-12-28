@@ -22,10 +22,9 @@ if (isset($_POST['submit'])) {
     } else {
         $category = null;
     }
-    if (!empty($slug) and !empty($status) and $status != "") {
-        $slug = ojubaSlug($slug);
-        dbSelect("blogs", "slug", "WHERE slug = ? LIMIT 1", [$slug]);
-        if ($countrows == 0) {
+    if (!empty($status) and $status != "") {
+        $slug = blogUniqueSlug($slug, [$name, $name_en], 0);
+        {
             $columns = "name, name_en, description, description_en, slug, tags, tags_en, status, category, date";
             $values = [$name, $name_en, $description, $description_en, $slug, $tags, $tags_en, $status, $category, date("Y-m-d H:i:s")];
             if (blogsFeaturedColumnExists()) {
@@ -67,8 +66,6 @@ if (isset($_POST['submit'])) {
 
             sweet("success", "نجاح", "تم انشاء المقالة بنجاح", "blogs");
             die();
-        } else {
-            sweet("error", "خطأ", "اسم الرابط slug موجود مسبقاً");
         }
     }
 }
@@ -148,7 +145,7 @@ if (isset($_POST['submit'])) {
                     <div class="oj-pbox-actions">
                         <?php $csrf->input(); ?>
                         <button type="submit" name="preview" class="btn btn-outline-secondary" formaction="../preview-post" formtarget="_blank"><i class="mdi mdi-eye-outline"></i> معاينة</button>
-                        <button type="submit" name="submit" class="btn btn-primary waves-effect waves-light" disabled><i class="mdi mdi-plus"></i> نشر المقالة</button>
+                        <button type="submit" name="submit" class="btn btn-primary waves-effect waves-light"><i class="mdi mdi-plus"></i> نشر المقالة</button>
                     </div>
                 </div>
                 <div class="oj-pbox">
@@ -174,7 +171,7 @@ if (isset($_POST['submit'])) {
                 <div class="oj-pbox">
                     <div class="oj-pbox-h"><i class="mdi mdi-link-variant"></i> رابط المقالة</div>
                     <div class="form-floating form-floating-outline">
-                        <input type="text" class="form-control slug" name="slug" id="slug" data-id="" placeholder="أدخل اسم رابط المقالة" value="<?php echo $slug ?? '' ?>" onkeyup="this.value = this.value.replace(/\s+/g, '-').replace(/[^a-zA-Z0-9\u0621-\u063A\u0641-\u064A\u0660-\u0669\u0671-\u06D3_-]/g, '')" required>
+                        <input type="text" class="form-control slug" name="slug" id="slug" data-id="" placeholder="اتركه فارغاً ليُنشأ من العنوان" value="<?php echo $slug ?? '' ?>" onkeyup="this.value = this.value.replace(/\s+/g, '-').replace(/[^a-zA-Z0-9\u0621-\u063A\u0641-\u064A\u0660-\u0669\u0671-\u06D3_-]/g, '')">
                         <label>اسم الرابط slug</label>
                         <div id="message"></div>
                     </div>
@@ -232,5 +229,5 @@ if (isset($_POST['submit'])) {
     $('.select2').select2();
 </script>
 <script src="js/editor.js?v=3"></script>
-<script src="js/blogs.js"></script>
+<script src="js/blogs.js?v=2"></script>
 <script src="js/quick-category.js?v=1"></script>

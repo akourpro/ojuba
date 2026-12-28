@@ -12,19 +12,15 @@ $(document).ready(function() {
   $('#slug').on('blur', function() {
     let slug = $(this).val().trim();
     let id = $(this).data('id');
-
-    $('button[type="submit"]').attr('disabled', 'disabled');
     $('#message').html('');
-    if (slug === '') return;
-
+    if (slug === '') {
+        $('#message').html('<span class="text-muted">سيُنشأ الرابط تلقائياً من العنوان.</span>');
+        return;
+    }
     $.ajax({
         type: "POST",
         url: "api/blogs",
-        data: JSON.stringify({
-            slug: slug,
-            id: id,
-            action: "check_slug"
-        }),
+        data: JSON.stringify({ slug: slug, id: id, action: "check_slug" }),
         contentType: "application/json",
         dataType: "json",
         beforeSend: function() {
@@ -33,14 +29,11 @@ $(document).ready(function() {
     }).done(function(data) {
         if (data.status) {
             $('#message').html('<span class="text-success">' + data.message + '</span>');
-            $('button[type="submit"]').removeAttr('disabled');
         } else {
-            $('#message').html('<span class="text-danger">' + data.message + '</span>');
-            $('button[type="submit"]').attr('disabled', 'disabled');
+            $('#message').html('<span class="text-warning">' + data.message + ' — سيُضاف رقم في آخره تلقائياً عند الحفظ.</span>');
         }
     }).fail(function() {
-        $('#message').html('<span class="text-warning">حدث خطأ أثناء التحقق. حاول مرة أخرى.</span>');
-        $('button[type="submit"]').attr('disabled', 'disabled');
+        $('#message').html('');
     });
  });
 

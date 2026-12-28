@@ -512,6 +512,31 @@ function ojubaSlug($s)
 }
 
 /**
+ * رابط مقال فريد: يُشتق من القيمة المُدخلة أو من العنوان إن كانت فارغة، وعند التكرار تُضاف لاحقة -2, -3 ...
+ */
+function blogUniqueSlug($slug, $titles = [], $excludeId = 0)
+{
+	$base = ojubaSlug($slug);
+	if ($base === '') {
+		foreach ((array) $titles as $t) {
+			$base = ojubaSlug($t);
+			if ($base !== '') break;
+		}
+	}
+	if ($base === '') $base = 'post-' . date('YmdHis');
+	$base = mb_substr($base, 0, 170, 'UTF-8');
+	$candidate = $base;
+	for ($n = 2; $n < 1000; $n++) {
+		global $con;
+		$q = $con->prepare("SELECT id FROM blogs WHERE slug = ? AND id != ? LIMIT 1");
+		$q->execute([$candidate, (int) $excludeId]);
+		if (!$q->fetch()) return $candidate;
+		$candidate = $base . '-' . $n;
+	}
+	return $base . '-' . time();
+}
+
+/**
  * التحقق من صلاحية قيمة مُدخَلة كرابط مسار مخصص: أحرف/أرقام/شرطة فقط، غير محجوزة،
  * وغير مكرَّرة مع أي نوع مسار آخر قابل للتخصيص (باستثناء نفس النوع الحالي).
  * تُعيد true عند الصلاحية، أو نص رسالة الخطأ بالعربية عند الرفض.

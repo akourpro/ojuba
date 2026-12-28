@@ -28,10 +28,9 @@ if (isset($_POST['submit'])) {
     } else {
         $category = null;
     }
-    if (!empty($slug) and !empty($status) and $status != "") {
-        $slug = ojubaSlug($slug);
-        dbSelect("blogs", "slug", "WHERE slug = ? AND id != ? LIMIT 1", [$slug, $id]);
-        if ($countrows == 0) {
+    if (!empty($status) and $status != "") {
+        $slug = blogUniqueSlug($slug, [$name, $name_en], $id);
+        {
             $columns = "name = ?, name_en = ?, description = ?, description_en = ?, slug = ?, status = ?, tags = ?, tags_en = ?, category = ?";
             $values = [$name, $name_en, $description, $description_en, $slug, $status, $tags, $tags_en, $category];
             if (blogsFeaturedColumnExists()) {
@@ -81,8 +80,6 @@ if (isset($_POST['submit'])) {
             }
             sweet("success", "نجاح", "تم تعديل المقالة بنجاح", "blogs");
             die();
-        } else {
-            sweet("error", "خطأ", "اسم الرابط slug موجود مسبقاً");
         }
     }
 }
@@ -188,7 +185,7 @@ if (isset($_POST['submit'])) {
                 <div class="oj-pbox">
                     <div class="oj-pbox-h"><i class="mdi mdi-link-variant"></i> رابط المقالة</div>
                     <div class="form-floating form-floating-outline">
-                        <input type="text" class="form-control slug" name="slug" id="slug" data-id="<?php echo $id ?>" placeholder="أدخل اسم رابط المقالة" value="<?php echo $page['slug'] ?? '' ?>" onkeyup="this.value = this.value.replace(/\s+/g, '-').replace(/[^a-zA-Z0-9\u0621-\u063A\u0641-\u064A\u0660-\u0669\u0671-\u06D3_-]/g, '')" required>
+                        <input type="text" class="form-control slug" name="slug" id="slug" data-id="<?php echo $id ?>" placeholder="اتركه فارغاً ليُنشأ من العنوان" value="<?php echo $page['slug'] ?? '' ?>" onkeyup="this.value = this.value.replace(/\s+/g, '-').replace(/[^a-zA-Z0-9\u0621-\u063A\u0641-\u064A\u0660-\u0669\u0671-\u06D3_-]/g, '')">
                         <label>اسم الرابط slug</label>
                         <div id="message"></div>
                     </div>
@@ -259,5 +256,5 @@ if (isset($_POST['submit'])) {
     $('.select2').select2();
 </script>
 <script src="js/editor.js?v=3"></script>
-<script src="js/blogs.js"></script>
+<script src="js/blogs.js?v=2"></script>
 <script src="js/quick-category.js?v=1"></script>
