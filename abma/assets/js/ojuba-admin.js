@@ -340,10 +340,12 @@
     window.addEventListener('submit', function (e) {
       var f = e.target;
       if (e.defaultPrevented || !(f instanceof HTMLFormElement) || f.hasAttribute('data-no-pjax')) return;
-      if (f.target && f.target !== '_self') return;
-      var action = new URL(f.getAttribute('action') || location.href, document.baseURI);
+      var sb = e.submitter || null;
+      var tgt = (sb && sb.hasAttribute('formtarget')) ? sb.getAttribute('formtarget') : f.target;
+      if (tgt && tgt !== '_self') return;
+      var action = new URL((sb && sb.hasAttribute('formaction')) ? sb.getAttribute('formaction') : (f.getAttribute('action') || location.href), document.baseURI);
       if (!eligible(action)) return;
-      var method = (f.getAttribute('method') || 'get').toUpperCase();
+      var method = ((sb && sb.hasAttribute('formmethod')) ? sb.getAttribute('formmethod') : (f.getAttribute('method') || 'get')).toUpperCase();
       var fd;
       try { fd = e.submitter ? new FormData(f, e.submitter) : new FormData(f); } catch (err) { fd = new FormData(f); if (e.submitter && e.submitter.name) fd.append(e.submitter.name, e.submitter.value || ''); }
       e.preventDefault();

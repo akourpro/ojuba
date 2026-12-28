@@ -128,8 +128,8 @@ if (isset($_POST['submit_page_settings'])) {
       <div class="pt-4">
         <?php $csrf->input(); ?>
         <button type="submit" name="submit_page_settings" class="btn btn-primary"><i class="mdi mdi-content-save"></i> حفظ إعدادات الصفحة</button>
-        <button type="submit" name="preview" class="btn btn-secondary" formaction="../preview-pricing?lang=ar" formtarget="_blank"><i class="mdi mdi-eye-outline"></i> معاينة (عربي)</button>
-        <button type="submit" name="preview" class="btn btn-secondary" formaction="../preview-pricing?lang=en" formtarget="_blank"><i class="mdi mdi-eye-outline"></i> معاينة (English)</button>
+        <button type="submit" name="preview" class="btn btn-secondary" formaction="../preview-pricing?lang=ar" formtarget="_blank" formnovalidate><i class="mdi mdi-eye-outline"></i> معاينة (عربي)</button>
+        <button type="submit" name="preview" class="btn btn-secondary" formaction="../preview-pricing?lang=en" formtarget="_blank" formnovalidate><i class="mdi mdi-eye-outline"></i> معاينة (English)</button>
         <a href="pricing-faqs" class="btn btn-outline-secondary"><i class="mdi mdi-help-circle-outline"></i> الأسئلة الشائعة لصفحة الأسعار</a>
         <a href="pricing-compare" class="btn btn-outline-secondary"><i class="mdi mdi-table"></i> جدول مقارنة الباقات</a>
       </div>

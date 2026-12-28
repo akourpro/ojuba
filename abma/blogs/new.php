@@ -144,7 +144,7 @@ if (isset($_POST['submit'])) {
                     <?php endif; ?>
                     <div class="oj-pbox-actions">
                         <?php $csrf->input(); ?>
-                        <button type="submit" name="preview" class="btn btn-outline-secondary" formaction="../preview-post" formtarget="_blank"><i class="mdi mdi-eye-outline"></i> معاينة</button>
+                        <button type="submit" name="preview" class="btn btn-outline-secondary" formaction="../preview-post" formtarget="_blank" formnovalidate><i class="mdi mdi-eye-outline"></i> معاينة</button>
                         <button type="submit" name="submit" class="btn btn-primary waves-effect waves-light"><i class="mdi mdi-plus"></i> نشر المقالة</button>
                     </div>
                 </div>

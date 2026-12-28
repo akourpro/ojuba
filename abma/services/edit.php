@@ -118,7 +118,7 @@ if (isset($_POST['submit'])) {
     <div class="pt-4">
       <?php $csrf->input(); ?>
       <button type="submit" name="submit" class="btn btn-primary"><i class="mdi mdi-pen"></i> تحديث</button>
-      <button type="submit" name="preview" class="btn btn-secondary" formaction="../preview-service" formtarget="_blank"> معاينة </button>
+      <button type="submit" name="preview" class="btn btn-secondary" formaction="../preview-service" formtarget="_blank" formnovalidate> معاينة </button>
     </div>
   </form>
 </div>

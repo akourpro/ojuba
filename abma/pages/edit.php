@@ -85,7 +85,7 @@ pagesEnsureUtf8();
         <div class="pt-4">
             <?php $csrf->input(); ?>
             <button type="submit" name="submit" class="btn btn-primary me-sm-3 me-1 waves-effect waves-light"><i class="mdi mdi-pen"></i> تحديث</button>
-            <button type="submit" name="preview" class="btn btn-secondary" formaction="../preview-page" formtarget="_blank"> معاينة </button>
+            <button type="submit" name="preview" class="btn btn-secondary" formaction="../preview-page" formtarget="_blank" formnovalidate> معاينة </button>
         </div>
     </form>
 </div>

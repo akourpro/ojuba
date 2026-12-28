@@ -5,6 +5,7 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0', true);
 
 if (isset($_POST) and !empty($_POST)) {
 
+    if (function_exists('ojubaDecodeEncodedPost')) ojubaDecodeEncodedPost();
     $csrf->verify();
 
     if (!login_check_admin()) {

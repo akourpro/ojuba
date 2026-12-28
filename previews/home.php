@@ -8,6 +8,7 @@ if (!login_check_admin()) {
     header("HTTP/1.0 404 Not Found");
     die();
 } else {
+    if (function_exists('ojubaDecodeEncodedPost')) ojubaDecodeEncodedPost();
 
     // القالب المُعدل
     $liveTemplate = $_POST['content'] ?? '';
