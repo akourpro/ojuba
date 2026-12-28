@@ -830,3 +830,16 @@ html.dark-style body.oj-body .oj-editor .note-toolbar { background: rgba(32, 27,
 .oj-brand-mark img { display: block; object-fit: contain; }
 body.oj-body .note-editor .note-color-palette .note-color-btn { width: 20px; height: 20px; padding: 0 !important; margin: 0; border: 0 !important; border-radius: 0 !important; display: inline-block; vertical-align: top; }
 body.oj-body .note-editor .note-color-palette .note-color-btn:hover { transform: scale(1.2); position: relative; z-index: 1; }
+
+.oj-post .oj-post-title { font-size: 1.15rem; font-weight: 700; min-height: 3.6rem; }
+.oj-post-side .oj-pbox { background: var(--oj-surface-2); border: 1px solid var(--oj-line); border-radius: var(--oj-radius-sm); padding: 1rem; margin-bottom: 1rem; }
+.oj-post-side .oj-pbox:last-child { margin-bottom: 0; }
+.oj-pbox-h { display: flex; align-items: center; gap: .45rem; font-weight: 700; color: var(--oj-text); margin-bottom: .85rem; font-size: .95rem; }
+.oj-pbox-h i { color: var(--oj-primary); font-size: 1.15rem; }
+.oj-pbox-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--oj-line); }
+.oj-pbox-actions .btn { flex: 1 1 auto; }
+.oj-pbox-img { display: block; width: 100%; max-height: 190px; object-fit: cover; border-radius: 10px; border: 1px solid var(--oj-line); margin-bottom: .75rem; }
+.oj-post-side .form-text { display: block; margin-top: .35rem; }
+@media (min-width: 992px) {
+	.oj-post-side { position: sticky; top: calc(var(--oj-top-h) + 16px); align-self: flex-start; max-height: calc(100vh - var(--oj-top-h) - 32px); overflow-y: auto; scrollbar-width: thin; }
+}

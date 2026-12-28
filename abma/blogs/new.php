@@ -80,113 +80,125 @@ if (isset($_POST['submit'])) {
 <link rel="stylesheet" href="../js/select2.css">
 <script src="../js/select2.min.js"></script>
 <?php if (!blogsFeaturedColumnExists()): ?>
-    <div class="alert alert-warning">
-        خاصية "مقال مميّز/عاجل" غير مُجهَّزة بعد بقاعدة البيانات. <a href="blogs/migrate">اضغط هنا لتشغيل الترحيل مرة واحدة</a> لتفعيلها.
-    </div>
+<div class="alert alert-warning">
+  خاصية "مقال مميّز/عاجل" غير مُجهَّزة بعد بقاعدة البيانات. <a href="blogs/migrate">اضغط هنا لتشغيل الترحيل مرة واحدة</a> لتفعيلها.
+</div>
 <?php endif; ?>
 <div class="card mb-4">
     <h5 class="card-header">انشاء مقالة جديدة</h5>
-    <form class="card-body" method="post" enctype="multipart/form-data">
+    <form class="card-body oj-post" method="post" enctype="multipart/form-data">
         <div class="row g-4">
-            <div class="col-md-6">
-                <div class="form-floating form-floating-outline">
-                    <input type="text" class="form-control" name="name" placeholder="اسم المقالة بالعربية" value="<?php echo $name ?? '' ?>">
-                    <label>اسم المقالة <sup>(عربي)</sup></label>
+            <div class="col-lg-8 oj-post-main">
+                <div class="row g-4">
+                    <div class="col-12">
+                        <div class="form-floating form-floating-outline">
+                            <input type="text" class="form-control oj-post-title" name="name" placeholder="اسم المقالة بالعربية" value="<?php echo $name ?? '' ?>">
+                            <label>عنوان المقالة <sup>(عربي)</sup></label>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="form-floating form-floating-outline">
+                            <p>محتوى المقالة <sup>(عربي)</sup>:</p>
+                            <textarea class="form-control contents" placeholder="محتوى المقالة عربي" name="description"><?php echo $description ?? '' ?></textarea>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="form-floating form-floating-outline">
+                            <input type="text" class="form-control oj-post-title" name="name_en" placeholder="اسم المقالة بالانجليزية" value="<?php echo $name_en ?? '' ?>" dir="auto">
+                            <label>عنوان المقالة <sup>(انجليزي)</sup></label>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="form-floating form-floating-outline">
+                            <p>محتوى المقالة <sup>(انجليزي)</sup>:</p>
+                            <textarea class="form-control contents" placeholder="محتوى المقالة انجليزي" name="description_en"><?php echo $description_en ?? '' ?></textarea>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-floating form-floating-outline">
+                            <input type="text" class="form-control" name="tags" placeholder="أدخل الكلمات الدلالية" value="<?php echo $tags ?? '' ?>">
+                            <label>الكلمات الدلالية (عربي) <sup class="text-success">(اختياري)</sup></label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-floating form-floating-outline">
+                            <input type="text" class="form-control" name="tags_en" placeholder="أدخل الكلمات الدلالية" value="<?php echo $tags_en ?? '' ?>">
+                            <label>الكلمات الدلالية (انجليزي) <sup class="text-success">(اختياري)</sup></label>
+                        </div>
+                    </div>
                 </div>
             </div>
-            <div class="col-md-6">
-                <div class="form-floating form-floating-outline">
-                    <input type="text" class="form-control" name="name_en" placeholder="اسم المقالة بالانجليزية" value="<?php echo $name_en ?? '' ?>">
-                    <label>اسم المقالة <sup>(انجليزي)</sup></label>
+            <div class="col-lg-4 oj-post-side">
+                <div class="oj-pbox">
+                    <div class="oj-pbox-h"><i class="mdi mdi-send-outline"></i> النشر</div>
+                    <div class="form-floating form-floating-outline">
+                        <select class="form-select" name="status" id="status">
+                            <option value="active" <?php if ($status == "active") echo "selected" ?>>مفعل</option>
+                            <option value="disabled" <?php if ($status == "disabled") echo "selected" ?>>مخفي</option>
+                        </select>
+                        <label>الحالة</label>
+                    </div>
+                    <?php if (blogsFeaturedColumnExists()): ?>
+                    <div class="form-check form-switch mt-3 mb-0">
+                        <input class="form-check-input" type="checkbox" role="switch" name="featured" id="featuredSwitch">
+                        <label class="form-check-label" for="featuredSwitch">مقال مميّز / عاجل</label>
+                    </div>
+                    <small class="form-text text-muted">يظهر بأولوية في شريط الأخبار العاجلة والمقال الرئيسي بقوالب الأخبار.</small>
+                    <?php endif; ?>
+                    <div class="oj-pbox-actions">
+                        <?php $csrf->input(); ?>
+                        <button type="submit" name="preview" class="btn btn-outline-secondary" formaction="../preview-post" formtarget="_blank"><i class="mdi mdi-eye-outline"></i> معاينة</button>
+                        <button type="submit" name="submit" class="btn btn-primary waves-effect waves-light" disabled><i class="mdi mdi-plus"></i> نشر المقالة</button>
+                    </div>
                 </div>
-            </div>
-            <div class="col-md-6">
-                <div class="form-floating form-floating-outline">
-                    <p>محتوى المقالة <sup>(عربي)</sup>:</p>
-                    <textarea class="form-control contents" placeholder="محتوى المقالة عربي" name="description"><?php echo $description ?? '' ?></textarea>
+                <div class="oj-pbox">
+                    <div class="oj-pbox-h"><i class="mdi mdi-shape-outline"></i> التصنيف</div>
+                    <div class="col-12">
+                        <div class="form-floating form-floating-outline">
+                            <select class="form-select select2" name="category">
+                                <option value="">بدون تصنيف</option>
+                                <?php
+                                dbSelect("blog_categories", "*", "ORDER BY id DESC");
+                                if ($countrows >= 1) {
+                                    foreach ($rows as $category_row) {
+                                        echo '<option value="' . $category_row['id'] . '">' . $category_row['name'] . ' - ' . $category_row['name_en'] . '</option>';
+                                    }
+                                }
+                                ?>
+                            </select>
+                            <label>تصنيف المقالة</label>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-primary mt-2" data-oj-newcat data-lang-mode="<?php echo htmlspecialchars($site['language_mode'] ?? 'both', ENT_QUOTES, 'UTF-8'); ?>"><i class="mdi mdi-plus me-1"></i>تصنيف جديد</button>
+                    </div>
                 </div>
-            </div>
-            <div class="col-md-6">
-                <div class="form-floating form-floating-outline">
-                    <p>محتوى المقالة <sup>(انجليزي)</sup>:</p>
-                    <textarea class="form-control contents" placeholder="محتوى المقالة انجليزي" name="description_en"><?php echo $description_en ?? '' ?></textarea>
+                <div class="oj-pbox">
+                    <div class="oj-pbox-h"><i class="mdi mdi-link-variant"></i> رابط المقالة</div>
+                    <div class="form-floating form-floating-outline">
+                        <input type="text" class="form-control slug" name="slug" id="slug" data-id="" placeholder="أدخل اسم رابط المقالة" value="<?php echo $slug ?? '' ?>" onkeyup="this.value = this.value.replace(/\s+/g, '-').replace(/[^a-zA-Z0-9\u0621-\u063A\u0641-\u064A\u0660-\u0669\u0671-\u06D3_-]/g, '')" required>
+                        <label>اسم الرابط slug</label>
+                        <div id="message"></div>
+                    </div>
                 </div>
-            </div>
-            <div class="col-md-6">
-                <div class="form-floating form-floating-outline">
-                    <input type="text" class="form-control" name="tags" placeholder="أدخل الكلمات الدلالية" value="<?php echo $tags ?? '' ?>">
-                    <label>الكلمات الدلالية (عربي) <sup class="text-success">(اختياري)</sup></label>
+                <div class="oj-pbox">
+                    <div class="oj-pbox-h"><i class="mdi mdi-image-outline"></i> الصورة البارزة</div>
+                    <div class="form-floating form-floating-outline">
+                        <input type="file" class="form-control" id="imageInputNew" name="image" accept="image/*" required>
+                        <label>صورة المقالة</label>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary mt-2 media-picker-btn" data-target="#imageInputNew"><i class="mdi mdi-image-multiple-outline"></i> اختر من المكتبة</button>
+                    <?php if (blogsImageEnColumnExists()): ?>
+                    <div class="mt-3">
+                        <div class="form-floating form-floating-outline">
+                            <input type="file" class="form-control" id="imageInputEn" name="image_en" accept="image/*">
+                            <label>صورة المقالة (انجليزي) <sup class="text-warning">(اختياري — إن تُركت فارغة تُستخدم الصورة العربية)</sup></label>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary mt-2 media-picker-btn" data-target="#imageInputEn"><i class="mdi mdi-image-multiple-outline"></i> اختر من المكتبة</button>
+                    </div>
+                    <?php endif; ?>
                 </div>
-            </div>
-            <div class="col-md-6">
-                <div class="form-floating form-floating-outline">
-                    <input type="text" class="form-control" name="tags_en" placeholder="أدخل الكلمات الدلالية" value="<?php echo $tags_en ?? '' ?>">
-                    <label>الكلمات الدلالية (انجليزي) <sup class="text-success">(اختياري)</sup></label>
-                </div>
-            </div>
-            <div class="col-md-6">
-                <div class="form-floating form-floating-outline">
-                    <input type="text" class="form-control slug" name="slug" id="slug" data-id="" placeholder="أدخل اسم رابط المقالة" value="<?php echo $slug ?? '' ?>" onkeyup="this.value = this.value.replace(/\s+/g, '-').replace(/[^a-zA-Z0-9\u0621-\u063A\u0641-\u064A\u0660-\u0669\u0671-\u06D3_-]/g, '')" required>
-                    <label>اسم الرابط slug</label>
-                    <div id="message"></div>
-                </div>
-            </div>
-            <div class="col-md-6">
-                <div class="form-floating form-floating-outline">
-                    <select class="form-select select2" name="category">
-                        <option value="">بدون تصنيف</option>
-                        <?php
-                        dbSelect("blog_categories", "*", "ORDER BY id DESC");
-                        if ($countrows >= 1) {
-                            foreach ($rows as $category_row) {
-                                echo '<option value="' . $category_row['id'] . '">' . $category_row['name'] . ' - ' . $category_row['name_en'] . '</option>';
-                            }
-                        }
-                        ?>
-                    </select>
-                    <label>تصنيف المقالة</label>
-                </div>
-                <button type="button" class="btn btn-sm btn-outline-primary mt-2" data-oj-newcat data-lang-mode="<?php echo htmlspecialchars($site['language_mode'] ?? 'both', ENT_QUOTES, 'UTF-8'); ?>"><i class="mdi mdi-plus me-1"></i>تصنيف جديد</button>
-            </div>
-            <div class="col-md-6">
-                <div class="form-floating form-floating-outline">
-                    <select class="form-select" name="status" id="status">
-                        <option value="active" <?php if ($status == "active") echo "selected" ?>>مفعل</option>
-                        <option value="disabled" <?php if ($status == "disabled") echo "selected" ?>>مخفي</option>
-                    </select>
-                    <label>الحالة</label>
-                </div>
-            </div>
-            <div class="col-md-6">
-                <div class="form-floating form-floating-outline">
-                    <input type="file" class="form-control" id="imageInputNew" name="image" accept="image/*" required>
-                    <label>صورة المقالة</label>
-                </div>
-                <button type="button" class="btn btn-sm btn-outline-secondary mt-2 media-picker-btn" data-target="#imageInputNew"><i class="mdi mdi-image-multiple-outline"></i> اختر من المكتبة</button>
-            </div>
-            <?php if (blogsImageEnColumnExists()): ?>
-            <div class="col-md-6">
-                <div class="form-floating form-floating-outline">
-                    <input type="file" class="form-control" id="imageInputEn" name="image_en" accept="image/*">
-                    <label>صورة المقالة (انجليزي) <sup class="text-warning">(اختياري — إن تُركت فارغة تُستخدم الصورة العربية)</sup></label>
-                </div>
-                <button type="button" class="btn btn-sm btn-outline-secondary mt-2 media-picker-btn" data-target="#imageInputEn"><i class="mdi mdi-image-multiple-outline"></i> اختر من المكتبة</button>
-            </div>
-            <?php endif; ?>
-            <?php if (blogsFeaturedColumnExists()): ?>
-                <div class="col-md-6">
-                    <label class="switch switch-lg">
-                        <input type="checkbox" class="switch-input" role="switch" name="featured" id="featuredSwitch">
-                        <span class="switch-toggle-slider">
-                            <span class="switch-on"></span>
-                            <span class="switch-off"></span>
-                        </span>
-                        <span class="switch-label">مقال مميّز / عاجل</span>
-                    </label>
-                </div>
-            <?php endif; ?>
-            <?php if (blogsRelatedMatchColumnExists() && moduleEnabled('matches') && matchesTableExists()): ?>
-                <div class="col-md-6">
+                <?php if (blogsRelatedMatchColumnExists() && moduleEnabled('matches') && matchesTableExists()): ?>
+                <div class="oj-pbox">
+                    <div class="oj-pbox-h"><i class="mdi mdi-soccer"></i> المباراة المرتبطة</div>
                     <div class="form-floating form-floating-outline">
                         <select class="form-select select2" name="related_match_id">
                             <option value="">بدون ربط بمباراة</option>
@@ -199,17 +211,20 @@ if (isset($_POST['submit'])) {
                             }
                             ?>
                         </select>
-                        <label>المباراة المرتبطة <sup class="text-success">(اختياري)</sup></label>
+                        <label>المباراة <sup class="text-success">(اختياري)</sup></label>
                     </div>
-                    <small class="form-text text-muted">إن اخترت مباراة، يعرض القالب صندوق ملخص المباراة أعلى صفحة المقال (يدعمه قالب OjubaSport حالياً).</small>
+                    <small class="form-text text-muted">يعرض القالب صندوق ملخص المباراة أعلى صفحة المقال (يدعمه قالب OjubaSport حالياً).</small>
                 </div>
-            <?php endif; ?>
-        </div>
-        <?php if (function_exists('do_action')) { do_action('ojuba_blog_form_fields', 0); } ?>
-        <div class="pt-4">
-            <?php $csrf->input(); ?>
-            <button type="submit" name="submit" class="btn btn-primary me-sm-3 me-1 waves-effect waves-light" disabled><i class="mdi mdi-plus"></i> انشاء</button>
-            <button type="submit" name="preview" class="btn btn-secondary" formaction="../preview-post" formtarget="_blank"> معاينة </button>
+                <?php endif; ?>
+                <?php
+                ob_start();
+                if (function_exists('do_action')) { do_action('ojuba_blog_form_fields', 0); }
+                $__pluginFields = trim(ob_get_clean());
+                if ($__pluginFields !== '') {
+                    echo '<div class="oj-pbox"><div class="oj-pbox-h"><i class="mdi mdi-puzzle-outline"></i> إعدادات إضافية</div>' . $__pluginFields . '</div>';
+                }
+                ?>
+            </div>
         </div>
     </form>
 </div>
