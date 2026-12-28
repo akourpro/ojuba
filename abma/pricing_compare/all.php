@@ -183,4 +183,4 @@ $activePlans = ($countrows >= 1) ? $rows : [];
 <?php endif; ?>
 
 <script src="js/pricing_compare.js"></script>
-<script src="js/tables.js"></script>
+<script src="js/tables.js?v=2"></script>

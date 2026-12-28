@@ -61,4 +61,4 @@ defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/autoload.php'; // Ø¨Ù
 </div>
 
 <script src="js/users.js"></script>
-<script src="js/tables.js"></script>
+<script src="js/tables.js?v=2"></script>

@@ -190,4 +190,4 @@ $publicListId = $countrows ? (int) $rows[0]['value'] : 0;
 <?php endif; ?>
 
 <script src="js/mailing.js"></script>
-<script src="js/tables.js"></script>
+<script src="js/tables.js?v=2"></script>

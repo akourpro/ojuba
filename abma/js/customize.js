@@ -132,7 +132,7 @@
 
   var darkBtn = document.getElementById('czDark');
   if (darkBtn) {
-    if (!darkSel) darkBtn.hidden = true;
+    if (!darkSel) darkBtn.style.display = 'none';
     darkBtn.addEventListener('click', function () { darkOn = !darkOn; darkBtn.classList.toggle('active', darkOn); apply(); });
   }
   var pageSel = document.getElementById('czPage');
@@ -141,7 +141,7 @@
 
   var themeSel = document.getElementById('czTheme');
   if (themeSel) themeSel.addEventListener('change', function () {
-    var url = 'customize?theme=' + encodeURIComponent(themeSel.value);
+    var url = new URL('customize?theme=' + encodeURIComponent(themeSel.value), document.baseURI).href;
     if (window.OJ && OJ.go) OJ.go(url); else location.href = url;
   });
 

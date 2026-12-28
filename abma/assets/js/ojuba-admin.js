@@ -240,7 +240,7 @@
     return true;
   }
 
-  function navigate(url) { if (canPjax && eligible(new URL(url))) go(url, true); else location.href = url; }
+  function navigate(url) { var u; try { u = new URL(url, document.baseURI); } catch (e) { location.href = url; return; } if (canPjax && eligible(u)) go(u.href, true); else location.href = u.href; }
 
   var ENC_RE = /[<>"'`;\\]|--|\/\*|\b(select|union|insert|update|delete|drop|script|iframe|object|embed|onerror|onload|javascript|alert|eval|exec|sleep|benchmark|concat|base64)\b/i;
   function ojB64(s) { var b = new TextEncoder().encode(s), out = ''; for (var i = 0; i < b.length; i += 0x8000) out += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(out); }

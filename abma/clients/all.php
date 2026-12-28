@@ -52,4 +52,4 @@
 </div>
 
 <script src="js/clients.js"></script>
-<script src="js/tables.js"></script>
+<script src="js/tables.js?v=2"></script>

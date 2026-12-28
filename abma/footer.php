@@ -32,7 +32,7 @@
 
 <script src="assets/js/main.js"></script>
 <script src="js/media-picker.js"></script>
-<script src="assets/js/ojuba-admin.js?v=8"></script>
+<script src="assets/js/ojuba-admin.js?v=9"></script>
 <script src="assets/js/ojuba-ui.js?v=9"></script>
 <?php if (function_exists('aiEnabled') && aiEnabled() && ($site['language_mode'] ?? 'both') === 'both'): ?>
 <script src="js/ai-translate.js?v=1"></script>

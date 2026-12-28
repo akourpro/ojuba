@@ -72,4 +72,4 @@ document.getElementById('ogRegenAll').addEventListener('click', function () {
 });
 </script>
 <script src="js/portfolio.js?v=2"></script>
-<script src="js/tables.js"></script>
+<script src="js/tables.js?v=2"></script>

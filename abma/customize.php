@@ -117,7 +117,7 @@ $label = function ($c) { return (string) ($c['label'] ?? $c['key']); };
 					<button type="button" class="btn btn-outline-secondary active" data-cz-w="100%"><i class="mdi mdi-monitor"></i></button>
 					<button type="button" class="btn btn-outline-secondary" data-cz-w="390px"><i class="mdi mdi-cellphone"></i></button>
 				</div>
-				<button type="button" class="btn btn-sm btn-outline-secondary" id="czDark" title="تبديل الوضع الليلي في المعاينة"><i class="mdi mdi-theme-light-dark"></i></button>
+				<?php if ($spec['dark_selector'] !== ''): ?><button type="button" class="btn btn-sm btn-outline-secondary" id="czDark" title="تبديل الوضع الليلي في المعاينة"><i class="mdi mdi-theme-light-dark"></i></button><?php endif; ?>
 				<a class="btn btn-sm btn-text-primary ms-auto" href="<?php echo $h($siteUrl) ?>" target="_blank"><i class="mdi mdi-open-in-new"></i> فتح الموقع</a>
 			</div>
 			<?php if ($canPreview): ?>
@@ -133,5 +133,5 @@ $label = function ($c) { return (string) ($c['label'] ?? $c['key']); };
 	</div>
 </div>
 <script>window.OJCZ = <?php echo json_encode(['spec' => $spec['controls'], 'dark' => $spec['dark_selector']], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script>
-<script src="js/customize.js?v=2"></script>
+<script src="js/customize.js?v=3"></script>
 <?php endif; ?>

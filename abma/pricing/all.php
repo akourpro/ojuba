@@ -189,4 +189,4 @@ if (isset($_POST['submit_page_settings'])) {
 </div>
 
 <script src="js/pricing.js"></script>
-<script src="js/tables.js"></script>
+<script src="js/tables.js?v=2"></script>

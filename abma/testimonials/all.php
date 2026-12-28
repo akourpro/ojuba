@@ -58,4 +58,4 @@
 </div>
 
 <script src="js/testimonials.js"></script>
-<script src="js/tables.js"></script>
+<script src="js/tables.js?v=2"></script>

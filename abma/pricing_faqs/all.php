@@ -55,4 +55,4 @@
 </div>
 
 <script src="js/pricing_faqs.js"></script>
-<script src="js/tables.js"></script>
+<script src="js/tables.js?v=2"></script>
