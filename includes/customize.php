@@ -135,7 +135,7 @@ function customizeSanitize(array $spec, array $input)
 }
 
 /** يبني CSS التخصيص فقط (بدون وسوم)، ومعه قائمة الخطوط غير الافتراضية المطلوب تحميلها. */
-function customizeBuild($slug, array $values = null)
+function customizeBuild($slug, ?array $values = null)
 {
 	$spec = themeCustomizeSpec($slug);
 	if (!$spec) return ['css' => '', 'fonts' => []];
@@ -183,7 +183,7 @@ function customizeBuild($slug, array $values = null)
 }
 
 /** وسوم <link>/<style> الجاهزة للحقن قبل </head>. */
-function customizeHeadHtml($slug, array $values = null)
+function customizeHeadHtml($slug, ?array $values = null)
 {
 	$b = customizeBuild($slug, $values);
 	if ($b['css'] === '') return '';
