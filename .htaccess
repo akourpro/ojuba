@@ -32,29 +32,29 @@ RewriteRule ^contact/?$ contact.php?lang= [QSA,L]
 
 # Blogs
 RewriteRule ^blog/?$ blogs/all.php?lang= [QSA,L]
-RewriteRule ^blog/([^/]+)/?$ blogs/view.php?slug=$1&lang= [QSA,L]
+RewriteRule ^blog/([^/.]+)/?$ blogs/view.php?slug=$1&lang= [QSA,L]
 
 # Services
 RewriteRule ^service/?$ services/all.php?lang= [QSA,L]
-RewriteRule ^service/([^/]+)/?$ services/view.php?slug=$1&lang= [QSA,L]
+RewriteRule ^service/([^/.]+)/?$ services/view.php?slug=$1&lang= [QSA,L]
 
 # Portfolio
 RewriteRule ^portfolio/?$ portfolio/all.php?lang= [QSA,L]
 RewriteRule ^portfolio/([0-9]+)/?$ portfolio/view.php?id=$1&lang= [QSA,L]
-RewriteRule ^portfolio/([^/]+)/?$ portfolio/view.php?slug=$1&lang= [QSA,L]
+RewriteRule ^portfolio/([^/.]+)/?$ portfolio/view.php?slug=$1&lang= [QSA,L]
 
 # Matches
 RewriteRule ^matches/?$ matches/all.php?lang= [QSA,L]
 RewriteRule ^matches/([0-9]+)/?$ matches/view.php?id=$1&lang= [QSA,L]
 
 # Pages
-RewriteRule ^page/([^/]+)/?$ pages.php?slug=$1&lang= [QSA,L]
+RewriteRule ^page/([^/.]+)/?$ pages.php?slug=$1&lang= [QSA,L]
 
 # END CUSTOM ROUTES
 
 # Forms (باني النماذج — رابط مستقل لكل نموذج)
-RewriteRule ^f/([^/]+)/?$ form.php?slug=$1&lang= [QSA,L]
-RewriteRule ^lp/([^/]+)/?$ landing.php?slug=$1&lang= [QSA,L]
+RewriteRule ^f/([^/.]+)/?$ form.php?slug=$1&lang= [QSA,L]
+RewriteRule ^lp/([^/.]+)/?$ landing.php?slug=$1&lang= [QSA,L]
 # صفحات الإضافات البرمجية العامة /p/{slug}/{path}
 RewriteRule ^p/([a-z0-9-]+)/?(.*)$ plugin.php?plugin=$1&path=$2&lang= [QSA,L]
 
@@ -75,14 +75,14 @@ RewriteRule ^portfolios/?$ portfolio/all.php?lang= [QSA,L]
 RewriteRule ^project/?$ portfolio/all.php?lang= [QSA,L]
 RewriteRule ^projects/?$ portfolio/all.php?lang= [QSA,L]
 RewriteRule ^project/([0-9]+)/?$ portfolio/view.php?id=$1&lang= [QSA,L]
-RewriteRule ^project/([^/]+)/?$ portfolio/view.php?slug=$1&lang= [QSA,L]
+RewriteRule ^project/([^/.]+)/?$ portfolio/view.php?slug=$1&lang= [QSA,L]
 
 # Matches (رابط بديل ثابت)
 RewriteRule ^match/?$ matches/all.php?lang= [QSA,L]
 RewriteRule ^match/([0-9]+)/?$ matches/view.php?id=$1&lang= [QSA,L]
 
 # Pages (رابط بديل ثابت)
-RewriteRule ^pages/([^/]+)/?$ pages.php?slug=$1&lang= [QSA,L]
+RewriteRule ^pages/([^/.]+)/?$ pages.php?slug=$1&lang= [QSA,L]
 
 # Pricing (صفحة أسعار مستقلة)
 RewriteRule ^pricing/?$ pricing.php?lang= [QSA,L]

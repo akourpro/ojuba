@@ -12,7 +12,7 @@
 
     <meta name="description" content="{% if subPageDescription is defined %}{{ subPageDescription }}{% else %}{{ siteDescription }}{% endif %}">
     <meta name="keywords" content="{% if pageMetaTags is defined %}{{ pageMetaTags }}{% else %}{{ siteMetaTags }}{% endif %}">
-    <meta name="theme-color" content="#faf8f4">
+    <meta name="theme-color" content="#f6f2ea">
     {% if moduleEnabled('blogs') %}
     <link rel="alternate" type="application/rss+xml" title="{{ lang.rss_feed_for }} {{ siteName }}" href="{{ siteUrl }}blogs.rss" />
     {% endif %}
@@ -34,12 +34,12 @@
 
     <link rel="icon" type="image/x-icon" href="{{ siteUrl }}files/images/favicon.ico" />
 
-    <script>(function(d){var m=null,t;try{m=localStorage.getItem('default-mode')}catch(e){}if(m!=='light'&&m!=='dark'){m=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}if(m==='dark'){d.documentElement.classList.add('dark');t=d.querySelector('meta[name="theme-color"]');if(t){t.content='#191817'}}})(document);</script>
+    <script>(function(d){var m=null,t;try{m=localStorage.getItem('naqsh-mode')}catch(e){}if(m!=='light'&&m!=='dark'){m=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}if(m==='dark'){d.documentElement.classList.add('dark');t=d.querySelector('meta[name="theme-color"]');if(t){t.content='#0e1526'}}})(document);</script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ templatePath }}/assets/css/style.css?v=2.1.0">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ templatePath }}/assets/css/style.css?v=3.0.0">
 
     <script src="js/jquery-3.7.1.min.js"></script>
     <script src="js/js.cookie.min.js"></script>
@@ -57,45 +57,53 @@
 <a class="skip-link screen-reader-text" href="#content">{{ en ? 'Skip to content' : 'تخطَّ إلى المحتوى' }}</a>
 
 {% set navActive = nav_active is defined ? nav_active : '' %}
-<header class="site-header" id="siteHeader">
-    <div class="container site-header__inner">
-        <div class="brand brand--header">
-            <p class="brand__logo">
-                <a href="{{ siteUrl }}" aria-label="{{ siteName }}">
-                    {% if logo_color %}
-                    <img class="brand__img--light{% if logo %} has-dark{% endif %}" src="{{ siteUrl }}files/images/{{ logo_color }}" alt="{{ siteName }}">
-                    {% if logo %}<img class="brand__img--dark" src="{{ siteUrl }}files/images/{{ logo }}" alt="{{ siteName }}">{% endif %}
-                    {% else %}
-                    <span>{{ siteName }}</span>
-                    {% endif %}
-                </a>
-            </p>
+{% if site_phone or site_mail or languageMode == 'both' %}
+<div class="nq-topbar">
+    <div class="container nq-topbar__inner">
+        <div class="nq-topbar__contact">
+            {% if site_phone %}<a href="tel:{{ site_phone }}" dir="ltr">{{ i.ic('phone', 14) }}{{ site_phone }}</a>{% endif %}
+            {% if site_mail %}<a href="mailto:{{ site_mail }}">{{ i.ic('mail', 14) }}{{ site_mail }}</a>{% endif %}
         </div>
+        {% if languageMode == 'both' %}
+        <a class="nq-lang" href="{{ siteUrl }}{% if og_url is defined %}{{ og_url }}{% endif %}?lang={{ en ? 'ar' : 'en' }}" hreflang="{{ en ? 'ar' : 'en' }}">{{ en ? 'العربية' : 'English' }}</a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
 
-        <nav class="main-nav" id="mainNav" aria-label="{{ en ? 'Main menu' : 'القائمة الرئيسية' }}">
-            <ul class="menu">
+<header class="nq-header" id="siteHeader">
+    <div class="container nq-header__inner">
+        <a class="nq-brand" href="{{ siteUrl }}" aria-label="{{ siteName }}">
+            {% if logo_color %}
+            <img class="nq-brand__img nq-brand__img--light{% if logo %} has-dark{% endif %}" src="{{ siteUrl }}files/images/{{ logo_color }}" alt="{{ siteName }}">
+            {% if logo %}<img class="nq-brand__img nq-brand__img--dark" src="{{ siteUrl }}files/images/{{ logo }}" alt="{{ siteName }}">{% endif %}
+            {% else %}
+            <span class="nq-brand__mark">{{ i.orn() }}</span><span class="nq-brand__name">{{ siteName }}</span>
+            {% endif %}
+        </a>
+
+        <nav class="nq-nav" id="mainNav" aria-label="{{ en ? 'Main menu' : 'القائمة الرئيسية' }}">
+            <ul class="nq-menu">
                 <li class="{{ navActive == 'home' ? 'is-current' : '' }}"><a href="{{ siteUrl }}">{{ lang.home }}</a></li>
-                {% if moduleEnabled('blogs') %}
-                    {% if moduleEnabled('blog_categories') and blogCategories|length > 0 %}
-                    <li class="has-children{{ navActive == 'blog' ? ' is-current' : '' }}">
-                        <a href="{{ siteUrl }}{{ routes.blog }}">{{ en ? 'Sections' : 'أقسام الموقع' }} <span class="caret"></span></a>
-                        <button type="button" class="submenu-toggle" aria-expanded="false" aria-label="{{ en ? 'Open sub menu' : 'فتح القائمة الفرعية' }}">{{ i.ic('chevron-d', 18) }}</button>
-                        <ul class="sub-menu">
-                            <li><a href="{{ siteUrl }}{{ routes.blog }}">{{ en ? 'All posts' : 'كل المقالات' }}</a></li>
-                            {% for c in blogCategories %}
-                            <li><a href="{{ c.url }}">{{ c.name }}</a></li>
-                            {% endfor %}
-                        </ul>
-                    </li>
-                    {% else %}
-                    <li class="{{ navActive == 'blog' ? 'is-current' : '' }}"><a href="{{ siteUrl }}{{ routes.blog }}">{{ lang.blog }}</a></li>
-                    {% endif %}
-                {% endif %}
                 {% if moduleEnabled('services') and services|length > 0 %}
                 <li class="{{ navActive == 'services' ? 'is-current' : '' }}"><a href="{{ siteUrl }}{{ routes.service }}">{{ lang.services|default(en ? 'Services' : 'الخدمات') }}</a></li>
                 {% endif %}
                 {% if moduleEnabled('portfolio') %}
                 <li class="{{ navActive == 'portfolio' ? 'is-current' : '' }}"><a href="{{ siteUrl }}{{ routes.portfolio }}">{{ lang.portfolio|default(en ? 'Portfolio' : 'الأعمال') }}</a></li>
+                {% endif %}
+                {% if moduleEnabled('blogs') %}
+                    {% if moduleEnabled('blog_categories') and blogCategories|length > 0 %}
+                    <li class="has-children{{ navActive == 'blog' ? ' is-current' : '' }}">
+                        <a href="{{ siteUrl }}{{ routes.blog }}">{{ lang.blog }}</a>
+                        <button type="button" class="nq-sub-toggle" aria-expanded="false" aria-label="{{ en ? 'Open sub menu' : 'فتح القائمة الفرعية' }}">{{ i.ic('chevron-d', 16) }}</button>
+                        <ul class="nq-sub">
+                            <li><a href="{{ siteUrl }}{{ routes.blog }}">{{ en ? 'All posts' : 'كل المقالات' }}</a></li>
+                            {% for c in blogCategories %}<li><a href="{{ c.url }}">{{ c.name }}</a></li>{% endfor %}
+                        </ul>
+                    </li>
+                    {% else %}
+                    <li class="{{ navActive == 'blog' ? 'is-current' : '' }}"><a href="{{ siteUrl }}{{ routes.blog }}">{{ lang.blog }}</a></li>
+                    {% endif %}
                 {% endif %}
                 {% if moduleEnabled('pricing') %}
                 <li class="{{ navActive == 'pricing' ? 'is-current' : '' }}"><a href="{{ siteUrl }}pricing">{{ lang.pricing|default(en ? 'Pricing' : 'الأسعار') }}</a></li>
@@ -106,55 +114,46 @@
                 <li class="{{ (onPage and page.slug == pages[0].slug) ? 'is-current' : '' }}"><a href="{{ siteUrl }}{{ routes.page }}/{{ pages[0].slug }}">{{ pages[0].name }}</a></li>
                 {% else %}
                 <li class="has-children{{ onPage ? ' is-current' : '' }}">
-                    <a href="{{ siteUrl }}{{ routes.page }}/{{ pages[0].slug }}">{{ lang.pages|default(en ? 'Pages' : 'الصفحات') }} <span class="caret"></span></a>
-                    <button type="button" class="submenu-toggle" aria-expanded="false" aria-label="{{ en ? 'Open sub menu' : 'فتح القائمة الفرعية' }}">{{ i.ic('chevron-d', 18) }}</button>
-                    <ul class="sub-menu">
+                    <a href="{{ siteUrl }}{{ routes.page }}/{{ pages[0].slug }}">{{ lang.pages|default(en ? 'Pages' : 'الصفحات') }}</a>
+                    <button type="button" class="nq-sub-toggle" aria-expanded="false" aria-label="{{ en ? 'Open sub menu' : 'فتح القائمة الفرعية' }}">{{ i.ic('chevron-d', 16) }}</button>
+                    <ul class="nq-sub">
                         {% for p in pages %}<li class="{{ (onPage and page.slug == p.slug) ? 'is-current' : '' }}"><a href="{{ siteUrl }}{{ routes.page }}/{{ p.slug }}">{{ p.name }}</a></li>{% endfor %}
                     </ul>
                 </li>
                 {% endif %}
                 {% endif %}
-                {% if moduleEnabled('contact') %}
-                <li class="{{ navActive == 'contact' ? 'is-current' : '' }}"><a href="{{ siteUrl }}{{ routes.contact }}">{{ lang.contact_us }}</a></li>
-                {% endif %}
             </ul>
+            {% if moduleEnabled('contact') %}
+            <a class="nq-btn nq-btn--gold nq-nav__cta" href="{{ siteUrl }}{{ routes.contact }}">{{ lang.contact_us }}</a>
+            {% endif %}
         </nav>
 
-        <div class="header-tools">
-            {% if languageMode == 'both' %}
-            <a class="lang-switch" href="{{ siteUrl }}{% if og_url is defined %}{{ og_url }}{% endif %}?lang={{ en ? 'ar' : 'en' }}" hreflang="{{ en ? 'ar' : 'en' }}">{{ en ? 'عربي' : 'EN' }}</a>
-            {% endif %}
+        <div class="nq-tools">
             {% if moduleEnabled('search') %}
-            <button type="button" class="icon-btn search-toggle" aria-controls="headerSearch" aria-expanded="false">
-                <span class="search-toggle__open">{{ i.ic('search', 21) }}</span>
-                <span class="search-toggle__close">{{ i.ic('close', 21) }}</span>
-                <span class="screen-reader-text">{{ en ? 'Search' : 'البحث' }}</span>
+            <button type="button" class="nq-icon-btn nq-search-toggle" aria-controls="headerSearch" aria-expanded="false" aria-label="{{ en ? 'Search' : 'البحث' }}">
+                <span class="is-open">{{ i.ic('search', 20) }}</span><span class="is-close">{{ i.ic('close', 20) }}</span>
             </button>
             {% endif %}
-            <button type="button" class="icon-btn mode-toggle" aria-pressed="false">
-                <span class="mode-toggle__moon">{{ i.ic('moon', 20) }}</span>
-                <span class="mode-toggle__sun">{{ i.ic('sun', 21) }}</span>
-                <span class="screen-reader-text">{{ en ? 'Dark mode' : 'الوضع الليلي' }}</span>
+            <button type="button" class="nq-icon-btn nq-mode" aria-pressed="false" aria-label="{{ en ? 'Dark mode' : 'الوضع الليلي' }}">
+                <span class="is-moon">{{ i.ic('moon', 19) }}</span><span class="is-sun">{{ i.ic('sun', 20) }}</span>
             </button>
-            <button type="button" class="icon-btn nav-toggle" aria-controls="mainNav" aria-expanded="false">
-                <span class="nav-toggle__open">{{ i.ic('menu', 24) }}</span>
-                <span class="nav-toggle__close">{{ i.ic('close', 24) }}</span>
-                <span class="screen-reader-text">{{ en ? 'Menu' : 'القائمة' }}</span>
+            <button type="button" class="nq-icon-btn nq-burger" aria-controls="mainNav" aria-expanded="false" aria-label="{{ en ? 'Menu' : 'القائمة' }}">
+                <span class="is-open">{{ i.ic('menu', 22) }}</span><span class="is-close">{{ i.ic('close', 22) }}</span>
             </button>
         </div>
     </div>
 
     {% if moduleEnabled('search') %}
-    <div class="header-search" id="headerSearch">
+    <div class="nq-search" id="headerSearch">
         <div class="container">
-            <form class="search-form" role="search" method="get" action="{{ siteUrl }}{{ routes.search }}">
+            <form class="nq-sform" role="search" method="get" action="{{ siteUrl }}{{ routes.search }}">
                 <label class="screen-reader-text" for="headerSearchInput">{{ en ? 'Search for:' : 'البحث عن:' }}</label>
-                <input type="search" id="headerSearchInput" class="search-form__input" name="search" placeholder="{{ en ? 'Search the site…' : 'ابحث في الموقع…' }}" autocomplete="off">
-                <button type="submit" class="search-form__btn" aria-label="{{ en ? 'Search' : 'بحث' }}">{{ i.ic('search', 19) }}</button>
+                <input type="search" id="headerSearchInput" name="search" placeholder="{{ en ? 'What are you looking for?' : 'عمّ تبحث؟' }}" autocomplete="off">
+                <button type="submit" aria-label="{{ en ? 'Search' : 'بحث' }}">{{ i.ic('search', 19) }}</button>
             </form>
         </div>
     </div>
     {% endif %}
 </header>
 
-<div class="site-content" id="content">
+<div class="nq-content" id="content">

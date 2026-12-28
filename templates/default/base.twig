@@ -1,8 +1,9 @@
 {#
-  القالب الافتراضي لأُعجوبة — تصميم تحريري (مدونة/مجلة) بخط IBM Plex Sans Arabic.
-  - الرئيسية: partials/home-body.twig (مصدر واحد للغتين، يضمّه home.twig وhome_en.twig).
-  - المقالات: شرائح مميّزة + الأكثر قراءة + أحدث المنشورات + الأقسام + أعمدة الأقسام (من news_latest / news_categories / trendingPosts()).
-  - الوضع الليلي: html.dark (مفتاح localStorage: default-mode).
+  قالب «نقش» — القالب الافتراضي لأُعجوبة (متعدد الأغراض بطابع زخرفي هندسي عربي).
+  - الهوية: نيلي عميق + ذهبي رملي + عاجي، نقش نجمة ثمانية (assets/img/pattern.svg)، أقواس المحراب.
+  - الخطوط: Reem Kufi للعناوين + IBM Plex Sans Arabic للنص.
+  - الرئيسية: partials/home-body.twig (مصدر واحد للغتين)، كل قسم يظهر فقط إن كانت وحدته مفعّلة وفيها محتوى.
+  - الوضع الليلي: html.dark (مفتاح localStorage: naqsh-mode).
 #}
 {% set en = currentLang == 'en' %}
 {% include ('header.twig') %}

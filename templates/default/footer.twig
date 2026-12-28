@@ -1,7 +1,6 @@
 {% import "partials/icons.twig" as i %}
 {% set en = currentLang == 'en' %}
 </div>
-
 {% if moduleEnabled('ads') and adsFooter is defined and adsFooter|length > 0 %}
 <div class="ad-zone ad-zone-footer">
     <div class="container">
@@ -11,62 +10,88 @@
 </div>
 {% endif %}
 
-<footer class="site-footer">
+{% set socials = [
+    ['facebook', facebook, 'https://facebook.com/', 'Facebook'],
+    ['x', twitter, 'https://x.com/', 'X'],
+    ['instagram', instagram, 'https://instagram.com/', 'Instagram'],
+    ['linkedin', linkedin, 'https://linkedin.com/company/', 'LinkedIn'],
+    ['youtube', youtube, 'https://youtube.com/', 'YouTube'],
+    ['snapchat', snapchat, 'https://snapchat.com/add/', 'Snapchat'],
+    ['github', github, 'https://github.com/', 'GitHub']
+] %}
+{% set hasSocial = false %}{% for s in socials %}{% if s[1] %}{% set hasSocial = true %}{% endif %}{% endfor %}
+
+<footer class="nq-footer">
+    <div class="nq-footer__band" aria-hidden="true"></div>
     <div class="container">
-        <div class="site-footer__inner">
-            <div class="brand brand--footer">
-                <p class="brand__logo">
-                    <a href="{{ siteUrl }}">
-                        {% if logo_color %}
-                        <img class="brand__img--light{% if logo %} has-dark{% endif %}" src="{{ siteUrl }}files/images/{{ logo_color }}" alt="{{ siteName }}" loading="lazy">
-                        {% if logo %}<img class="brand__img--dark" src="{{ siteUrl }}files/images/{{ logo }}" alt="{{ siteName }}" loading="lazy">{% endif %}
-                        {% else %}{{ siteName }}{% endif %}
-                    </a>
-                </p>
-            </div>
-
-            <nav class="footer-nav" aria-label="{{ en ? 'Footer menu' : 'قائمة الفوتر' }}">
-                <ul class="menu">
-                    {% if moduleEnabled('blogs') %}<li><a href="{{ siteUrl }}{{ routes.blog }}">{{ lang.blog }}</a></li>{% endif %}
-                    {% if moduleEnabled('pages') %}
-                    {% for p in pages %}<li><a href="{{ siteUrl }}{{ routes.page }}/{{ p.slug }}">{{ p.name }}</a></li>{% endfor %}
-                    {% endif %}
-                    {% if moduleEnabled('contact') %}<li><a href="{{ siteUrl }}{{ routes.contact }}">{{ lang.contact_us }}</a></li>{% endif %}
-                    <li><a href="{{ siteUrl }}sitemap.xml">{{ en ? 'Sitemap' : 'خريطة الموقع' }}</a></li>
-                </ul>
-            </nav>
-
-            {% set socials = [
-                ['facebook', facebook, 'https://facebook.com/', 'Facebook'],
-                ['x', twitter, 'https://x.com/', 'X'],
-                ['instagram', instagram, 'https://instagram.com/', 'Instagram'],
-                ['linkedin', linkedin, 'https://linkedin.com/company/', 'LinkedIn'],
-                ['youtube', youtube, 'https://youtube.com/', 'YouTube'],
-                ['snapchat', snapchat, 'https://snapchat.com/add/', 'Snapchat'],
-                ['github', github, 'https://github.com/', 'GitHub']
-            ] %}
-            {% set hasSocial = false %}{% for s in socials %}{% if s[1] %}{% set hasSocial = true %}{% endif %}{% endfor %}
-            {% if hasSocial or whatsapp_number %}
-            <div class="site-footer__social">
-                <ul class="social">
+        <div class="nq-footer__grid">
+            <div class="nq-footer__about">
+                <a class="nq-brand nq-brand--footer" href="{{ siteUrl }}">
+                    {% if logo %}<img class="nq-brand__img" src="{{ siteUrl }}files/images/{{ logo }}" alt="{{ siteName }}" loading="lazy">
+                    {% elseif logo_color %}<img class="nq-brand__img" src="{{ siteUrl }}files/images/{{ logo_color }}" alt="{{ siteName }}" loading="lazy">
+                    {% else %}<span class="nq-brand__mark">{{ i.orn() }}</span><span class="nq-brand__name">{{ siteName }}</span>{% endif %}
+                </a>
+                {% if siteDescription %}<p class="nq-footer__desc">{{ siteDescription|striptags|replace({'&amp;': '&'})|replace({'&amp;': '&', '&quot;': '"', '&#039;': "'"})|slice(0, 200) }}</p>{% endif %}
+                {% if hasSocial or whatsapp_number %}
+                <ul class="nq-social">
                     {% for s in socials %}{% if s[1] %}
                     <li><a href="{{ s[1] starts with 'http' ? s[1] : s[2] ~ s[1] }}" aria-label="{{ s[3] }}" target="_blank" rel="noopener">{{ i.ic(s[0], 17) }}</a></li>
                     {% endif %}{% endfor %}
                     {% if whatsapp_number %}<li><a href="https://wa.me/{{ whatsapp_number }}" aria-label="WhatsApp" target="_blank" rel="noopener">{{ i.ic('whatsapp', 18) }}</a></li>{% endif %}
                 </ul>
+                {% endif %}
+            </div>
+
+            <nav class="nq-footer__col" aria-label="{{ en ? 'Quick links' : 'روابط سريعة' }}">
+                <h2 class="nq-footer__title">{{ en ? 'Quick links' : 'روابط سريعة' }}</h2>
+                <ul>
+                    <li><a href="{{ siteUrl }}">{{ lang.home }}</a></li>
+                    {% if moduleEnabled('services') and services|length > 0 %}<li><a href="{{ siteUrl }}{{ routes.service }}">{{ lang.services|default(en ? 'Services' : 'الخدمات') }}</a></li>{% endif %}
+                    {% if moduleEnabled('portfolio') %}<li><a href="{{ siteUrl }}{{ routes.portfolio }}">{{ lang.portfolio|default(en ? 'Portfolio' : 'الأعمال') }}</a></li>{% endif %}
+                    {% if moduleEnabled('blogs') %}<li><a href="{{ siteUrl }}{{ routes.blog }}">{{ lang.blog }}</a></li>{% endif %}
+                    {% if moduleEnabled('pricing') %}<li><a href="{{ siteUrl }}pricing">{{ lang.pricing|default(en ? 'Pricing' : 'الأسعار') }}</a></li>{% endif %}
+                    {% if moduleEnabled('contact') %}<li><a href="{{ siteUrl }}{{ routes.contact }}">{{ lang.contact_us }}</a></li>{% endif %}
+                </ul>
+            </nav>
+
+            {% if moduleEnabled('pages') and pages|length > 0 %}
+            <nav class="nq-footer__col" aria-label="{{ lang.pages|default(en ? 'Pages' : 'الصفحات') }}">
+                <h2 class="nq-footer__title">{{ lang.pages|default(en ? 'Pages' : 'الصفحات') }}</h2>
+                <ul>
+                    {% for p in pages|slice(0, 7) %}<li><a href="{{ siteUrl }}{{ routes.page }}/{{ p.slug }}">{{ p.name }}</a></li>{% endfor %}
+                </ul>
+            </nav>
+            {% elseif moduleEnabled('blog_categories') and blogCategories|length > 0 %}
+            <nav class="nq-footer__col" aria-label="{{ en ? 'Sections' : 'الأقسام' }}">
+                <h2 class="nq-footer__title">{{ en ? 'Sections' : 'الأقسام' }}</h2>
+                <ul>
+                    {% for c in blogCategories|slice(0, 7) %}<li><a href="{{ c.url }}">{{ c.name }}</a></li>{% endfor %}
+                </ul>
+            </nav>
+            {% endif %}
+
+            {% if site_mail or site_phone or location %}
+            <div class="nq-footer__col">
+                <h2 class="nq-footer__title">{{ en ? 'Get in touch' : 'تواصل معنا' }}</h2>
+                <ul class="nq-footer__contact">
+                    {% if site_phone %}<li>{{ i.ic('phone', 16) }}<a href="tel:{{ site_phone }}" dir="ltr">{{ site_phone }}</a></li>{% endif %}
+                    {% if site_mail %}<li>{{ i.ic('mail', 16) }}<a href="mailto:{{ site_mail }}">{{ site_mail }}</a></li>{% endif %}
+                    {% if location %}<li>{{ i.ic('pin', 16) }}<span>{{ location }}</span></li>{% endif %}
+                </ul>
             </div>
             {% endif %}
         </div>
 
-        <div class="site-footer__end">
-            <p class="copyright">{{ en ? 'All rights reserved' : 'جميع الحقوق محفوظة' }} &copy; {{ "now"|date("Y") }} {{ siteName }}</p>
+        <div class="nq-footer__end">
+            <p>{{ en ? 'All rights reserved' : 'جميع الحقوق محفوظة' }} &copy; {{ "now"|date("Y") }} {{ siteName }}</p>
+            <a href="{{ siteUrl }}sitemap.xml">{{ en ? 'Sitemap' : 'خريطة الموقع' }}</a>
         </div>
     </div>
 </footer>
 
-<a class="to-top" href="#" aria-label="{{ en ? 'Back to top' : 'الصعود إلى أعلى الصفحة' }}">{{ i.ic('up', 20) }}</a>
+<a class="nq-top" href="#" aria-label="{{ en ? 'Back to top' : 'الصعود إلى أعلى الصفحة' }}">{{ i.ic('up', 20) }}</a>
 
 {% if moduleEnabled('mailing') %}<script src="js/subscribe.js"></script>{% endif %}
-<script src="{{ templatePath }}/assets/js/main.js?v=2.0.0"></script>
+<script src="{{ templatePath }}/assets/js/main.js?v=3.0.0"></script>
 </body>
 </html>

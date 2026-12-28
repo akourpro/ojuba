@@ -1,0 +1,16 @@
+{# بطاقات الباقات: plans = قائمة عناصر وحدة pricing #}
+{% import "partials/icons.twig" as i %}
+{% set en = currentLang == 'en' %}
+<div class="nq-plans">
+    {% for plan in plans %}
+    <div class="nq-plan{{ plan.is_featured ? ' is-featured' : '' }} reveal">
+        {% if plan.is_featured %}<span class="nq-plan__flag">{{ lang.most_popular|default(en ? 'Most popular' : 'الأكثر طلباً') }}</span>{% endif %}
+        <h3 class="nq-plan__name">{{ plan.name }}</h3>
+        <div class="nq-plan__price"><strong>{{ plan.price }}</strong><small>{{ plan.currency }}{% if plan.period %} / {{ plan.period }}{% endif %}</small></div>
+        {% if plan.features|length > 0 %}
+        <ul class="nq-plan__features">{% for feature in plan.features %}<li>{{ i.ic('check', 16) }}<span>{{ feature }}</span></li>{% endfor %}</ul>
+        {% endif %}
+        {% if moduleEnabled('contact') %}<a href="{{ siteUrl }}{{ routes.contact }}" class="nq-btn {{ plan.is_featured ? 'nq-btn--gold' : 'nq-btn--line' }} nq-btn--block">{{ lang.get_in_touch|default(en ? 'Get started' : 'اطلب الباقة') }}</a>{% endif %}
+    </div>
+    {% endfor %}
+</div>

@@ -10,36 +10,38 @@
 {% block content %}
 {% set en = currentLang == 'en' %}
 {% set hasImg = portfolio.image and portfolio.image matches '{[^/]$}' %}
-<nav class="container breadcrumbs" aria-label="{{ en ? 'Breadcrumbs' : 'مسار التنقل' }}">
-    <ol><li><a href="{{ siteUrl }}">{{ lang.home }}</a></li><li><a href="{{ siteUrl }}{{ routes.portfolio }}">{{ lang.portfolio|default(en ? 'Portfolio' : 'الأعمال') }}</a></li><li>{{ portfolio.name }}</li></ol>
-</nav>
-<header class="post-hero{{ hasImg ? '' : ' post-hero--plain' }}">
-    {% if hasImg %}<div class="post-hero__media"><img src="{{ portfolio.image }}" alt="{{ portfolio.name }}"></div>{% endif %}
-    <div class="post-hero__inner">
-        {% if portfolio.category %}<div class="post-hero__badges"><span class="badge post-hero__badge">{{ portfolio.category }}</span></div>{% endif %}
-        <h1 class="post-hero__title">{{ portfolio.name }}</h1>
-        <span class="post-hero__rule"></span>
-        <div class="post-hero__meta">
-            {% if portfolio.completion_date %}<span class="meta-date">{{ i.ic('calendar', 15) }}{{ portfolio.completion_date }}</span>{% endif %}
-            {% if portfolio.demo %}<span><a href="{{ portfolio.demo }}" target="_blank" rel="noopener">{{ i.ic('external', 15) }} {{ en ? 'Live preview' : 'معاينة مباشرة' }}</a></span>{% endif %}
-        </div>
-    </div>
-</header>
-<div class="container">
-    <div class="entry-content" style="max-width:860px">{{ portfolio.description|raw }}</div>
+{% set pfLabel = lang.portfolio|default(en ? 'Portfolio' : 'الأعمال') %}
+{% set extra %}
+<div class="nq-meta nq-meta--light">
+    {% if portfolio.category %}<span>{{ i.ic('folder', 15) }}{{ portfolio.category }}</span>{% endif %}
+    {% if portfolio.completion_date %}<span>{{ i.ic('calendar', 15) }}{{ portfolio.completion_date }}</span>{% endif %}
+</div>
+{% if portfolio.demo %}<a class="nq-btn nq-btn--gold" href="{{ portfolio.demo }}" target="_blank" rel="noopener">{{ en ? 'Live preview' : 'معاينة مباشرة' }}{{ i.ic('external', 15) }}</a>{% endif %}
+{% endset %}
+{% include 'partials/banner.twig' with { kicker: pfLabel, title: portfolio.name, crumbs: [[pfLabel, siteUrl ~ routes.portfolio], [portfolio.name, null]], extra: extra } %}
+<div class="container nq-page">
+    <article class="nq-entry nq-entry--wide">
+        {% if hasImg %}<figure class="nq-entry__cover"><img src="{{ portfolio.image }}" alt="{{ portfolio.name }}"></figure>{% endif %}
+        <div class="nq-prose">{{ portfolio.description|raw }}</div>
+    </article>
     {% if portfolio.gallery is defined and portfolio.gallery|length > 0 %}
-    <section class="related">
-        <div class="section-head"><h2 class="section-head__title">{{ en ? 'Screenshots' : 'لقطات الشاشة' }}</h2></div>
-        <div class="cards cards--archive">
-            {% for g in portfolio.gallery %}<a class="card__media" href="{{ g }}" target="_blank" rel="noopener"><img src="{{ g }}" alt="{{ portfolio.name }}" loading="lazy"></a>{% endfor %}
+    <section class="nq-related">
+        {{ i.head('', en ? 'Screenshots' : 'لقطات الشاشة') }}
+        <div class="nq-gallery">
+            {% for g in portfolio.gallery %}<a href="{{ g }}" target="_blank" rel="noopener"><img src="{{ g }}" alt="{{ portfolio.name }}" loading="lazy"></a>{% endfor %}
         </div>
     </section>
     {% endif %}
     {% if other_portfolios is defined and other_portfolios|length > 0 %}
-    <section class="related">
-        <div class="section-head"><h2 class="section-head__title">{{ en ? 'More work' : 'أعمال أخرى' }}</h2></div>
-        <div class="cards">
-            {% for op in other_portfolios %}{% set post = { url: op.url, name: op.name, image: op.image ? siteUrl ~ 'files/portfolio/' ~ op.image : '' } %}{% include 'partials/card.twig' %}{% endfor %}
+    <section class="nq-related">
+        {{ i.head('', en ? 'More work' : 'أعمال أخرى') }}
+        <div class="nq-works">
+            {% for op in other_portfolios %}
+            <a class="nq-work reveal" href="{{ op.url }}">
+                <span class="nq-work__media">{{ i.thumb(op.image ? siteUrl ~ 'files/portfolio/' ~ op.image : '', op.name) }}</span>
+                <span class="nq-work__body"><span class="nq-work__title">{{ op.name }}</span></span>
+            </a>
+            {% endfor %}
         </div>
     </section>
     {% endif %}

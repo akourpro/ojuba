@@ -11,55 +11,27 @@
 
 {% block content %}
 {% set en = currentLang == 'en' %}
-<div class="container layout">
-    <main class="layout__main">
-        <header class="page-head">
-            <span class="page-head__kicker">{{ activeCat ? (en ? 'Section' : 'تصنيف') : siteName }}</span>
-            <h1 class="page-head__title">{{ activeCat ? activeCat.name : lang.blog }}</h1>
-            <p class="page-head__desc">{{ subPageDescription }}</p>
-        </header>
+{% set crumbs = activeCat ? [[lang.blog, siteUrl ~ routes.blog], [activeCat.name, null]] : [[lang.blog, null]] %}
+{% include 'partials/banner.twig' with { kicker: activeCat ? (en ? 'Section' : 'قسم') : (en ? 'Journal' : 'المدوّنة'), title: page_title, desc: subPageDescription, crumbs: crumbs } %}
 
+<div class="container nq-layout">
+    <main class="nq-layout__main">
         {% if categories is defined and categories|length > 0 %}
-        <nav class="cat-filter" aria-label="{{ en ? 'Sections' : 'الأقسام' }}">
-            <ul class="tag-pills">
-                <li><a href="{{ siteUrl }}{{ routes.blog }}" class="{{ not active_category ? 'is-current' : '' }}">{{ lang.all|default(en ? 'All' : 'الكل') }}</a></li>
-                {% for cat in categories %}
-                <li><a href="{{ siteUrl }}{{ routes.blog }}?category={{ cat.id }}" class="{{ active_category == cat.id ? 'is-current' : '' }}">{{ cat.name }}</a></li>
-                {% endfor %}
-            </ul>
+        <nav class="nq-filter" aria-label="{{ en ? 'Sections' : 'الأقسام' }}">
+            <a href="{{ siteUrl }}{{ routes.blog }}" class="{{ not active_category ? 'is-current' : '' }}">{{ lang.all|default(en ? 'All' : 'الكل') }}</a>
+            {% for cat in categories %}<a href="{{ siteUrl }}{{ routes.blog }}?category={{ cat.id }}" class="{{ active_category == cat.id ? 'is-current' : '' }}">{{ cat.name }}</a>{% endfor %}
         </nav>
         {% endif %}
 
         {% if blogs|length > 0 %}
-        <div class="cards cards--archive">
+        <div class="nq-cards nq-cards--2">
             {% for post in blogs %}{% include 'partials/card.twig' with { show_excerpt: true } %}{% endfor %}
         </div>
         {% else %}
-        <p class="empty-note">{{ en ? 'No articles yet.' : 'لا توجد مقالات بعد.' }}</p>
+        <p class="nq-note">{{ en ? 'No articles yet.' : 'لا توجد مقالات بعد.' }}</p>
         {% endif %}
 
-        {% if pagination is defined and pagination.total_pages > 1 %}
-        {% set cat_qs = active_category ? '&category=' ~ active_category : '' %}
-        {% set base = siteUrl ~ routes.blog ~ '?page=' %}
-        <nav class="pagination" aria-label="{{ en ? 'Pagination' : 'ترقيم الصفحات' }}">
-            <ul>
-                <li class="{{ not pagination.has_prev ? 'is-disabled' : '' }}">{% if pagination.has_prev %}<a href="{{ base }}{{ pagination.prev_page }}{{ cat_qs }}">{{ lang.previous }}</a>{% else %}<span>{{ lang.previous }}</span>{% endif %}</li>
-                {% if pagination.show_first %}
-                <li><a href="{{ base }}1{{ cat_qs }}">1</a></li>
-                {% if pagination.pages[0] > 2 %}<li class="dots"><span>…</span></li>{% endif %}
-                {% endif %}
-                {% for p in pagination.pages %}
-                <li class="{{ p == pagination.page ? 'is-active' : '' }}">{% if p == pagination.page %}<span aria-current="page">{{ p }}</span>{% else %}<a href="{{ base }}{{ p }}{{ cat_qs }}">{{ p }}</a>{% endif %}</li>
-                {% endfor %}
-                {% if pagination.show_last %}
-                {% if pagination.pages[pagination.pages|length - 1] < pagination.total_pages - 1 %}<li class="dots"><span>…</span></li>{% endif %}
-                <li><a href="{{ base }}{{ pagination.total_pages }}{{ cat_qs }}">{{ pagination.total_pages }}</a></li>
-                {% endif %}
-                <li class="{{ not pagination.has_next ? 'is-disabled' : '' }}">{% if pagination.has_next %}<a href="{{ base }}{{ pagination.next_page }}{{ cat_qs }}">{{ lang.next }}</a>{% else %}<span>{{ lang.next }}</span>{% endif %}</li>
-            </ul>
-        </nav>
-        {% endif %}
-
+        {% include 'partials/pagination.twig' with { base: siteUrl ~ routes.blog ~ '?page=', qs: active_category ? '&category=' ~ active_category : '' } %}
         {% include 'partials/newsletter.twig' %}
     </main>
     {% include 'partials/sidebar.twig' %}

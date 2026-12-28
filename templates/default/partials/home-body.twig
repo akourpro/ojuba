@@ -1,160 +1,254 @@
+{#
+  الرئيسية — قالب «نقش» (متعدد الأغراض). كل قسم يظهر فقط إن كانت وحدته مفعّلة وفيها محتوى.
+  الترتيب: الواجهة ← الأرقام ← الخدمات ← الأعمال ← العملاء ← المقالات ← الآراء ← الفريق ← الأسعار ← الأسئلة ← نداء التواصل ← النشرة.
+#}
 {% import "partials/icons.twig" as i %}
 {% set en = currentLang == 'en' %}
 {% set posts = news_latest is defined ? news_latest : [] %}
-{% set heroPosts = posts|slice(0, 3) %}
-{% set latestPosts = posts|length > 6 ? posts|slice(3, 8) : posts|slice(0, 8) %}
-{% set cats = news_categories is defined ? news_categories : [] %}
+{% set works = portfolios_all is defined ? portfolios_all : [] %}
+{% set svcs = (moduleEnabled('services') and services is defined) ? services : [] %}
+{% set desc = siteDescription|striptags|replace({'&amp;': '&'})|replace({'&amp;': '&', '&quot;': '"', '&#039;': "'"}) %}
+{% set heroImg = '' %}
+{% for p in posts %}{% if not heroImg and p.image and p.image matches '{[^/]$}' %}{% set heroImg = p.image %}{% endif %}{% endfor %}
+{% for w in works %}{% if not heroImg and w.image %}{% set heroImg = w.image %}{% endif %}{% endfor %}
 
-<div class="container">
-<h1 class="screen-reader-text">{{ siteName }}</h1>
-
-{% if heroPosts|length > 0 %}
-<section class="hero{{ heroPosts|length > 1 ? ' is-playing' : ' hero--single' }}" aria-label="{{ en ? 'Featured articles' : 'مقالات مختارة' }}" data-interval="6000" style="--hero-interval:6s">
-    <div class="hero__slides">
-        {% for p in heroPosts %}
-        <article class="hero__slide{{ loop.first ? ' is-active' : '' }}"{% if not loop.first %} aria-hidden="true"{% endif %}>
-            <a class="hero__media" href="{{ p.url }}" tabindex="-1" aria-hidden="true">{{ i.thumb(p.image, p.name, loop.first) }}</a>
-            <div class="hero__body">
-                {% if p.featured is defined and p.featured %}<span class="badge hero__badge">{{ en ? 'Featured' : 'مميّز' }}</span>{% endif %}
-                <h2 class="hero__title"><a href="{{ p.url }}">{{ p.name }}</a></h2>
-                {% if p.description %}<p class="hero__excerpt">{{ p.description }}…</p>{% endif %}
-                <div class="hero__meta">
-                    {% if p.date %}<span class="meta-date">{{ i.ic('calendar', 15) }}<time datetime="{{ p.date|date('Y-m-d') }}">{{ i.date(p.date, en) }}</time></span>{% endif %}
-                    {% if p.category_name %}<span class="hero__sep"></span><a class="hero__cat" href="{{ siteUrl }}{{ routes.blog }}?category={{ p.category_id }}">{{ p.category_name }}</a>{% endif %}
-                </div>
-                <a class="btn btn--accent hero__btn" href="{{ p.url }}">{{ en ? 'Read article' : 'قراءة المقال' }}{{ i.ic('arrow', 15) }}</a>
+<section class="nq-hero">
+    <div class="nq-hero__pattern" aria-hidden="true"></div>
+    <div class="container nq-hero__inner">
+        <div class="nq-hero__text">
+            <span class="nq-kicker">{{ i.orn() }}{{ en ? 'Welcome to' : 'مرحباً بك في' }}</span>
+            <h1 class="nq-hero__title">{{ siteName }}</h1>
+            {% if desc %}<p class="nq-hero__desc">{{ desc|slice(0, 240) }}</p>{% endif %}
+            <div class="nq-hero__actions">
+                {% if svcs|length > 0 %}
+                <a class="nq-btn nq-btn--gold" href="{{ siteUrl }}{{ routes.service }}">{{ en ? 'Explore our services' : 'تعرّف على خدماتنا' }}{{ i.ic('arrow', 16) }}</a>
+                {% elseif moduleEnabled('blogs') and posts|length > 0 %}
+                <a class="nq-btn nq-btn--gold" href="{{ siteUrl }}{{ routes.blog }}">{{ en ? 'Read our articles' : 'تصفّح المقالات' }}{{ i.ic('arrow', 16) }}</a>
+                {% endif %}
+                {% if moduleEnabled('contact') %}
+                <a class="nq-btn nq-btn--ghost" href="{{ siteUrl }}{{ routes.contact }}">{{ lang.contact_us }}</a>
+                {% endif %}
             </div>
-        </article>
-        {% endfor %}
-    </div>
-    {% if heroPosts|length > 1 %}
-    <div class="hero__controls">
-        <div class="hero__bars">
-            {% for p in heroPosts %}<button type="button" class="hero__bar{{ loop.first ? ' is-active' : '' }}" data-i="{{ loop.index0 }}" aria-label="{{ en ? 'Slide' : 'الشريحة' }} {{ loop.index }}"><span></span></button>{% endfor %}
+            {% if stats is defined and stats|length > 0 %}
+            <ul class="nq-hero__facts">
+                {% for s in stats|slice(0, 3) %}
+                <li><strong>{{ s.number }}{{ s.suffix }}</strong><span>{{ s.label }}</span></li>
+                {% endfor %}
+            </ul>
+            {% endif %}
         </div>
-        <div class="hero__arrows">
-            <button type="button" class="hero__arrow" data-dir="-1" aria-label="{{ en ? 'Previous slide' : 'الشريحة السابقة' }}">{{ i.ic('chevron-r', 18) }}</button>
-            <button type="button" class="hero__arrow" data-dir="1" aria-label="{{ en ? 'Next slide' : 'الشريحة التالية' }}">{{ i.ic('chevron-l', 18) }}</button>
+        <div class="nq-hero__visual" aria-hidden="true">
+            <div class="nq-arch">
+                <div class="nq-arch__frame">
+                    <span class="nq-arch__fill"></span>{% if heroImg %}<img src="{{ heroImg }}" alt="" fetchpriority="high">{% endif %}
+                </div>
+                <span class="nq-arch__star">{{ i.orn() }}</span>
+            </div>
+            <span class="nq-hero__ring"></span>
         </div>
     </div>
-    {% endif %}
 </section>
-{% endif %}
 
 {% if moduleEnabled('ads') and ads_home_top is defined and ads_home_top|length > 0 %}
-<div class="ad-zone ad-zone-top"><div class="ad-eyebrow">{{ en ? 'Advertisement' : 'إعلان' }}</div>{% include 'partials/ads.twig' with { list: ads_home_top } %}</div>
+<div class="container"><div class="ad-zone ad-zone-top"><div class="ad-eyebrow">{{ en ? 'Advertisement' : 'إعلان' }}</div>{% include 'partials/ads.twig' with { list: ads_home_top } %}</div></div>
 {% endif %}
 
-{% set trending = news_trending is defined ? news_trending|slice(0, 4) : [] %}
-{% if trending|length > 0 %}
-<section class="home-block home-news">
-    <div class="section-head">
-        <h2 class="section-head__title">{{ en ? 'Most read' : 'الأكثر قراءة' }}</h2>
-        <a class="section-head__more" href="{{ siteUrl }}{{ routes.blog }}">{{ en ? 'All posts' : 'كل المقالات' }}{{ i.ic('arrow', 14) }}</a>
-    </div>
-    <div class="news-grid">
-        {% for p in trending %}
-        <article class="news-item">
-            <div class="news-item__body">
-                <h3 class="news-item__title"><a href="{{ p.url }}">{{ p.name }}</a></h3>
-                <div class="news-item__metas"><span class="meta-views">{{ i.ic('eye', 14) }}{{ p.views }} {{ en ? 'views' : 'مشاهدة' }}</span></div>
-            </div>
-        </article>
+{% if moduleEnabled('stats') and stats is defined and stats|length > 3 %}
+<section class="nq-stats">
+    <div class="container nq-stats__grid">
+        {% for s in stats %}
+        <div class="nq-stat">
+            <strong class="nq-stat__num" data-count="{{ s.number }}">{{ s.number }}</strong><span class="nq-stat__suffix">{{ s.suffix }}</span>
+            <span class="nq-stat__label">{{ s.label }}</span>
+        </div>
         {% endfor %}
     </div>
 </section>
 {% endif %}
 
-{% if latestPosts|length > 0 %}
-<section class="home-block home-latest">
-    <div class="section-head">
-        <h2 class="section-head__title">{{ en ? 'Latest posts' : 'أحدث المنشورات' }}</h2>
-        <a class="section-head__more" href="{{ siteUrl }}{{ routes.blog }}">{{ en ? 'View all posts' : 'عرض جميع المنشورات' }}{{ i.ic('arrow', 14) }}</a>
-    </div>
-    <div class="cards">
-        {% for post in latestPosts %}{% include 'partials/card.twig' %}{% endfor %}
+{% if svcs|length > 0 %}
+<section class="nq-section" id="services">
+    <div class="container">
+        {{ i.head(en ? 'What we do' : 'ماذا نقدّم', lang.services|default(en ? 'Our services' : 'خدماتنا'), en ? 'Solutions designed around your needs, delivered with care.' : 'حلول مصمّمة حول احتياجك، ننفّذها بإتقان وعناية.', siteUrl ~ routes.service, en ? 'All services' : 'كل الخدمات') }}
+        <div class="nq-services">
+            {% for s in svcs|slice(0, 6) %}
+            <a class="nq-svc reveal" href="{{ s.url }}">
+                <span class="nq-svc__medal"><span>{{ '%02d'|format(loop.index) }}</span></span>
+                <h3 class="nq-svc__title">{{ s.name }}</h3>
+                {% set sd = s.description|default('')|striptags|replace({'&nbsp;': ' '})|trim %}
+                {% if sd %}<p class="nq-svc__text">{{ sd|slice(0, 130) }}{{ sd|length > 130 ? '…' : '' }}</p>{% endif %}
+                <span class="nq-svc__more">{{ lang.read_more|default(en ? 'Learn more' : 'التفاصيل') }}{{ i.ic('arrow', 14) }}</span>
+            </a>
+            {% endfor %}
+        </div>
     </div>
 </section>
 {% endif %}
 
-{% if cats|length > 0 %}
-<section class="home-block home-sections">
-    <div class="section-head"><h2 class="section-head__title">{{ en ? siteName ~ ' sections' : 'أقسام ' ~ siteName }}</h2></div>
-    <div class="sections" id="homeSections">
-        {% for c in cats %}
-        <a class="section-card{{ loop.index > 4 ? ' is-more' : '' }}" href="{{ c.url }}" style="--sec-art:url('{{ siteUrl }}{{ templatePath }}/assets/img/topo.svg');background-position:{{ (loop.index0 * 23) % 100 }}% {{ (loop.index0 * 37) % 100 }}%">
-            <h3 class="section-card__title">{{ i.ic('book', 24) }}<span>{{ c.name }}</span></h3>
-            <span class="section-card__more">{{ en ? 'Browse ' ~ c.name : 'استعرض ' ~ c.name }}{{ i.ic('arrow', 14) }}</span>
-        </a>
-        {% endfor %}
+{% if moduleEnabled('portfolio') and works|length > 0 %}
+<section class="nq-section nq-section--soft" id="portfolio">
+    <div class="container">
+        {{ i.head(en ? 'Portfolio' : 'من أعمالنا', lang.portfolio|default(en ? 'Selected work' : 'أعمال مختارة'), '', siteUrl ~ routes.portfolio, en ? 'View all work' : 'كل الأعمال') }}
+        <div class="nq-works">
+            {% for w in works|slice(0, 6) %}
+            <a class="nq-work reveal" href="{{ w.url }}">
+                <span class="nq-work__media">{{ i.thumb(w.image, w.name) }}</span>
+                <span class="nq-work__body">
+                    {% if w.category %}<span class="nq-tag">{{ w.category }}</span>{% endif %}
+                    <span class="nq-work__title">{{ w.name }}</span>
+                </span>
+            </a>
+            {% endfor %}
+        </div>
     </div>
-    {% if cats|length > 4 %}
-    <div class="sections-more">
-        <button type="button" class="btn btn--outline sections-more__btn" aria-controls="homeSections" aria-expanded="false">
-            {{ i.ic('grid', 16) }}<span class="sections-more__label" data-more="{{ en ? 'Show all sections' : 'عرض جميع الأقسام' }}" data-less="{{ en ? 'Show fewer' : 'عرض أقل' }}">{{ en ? 'Show all sections' : 'عرض جميع الأقسام' }}</span>
-            <span class="sections-more__count">({{ cats|length }})</span>
-        </button>
+</section>
+{% endif %}
+
+{% if clients is defined and clients|length > 0 and moduleEnabled('clients') %}
+<section class="nq-clients" aria-label="{{ en ? 'Our clients' : 'عملاؤنا' }}">
+    <div class="container">
+        <p class="nq-clients__label">{{ en ? 'Trusted by' : 'يثق بنا' }}</p>
+        <div class="nq-clients__track">
+            {% for c in clients %}
+            {% if c.url %}<a href="{{ c.url }}" target="_blank" rel="noopener" class="nq-client"><img src="{{ c.logo }}" alt="{{ c.name }}" loading="lazy"></a>
+            {% else %}<span class="nq-client"><img src="{{ c.logo }}" alt="{{ c.name }}" loading="lazy"></span>{% endif %}
+            {% endfor %}
+        </div>
     </div>
-    {% endif %}
 </section>
 {% endif %}
 
 {% if moduleEnabled('ads') and ads_home_between is defined and ads_home_between|length > 0 %}
-<div class="ad-zone ad-zone-between"><div class="ad-eyebrow">{{ en ? 'Advertisement' : 'إعلان' }}</div>{% include 'partials/ads.twig' with { list: ads_home_between } %}</div>
+<div class="container"><div class="ad-zone ad-zone-between"><div class="ad-eyebrow">{{ en ? 'Advertisement' : 'إعلان' }}</div>{% include 'partials/ads.twig' with { list: ads_home_between } %}</div></div>
 {% endif %}
 
-{% if cats|length > 0 and posts|length > 0 %}
-{% set colCats = [] %}
-{% for c in cats %}{% if colCats|length < 4 %}{% for p in posts %}{% if p.category_id == c.id and c not in colCats %}{% set colCats = colCats|merge([c]) %}{% endif %}{% endfor %}{% endif %}{% endfor %}
-{% if colCats|length > 0 %}
-<section class="home-block home-columns" aria-label="{{ en ? 'From the sections' : 'من الأقسام' }}">
-    <div class="cat-columns" style="--cols:{{ colCats|length < 4 ? colCats|length : 4 }}">
-        {% for c in colCats %}
-        <div class="cat-col">
-            <h2 class="cat-col__title"><a href="{{ c.url }}">{{ c.name }}</a></h2>
-            <ul class="cat-col__list">
-                {% set n = 0 %}
-                {% for p in posts %}{% if p.category_id == c.id and n < 3 %}{% set n = n + 1 %}
-                <li class="cat-col__item">
-                    <a class="cat-col__thumb" href="{{ p.url }}" tabindex="-1" aria-hidden="true">{{ i.thumb(p.image, p.name) }}</a>
+{% if moduleEnabled('blogs') and posts|length > 0 %}
+{% set lead = posts[0] %}
+{% set side = posts|slice(1, 4) %}
+<section class="nq-section" id="blog">
+    <div class="container">
+        {{ i.head(en ? 'Journal' : 'المدوّنة', en ? 'Latest articles' : 'أحدث المقالات', '', siteUrl ~ routes.blog, en ? 'All articles' : 'كل المقالات') }}
+        <div class="nq-journal">
+            <article class="nq-lead reveal">
+                <a class="nq-lead__media" href="{{ lead.url }}" tabindex="-1" aria-hidden="true">{{ i.thumb(lead.image, lead.name) }}</a>
+                <div class="nq-lead__body">
+                    {% if lead.category_name %}<a class="nq-tag" href="{{ siteUrl }}{{ routes.blog }}?category={{ lead.category_id }}">{{ lead.category_name }}</a>{% endif %}
+                    <h3 class="nq-lead__title"><a href="{{ lead.url }}">{{ lead.name }}</a></h3>
+                    {% if lead.description %}<p class="nq-lead__text">{{ lead.description }}…</p>{% endif %}
+                    <div class="nq-meta">
+                        {% if lead.date %}<span>{{ i.ic('calendar', 14) }}<time datetime="{{ lead.date|date('Y-m-d') }}">{{ i.date(lead.date, en) }}</time></span>{% endif %}
+                        {% if lead.reading_time %}<span>{{ i.ic('clock', 14) }}{{ lead.reading_time }} {{ en ? 'min' : 'د' }}</span>{% endif %}
+                    </div>
+                </div>
+            </article>
+            {% if side|length > 0 %}
+            <ol class="nq-list">
+                {% for p in side %}
+                <li class="nq-list__item reveal">
+                    <a class="nq-list__thumb" href="{{ p.url }}" tabindex="-1" aria-hidden="true">{{ i.thumb(p.image, p.name) }}</a>
                     <div>
-                        <h3 class="cat-col__post"><a href="{{ p.url }}">{{ p.name }}</a></h3>
-                        {% if p.date %}<span class="meta-date">{{ i.ic('calendar', 13) }}<time datetime="{{ p.date|date('Y-m-d') }}">{{ i.date(p.date, en) }}</time></span>{% endif %}
+                        {% if p.category_name %}<span class="nq-list__cat">{{ p.category_name }}</span>{% endif %}
+                        <h3 class="nq-list__title"><a href="{{ p.url }}">{{ p.name }}</a></h3>
+                        {% if p.date %}<span class="nq-meta"><span>{{ i.ic('calendar', 13) }}<time datetime="{{ p.date|date('Y-m-d') }}">{{ i.date(p.date, en) }}</time></span></span>{% endif %}
                     </div>
                 </li>
-                {% endif %}{% endfor %}
-            </ul>
-            <a class="cat-col__more" href="{{ c.url }}">{{ en ? 'See more' : 'مشاهدة المزيد' }}{{ i.ic('arrow', 14) }}</a>
+                {% endfor %}
+            </ol>
+            {% endif %}
         </div>
-        {% endfor %}
+        {% if posts|length > 5 %}
+        <div class="nq-cards nq-cards--3">
+            {% for post in posts|slice(5, 3) %}{% include 'partials/card.twig' %}{% endfor %}
+        </div>
+        {% endif %}
     </div>
 </section>
 {% endif %}
+
+{% if moduleEnabled('testimonials') and testimonials is defined and testimonials|length > 0 %}
+<section class="nq-section nq-section--ink" id="testimonials">
+    <div class="nq-section__pattern" aria-hidden="true"></div>
+    <div class="container">
+        {{ i.head(en ? 'Testimonials' : 'آراء العملاء', en ? 'What our clients say' : 'ماذا يقولون عنّا', '', '', '', true) }}
+        <div class="nq-quotes">
+            {% for t in testimonials|slice(0, 3) %}
+            <figure class="nq-quote reveal">
+                <span class="nq-quote__mark">{{ i.ic('quote', 26) }}</span>
+                {% if t.rating %}<span class="nq-stars" aria-label="{{ t.rating }}/5">{% for n in 1..5 %}<span class="{{ n <= t.rating ? 'is-on' : '' }}">{{ i.ic('star', 14) }}</span>{% endfor %}</span>{% endif %}
+                <blockquote>{{ t.content|striptags|replace({'&nbsp;': ' '}) }}</blockquote>
+                <figcaption>
+                    <img src="{{ t.image }}" alt="" loading="lazy">
+                    <span><strong>{{ t.name }}</strong>{% if t.position %}<small>{{ t.position }}</small>{% endif %}</span>
+                </figcaption>
+            </figure>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+{% if moduleEnabled('team') and team is defined and team|length > 0 %}
+<section class="nq-section" id="team">
+    <div class="container">
+        {{ i.head(en ? 'Our team' : 'فريقنا', en ? 'The people behind the work' : 'الأشخاص خلف العمل', '', '', '', true) }}
+        <div class="nq-team">
+            {% for m in team|slice(0, 8) %}
+            <div class="nq-member reveal">
+                <span class="nq-member__photo"><img src="{{ m.image }}" alt="{{ m.name }}" loading="lazy"></span>
+                <strong class="nq-member__name">{{ m.name }}</strong>
+                {% if m.position %}<span class="nq-member__role">{{ m.position }}</span>{% endif %}
+                {% set links = [['linkedin', m.linkedin, 'LinkedIn'], ['x', m.twitter, 'X'], ['instagram', m.instagram, 'Instagram'], ['facebook', m.facebook, 'Facebook']] %}
+                <span class="nq-member__social">
+                    {% for l in links %}{% if l[1] %}<a href="{{ l[1] }}" target="_blank" rel="noopener" aria-label="{{ l[2] }}">{{ i.ic(l[0], 15) }}</a>{% endif %}{% endfor %}
+                    {% if m.whatsapp %}<a href="https://wa.me/{{ m.whatsapp }}" target="_blank" rel="noopener" aria-label="WhatsApp">{{ i.ic('whatsapp', 15) }}</a>{% endif %}
+                    {% if m.phone %}<a href="tel:{{ m.phone }}" aria-label="{{ en ? 'Call' : 'اتصال' }}">{{ i.ic('phone', 14) }}</a>{% endif %}
+                </span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+{% if moduleEnabled('pricing') and pricing is defined and pricing|length > 0 %}
+<section class="nq-section nq-section--soft" id="pricing">
+    <div class="container">
+        {{ i.head(en ? 'Pricing' : 'الباقات', en ? 'Plans that fit you' : 'باقات تناسبك', '', siteUrl ~ 'pricing', en ? 'Compare plans' : 'قارن الباقات') }}
+        {% include 'partials/plans.twig' with { plans: pricing|slice(0, 3) } %}
+    </div>
+</section>
 {% endif %}
 
 {% if moduleEnabled('faq') and faqs is defined and faqs|length > 0 %}
-<section class="home-block" id="faq">
-    <div class="section-head"><h2 class="section-head__title">{{ lang.faq|default(en ? 'FAQ' : 'الأسئلة الشائعة') }}</h2></div>
-    <div class="faq-list">
-        {% for f in faqs %}
-        <details class="faq-item"{% if loop.first %} open{% endif %}>
-            <summary>{{ f.question }}</summary>
-            <div class="faq-item__a">{{ f.answer|raw }}</div>
-        </details>
-        {% endfor %}
+<section class="nq-section" id="faq">
+    <div class="container nq-faq-wrap">
+        {{ i.head(en ? 'FAQ' : 'أسئلة متكررة', lang.faq|default(en ? 'Frequently asked questions' : 'الأسئلة الشائعة'), en ? 'Quick answers to what people ask us most.' : 'إجابات سريعة لأكثر ما يُسأل عنه.') }}
+        <div class="nq-faq">
+            {% for f in faqs %}
+            <details class="nq-faq__item"{% if loop.first %} open{% endif %}>
+                <summary>{{ f.question }}<span class="nq-faq__ic" aria-hidden="true"></span></summary>
+                <div class="nq-faq__a">{{ f.answer|raw }}</div>
+            </details>
+            {% endfor %}
+        </div>
     </div>
 </section>
 {% endif %}
 
-{% if posts|length == 0 %}
-<section class="home-block">
-    <div class="page-head">
-        <span class="page-head__kicker">{{ siteName }}</span>
-        <h2 class="page-head__title">{{ en ? 'Welcome' : 'أهلاً بك' }}</h2>
-        <p class="page-head__desc">{{ siteDescription|striptags|default(en ? 'Articles will appear here once they are published.' : 'ستظهر المقالات هنا فور نشرها من لوحة التحكم.') }}</p>
+{% if svcs|length == 0 and works|length == 0 and posts|length == 0 %}
+<section class="nq-section">
+    <div class="container">
+        <div class="nq-empty">
+            {{ i.orn() }}
+            <h2>{{ en ? 'Your site is ready' : 'موقعك جاهز' }}</h2>
+            <p>{{ en ? 'Add services, work or articles from the control panel and they will appear here automatically.' : 'أضف الخدمات أو الأعمال أو المقالات من لوحة التحكم وستظهر هنا تلقائياً.' }}</p>
+        </div>
     </div>
 </section>
 {% endif %}
 
-{% include 'partials/newsletter.twig' %}
-</div>
+{% if moduleEnabled('contact') %}
+<div class="container">{% include 'partials/cta.twig' %}</div>
+{% endif %}
+
+<div class="container">{% include 'partials/newsletter.twig' %}</div>

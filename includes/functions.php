@@ -612,23 +612,23 @@ function regenerateRouteHtaccess()
 
 	$block .= "# Blogs\n";
 	$block .= "RewriteRule ^{$b}/?\$ blogs/all.php?lang= [QSA,L]\n";
-	$block .= "RewriteRule ^{$b}/([^/]+)/?\$ blogs/view.php?slug=\$1&lang= [QSA,L]\n\n";
+	$block .= "RewriteRule ^{$b}/([^/.]+)/?\$ blogs/view.php?slug=\$1&lang= [QSA,L]\n\n";
 
 	$block .= "# Services\n";
 	$block .= "RewriteRule ^{$sv}/?\$ services/all.php?lang= [QSA,L]\n";
-	$block .= "RewriteRule ^{$sv}/([^/]+)/?\$ services/view.php?slug=\$1&lang= [QSA,L]\n\n";
+	$block .= "RewriteRule ^{$sv}/([^/.]+)/?\$ services/view.php?slug=\$1&lang= [QSA,L]\n\n";
 
 	$block .= "# Portfolio\n";
 	$block .= "RewriteRule ^{$p}/?\$ portfolio/all.php?lang= [QSA,L]\n";
 	$block .= "RewriteRule ^{$p}/([0-9]+)/?\$ portfolio/view.php?id=\$1&lang= [QSA,L]\n";
-	$block .= "RewriteRule ^{$p}/([^/]+)/?\$ portfolio/view.php?slug=\$1&lang= [QSA,L]\n\n";
+	$block .= "RewriteRule ^{$p}/([^/.]+)/?\$ portfolio/view.php?slug=\$1&lang= [QSA,L]\n\n";
 
 	$block .= "# Matches\n";
 	$block .= "RewriteRule ^{$m}/?\$ matches/all.php?lang= [QSA,L]\n";
 	$block .= "RewriteRule ^{$m}/([0-9]+)/?\$ matches/view.php?id=\$1&lang= [QSA,L]\n\n";
 
 	$block .= "# Pages\n";
-	$block .= "RewriteRule ^{$pg}/([^/]+)/?\$ pages.php?slug=\$1&lang= [QSA,L]\n\n";
+	$block .= "RewriteRule ^{$pg}/([^/.]+)/?\$ pages.php?slug=\$1&lang= [QSA,L]\n\n";
 
 	$block .= $end;
 
@@ -1167,9 +1167,12 @@ function installedVersion($forceRefresh = false)
 function themeManifest()
 {
 	global $site;
-	static $manifest = null;
-	if ($manifest !== null) {
-		return $manifest;
+	// مخزَّن لكل قالب على حدة: وضع المعاينة (previewModeInit) أو إضافة theme-demo قد يبدّلان
+	// $site['theme'] بعد أول استدعاء (مثلاً من إضافة أثناء التحميل)، فلا نُعيد وحدات القالب القديم
+	static $cache = [];
+	$themeKey = (string) ($site['theme'] ?? '');
+	if (isset($cache[$themeKey])) {
+		return $cache[$themeKey];
 	}
 
 	// القيم الافتراضية: الوحدات القديمة (الأساسية) مفعّلة افتراضياً حفاظاً على
@@ -1199,6 +1202,7 @@ function themeManifest()
 		}
 	}
 
+	$cache[$themeKey] = $manifest;
 	return $manifest;
 }
 /**

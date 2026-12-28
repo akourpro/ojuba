@@ -6,29 +6,28 @@
 
 {% block content %}
 {% set en = currentLang == 'en' %}
-<div class="container layout">
-    <main class="layout__main">
-        <header class="page-head">
-            <span class="page-head__kicker">{{ en ? 'Search results' : 'نتائج البحث' }}</span>
-            <h1 class="page-head__title">{% if word_search is defined and word_search %}«{{ word_search }}»{% else %}{{ lang.search_here }}{% endif %}</h1>
-            <form class="search-form" role="search" method="get" action="{{ siteUrl }}{{ routes.search }}" style="margin-top:14px;max-width:560px">
-                <label class="screen-reader-text" for="searchPageInput">{{ en ? 'Search for:' : 'البحث عن:' }}</label>
-                <input type="search" id="searchPageInput" class="search-form__input" name="search" value="{{ word_search|default('') }}" placeholder="{{ en ? 'Search the site…' : 'ابحث في الموقع…' }}">
-                <button type="submit" class="search-form__btn" aria-label="{{ en ? 'Search' : 'بحث' }}">{{ i.ic('search', 18) }}</button>
-            </form>
-        </header>
+{% set q = word_search is defined and word_search ? word_search : '' %}
+{% set form %}
+<form class="nq-sform nq-sform--hero" role="search" method="get" action="{{ siteUrl }}{{ routes.search }}">
+    <label class="screen-reader-text" for="searchPageInput">{{ en ? 'Search for:' : 'البحث عن:' }}</label>
+    <input type="search" id="searchPageInput" name="search" value="{{ q }}" placeholder="{{ en ? 'Search the site…' : 'ابحث في الموقع…' }}">
+    <button type="submit" aria-label="{{ en ? 'Search' : 'بحث' }}">{{ i.ic('search', 19) }}</button>
+</form>
+{% endset %}
+{% include 'partials/banner.twig' with { kicker: en ? 'Search' : 'البحث', title: q ? '«' ~ q ~ '»' : lang.search_here, crumbs: [[en ? 'Search' : 'البحث', null]], extra: form } %}
 
-        {% if alert is defined and alert %}<p class="empty-note">{{ alert|raw }}</p>{% endif %}
-
+<div class="container nq-layout">
+    <main class="nq-layout__main">
+        {% if alert is defined and alert %}<p class="nq-note">{{ alert|raw }}</p>{% endif %}
         {% if results is defined and results|length > 0 %}
-        <div class="cards cards--archive">
+        <div class="nq-cards nq-cards--2">
             {% for result in results %}
             {% set post = { url: siteUrl ~ routes.blog ~ '/' ~ result.slug, name: result.name|default(result.title), image: result.image|default(result.photo|default('')), excerpt: result.description|default('')|striptags|slice(0, 140) } %}
             {% include 'partials/card.twig' with { show_excerpt: true } %}
             {% endfor %}
         </div>
-        {% elseif word_search is defined and word_search %}
-        <p class="empty-note">{{ lang.no_results }}</p>
+        {% elseif q %}
+        <p class="nq-note">{{ lang.no_results }}</p>
         {% endif %}
     </main>
     {% include 'partials/sidebar.twig' %}

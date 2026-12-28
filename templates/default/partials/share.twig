@@ -1,0 +1,12 @@
+{% import "partials/icons.twig" as i %}
+{% set en = currentLang == 'en' %}
+{% set shareUrl = siteUrl ~ og_url %}
+<div class="nq-share">
+    <span class="nq-share__label">{{ en ? 'Share' : 'شارك' }}</span>
+    <a class="nq-share__btn" href="https://x.com/intent/tweet?url={{ shareUrl|url_encode }}&text={{ share_title|url_encode }}" target="_blank" rel="noopener" aria-label="X">{{ i.ic('x', 16) }}</a>
+    <a class="nq-share__btn" href="https://www.facebook.com/sharer/sharer.php?u={{ shareUrl|url_encode }}" target="_blank" rel="noopener" aria-label="Facebook">{{ i.ic('facebook', 16) }}</a>
+    <a class="nq-share__btn" href="https://www.linkedin.com/sharing/share-offsite/?url={{ shareUrl|url_encode }}" target="_blank" rel="noopener" aria-label="LinkedIn">{{ i.ic('linkedin', 16) }}</a>
+    <a class="nq-share__btn" href="https://wa.me/?text={{ (share_title ~ ' ' ~ shareUrl)|url_encode }}" target="_blank" rel="noopener" aria-label="{{ en ? 'WhatsApp' : 'واتساب' }}">{{ i.ic('whatsapp', 17) }}</a>
+    <button type="button" class="nq-share__btn nq-share__btn--wide" data-copy="{{ shareUrl }}" data-done="{{ en ? 'Copied' : 'تم النسخ' }}">{{ i.ic('link', 16) }}<span>{{ en ? 'Copy link' : 'نسخ الرابط' }}</span></button>
+    {% if print is defined and print %}<button type="button" class="nq-share__btn" data-print aria-label="{{ en ? 'Print' : 'طباعة' }}">{{ i.ic('print', 16) }}</button>{% endif %}
+</div>

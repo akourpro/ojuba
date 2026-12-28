@@ -1,6 +1,6 @@
 {% if pagination is defined and pagination.total_pages > 1 %}
 {% set qs = qs|default('') %}
-<nav class="pagination" aria-label="{{ currentLang == 'en' ? 'Pagination' : 'ترقيم الصفحات' }}">
+<nav class="nq-pager" aria-label="{{ currentLang == 'en' ? 'Pagination' : 'ترقيم الصفحات' }}">
     <ul>
         <li class="{{ not pagination.has_prev ? 'is-disabled' : '' }}">{% if pagination.has_prev %}<a href="{{ base }}{{ pagination.prev_page }}{{ qs }}">{{ lang.previous }}</a>{% else %}<span>{{ lang.previous }}</span>{% endif %}</li>
         {% if pagination.show_first %}<li><a href="{{ base }}1{{ qs }}">1</a></li>{% if pagination.pages[0] > 2 %}<li class="dots"><span>…</span></li>{% endif %}{% endif %}

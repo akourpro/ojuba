@@ -1,0 +1,20 @@
+{# شريط عنوان الصفحات الداخلية: kicker, title, desc (اختياري), crumbs = [[label, url|null], ...] (اختياري), extra (HTML اختياري) #}
+{% import "partials/icons.twig" as i %}
+{% set en = currentLang == 'en' %}
+<section class="nq-banner">
+    <div class="nq-banner__pattern" aria-hidden="true"></div>
+    <div class="container nq-banner__inner">
+        {% if crumbs is defined and crumbs|length > 0 %}
+        <nav class="nq-crumbs" aria-label="{{ en ? 'Breadcrumbs' : 'مسار التنقل' }}">
+            <ol>
+                <li><a href="{{ siteUrl }}">{{ lang.home }}</a></li>
+                {% for c in crumbs %}<li>{% if c[1] %}<a href="{{ c[1] }}">{{ c[0] }}</a>{% else %}<span aria-current="page">{{ c[0] }}</span>{% endif %}</li>{% endfor %}
+            </ol>
+        </nav>
+        {% endif %}
+        {% if kicker is defined and kicker %}<span class="nq-kicker">{{ i.orn() }}{{ kicker }}</span>{% endif %}
+        <h1 class="nq-banner__title">{{ title }}</h1>
+        {% if desc is defined and desc %}<p class="nq-banner__desc">{{ desc }}</p>{% endif %}
+        {% if extra is defined and extra %}<div class="nq-banner__extra">{{ extra|raw }}</div>{% endif %}
+    </div>
+</section>

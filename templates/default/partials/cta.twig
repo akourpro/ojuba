@@ -1,9 +1,14 @@
 {% import "partials/icons.twig" as i %}
 {% set en = currentLang == 'en' %}
-<div class="cta-band">
-    <div>
-        <h2 class="cta-band__title">{{ en ? 'Have a question or a project?' : 'لديك سؤال أو مشروع؟' }}</h2>
-        <p class="cta-band__text">{{ en ? 'Get in touch and we will reply as soon as possible.' : 'تواصل معنا وسنرد عليك في أقرب وقت.' }}</p>
+<section class="nq-cta">
+    <div class="nq-cta__pattern" aria-hidden="true"></div>
+    <div class="nq-cta__text">
+        <span class="nq-kicker">{{ i.orn() }}{{ en ? 'Let’s talk' : 'لنتحدّث' }}</span>
+        <h2 class="nq-cta__title">{{ en ? 'Have a project or a question?' : 'لديك مشروع أو سؤال؟' }}</h2>
+        <p class="nq-cta__desc">{{ en ? 'Tell us what you need and we will get back to you shortly.' : 'أخبرنا بما تحتاجه وسنعود إليك في أقرب وقت.' }}</p>
     </div>
-    <a class="btn btn--accent" href="{{ siteUrl }}{{ routes.contact }}">{{ lang.contact_us }}{{ i.ic('arrow', 15) }}</a>
-</div>
+    <div class="nq-cta__actions">
+        <a class="nq-btn nq-btn--gold" href="{{ siteUrl }}{{ routes.contact }}">{{ lang.contact_us }}{{ i.ic('arrow', 16) }}</a>
+        {% if whatsapp_number %}<a class="nq-btn nq-btn--ghost-light" href="https://wa.me/{{ whatsapp_number }}" target="_blank" rel="noopener">{{ i.ic('whatsapp', 17) }}{{ en ? 'WhatsApp' : 'واتساب' }}</a>{% endif %}
+    </div>
+</section>

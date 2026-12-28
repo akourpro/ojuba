@@ -12,41 +12,37 @@
 {% block content %}
 {% set en = currentLang == 'en' %}
 {% set hasImg = blog.image and blog.image matches '{[^/]$}' %}
-{% set catId = blog.category_id is defined ? blog.category_id : 0 %}
 
-<div class="read-progress" aria-hidden="true"><span class="read-progress__bar"></span></div>
+<div class="nq-progress" aria-hidden="true"><span></span></div>
 
-<nav class="container breadcrumbs" aria-label="{{ en ? 'Breadcrumbs' : 'مسار التنقل' }}">
-    <ol>
-        <li><a href="{{ siteUrl }}">{{ lang.home }}</a></li>
-        <li><a href="{{ siteUrl }}{{ routes.blog }}">{{ lang.blog }}</a></li>
-        {% if blog.category %}<li>{{ blog.category }}</li>{% endif %}
-    </ol>
-</nav>
-
-<header class="post-hero{{ hasImg ? '' : ' post-hero--plain' }}">
-    {% if hasImg %}<div class="post-hero__media"><img src="{{ blog.image }}" alt="{{ blog.name }}" fetchpriority="high"></div>{% endif %}
-    <div class="post-hero__inner">
-        {% if blog.category or (blog.featured is defined and blog.featured) %}
-        <div class="post-hero__badges">
-            {% if blog.category %}<span class="badge post-hero__badge">{{ blog.category }}</span>{% endif %}
-            {% if blog.featured is defined and blog.featured %}<span class="type-badge post-hero__type">{{ en ? 'Featured' : 'مميّز' }}</span>{% endif %}
+<section class="nq-banner nq-banner--post">
+    <div class="nq-banner__pattern" aria-hidden="true"></div>
+    <div class="container nq-banner__inner">
+        <nav class="nq-crumbs" aria-label="{{ en ? 'Breadcrumbs' : 'مسار التنقل' }}">
+            <ol>
+                <li><a href="{{ siteUrl }}">{{ lang.home }}</a></li>
+                <li><a href="{{ siteUrl }}{{ routes.blog }}">{{ lang.blog }}</a></li>
+                {% if blog.category %}<li><span>{{ blog.category }}</span></li>{% endif %}
+            </ol>
+        </nav>
+        <div class="nq-banner__tags">
+            {% if blog.category %}<span class="nq-tag nq-tag--light">{{ blog.category }}</span>{% endif %}
+            {% if blog.featured is defined and blog.featured %}<span class="nq-tag nq-tag--gold">{{ en ? 'Featured' : 'مميّز' }}</span>{% endif %}
         </div>
-        {% endif %}
-        <h1 class="post-hero__title">{{ blog.name }}</h1>
-        <span class="post-hero__rule"></span>
-        <div class="post-hero__meta">
-            {% if blog.date %}<span class="meta-date">{{ i.ic('calendar', 15) }}<time datetime="{{ blog.date|date('c') }}">{{ i.date(blog.date, en) }}</time></span>{% endif %}
-            {% if blog.reading_time %}<span class="meta-read">{{ i.ic('clock', 15) }}{{ blog.reading_time }} {{ en ? 'min read' : 'دقائق قراءة' }}</span>{% endif %}
-            {% if blog.views is defined %}<span class="meta-views">{{ i.ic('eye', 15) }}{{ blog.views }} {{ en ? 'views' : 'مشاهدة' }}</span>{% endif %}
+        <h1 class="nq-banner__title">{{ blog.name }}</h1>
+        <div class="nq-meta nq-meta--light">
+            {% if blog.date %}<span>{{ i.ic('calendar', 15) }}<time datetime="{{ blog.date|date('c') }}">{{ i.date(blog.date, en) }}</time></span>{% endif %}
+            {% if blog.reading_time %}<span>{{ i.ic('clock', 15) }}{{ blog.reading_time }} {{ en ? 'min read' : 'دقائق قراءة' }}</span>{% endif %}
+            {% if blog.views is defined %}<span>{{ i.ic('eye', 15) }}{{ blog.views }} {{ en ? 'views' : 'مشاهدة' }}</span>{% endif %}
         </div>
     </div>
-</header>
+</section>
 
-<div class="container layout">
-    <main class="layout__main">
-        <article class="entry">
-            <div class="entry-content" id="entryContent">
+<div class="container nq-layout nq-layout--post">
+    <main class="nq-layout__main">
+        <article class="nq-entry">
+            {% if hasImg %}<figure class="nq-entry__cover"><img src="{{ blog.image }}" alt="{{ blog.name }}" fetchpriority="high"></figure>{% endif %}
+            <div class="nq-prose" id="entryContent">
                 {{ blog.description|raw }}
             </div>
 
@@ -55,39 +51,28 @@
             {% endif %}
 
             {% if blog.tags and blog.tags|length > 0 and blog.tags[0]|trim %}
-            <footer class="entry__tags">
-                {{ i.ic('tag', 18) }}
-                <ul class="tag-pills">
-                    {% for tag in blog.tags %}{% if tag|trim %}<li><a href="{{ siteUrl }}{{ routes.search }}?search={{ tag|trim|url_encode }}">{{ tag|trim }}</a></li>{% endif %}{% endfor %}
-                </ul>
-            </footer>
+            <div class="nq-entry__tags">
+                {{ i.ic('tag', 17) }}
+                {% for tag in blog.tags %}{% if tag|trim %}<a href="{{ siteUrl }}{{ routes.search }}?search={{ tag|trim|url_encode }}">{{ tag|trim }}</a>{% endif %}{% endfor %}
+            </div>
             {% endif %}
 
-            <div class="share-box">
-                <span class="share-box__label">{{ en ? 'Share this article' : 'شارك المقال' }}</span>
-                <div class="share-box__list">
-                    <a class="share-btn" href="https://x.com/intent/tweet?url={{ (siteUrl ~ og_url)|url_encode }}&text={{ blog.name|url_encode }}" target="_blank" rel="noopener">{{ i.ic('x', 15) }}X</a>
-                    <a class="share-btn" href="https://www.facebook.com/sharer/sharer.php?u={{ (siteUrl ~ og_url)|url_encode }}" target="_blank" rel="noopener">{{ i.ic('facebook', 15) }}Facebook</a>
-                    <a class="share-btn" href="https://wa.me/?text={{ (blog.name ~ ' ' ~ siteUrl ~ og_url)|url_encode }}" target="_blank" rel="noopener">{{ i.ic('whatsapp', 16) }}{{ en ? 'WhatsApp' : 'واتساب' }}</a>
-                    <button type="button" class="share-btn" data-copy="{{ siteUrl ~ og_url }}" data-done="{{ en ? 'Copied' : 'تم النسخ' }}">{{ i.ic('link', 16) }}<span>{{ en ? 'Copy link' : 'نسخ الرابط' }}</span></button>
-                    <button type="button" class="share-btn" data-print>{{ i.ic('print', 16) }}{{ en ? 'Print' : 'طباعة' }}</button>
-                </div>
-            </div>
+            {% include 'partials/share.twig' with { share_title: blog.name, print: true } %}
 
-            <section class="site-card">
-                <span class="site-card__avatar">{% if logo_color %}<img src="{{ siteUrl }}files/images/{{ logo_color }}" alt="" loading="lazy">{% else %}{{ siteName|slice(0, 1) }}{% endif %}</span>
+            <section class="nq-author">
+                <span class="nq-author__avatar">{% if logo_color %}<img src="{{ siteUrl }}files/images/{{ logo_color }}" alt="" loading="lazy">{% else %}{{ siteName|slice(0, 1) }}{% endif %}</span>
                 <div>
-                    <span class="site-card__role">{{ en ? 'Published by' : 'نشر بواسطة' }}</span>
-                    <h2 class="site-card__name">{{ siteName }}</h2>
-                    {% if siteDescription %}<p class="site-card__bio">{{ siteDescription|striptags|slice(0, 220) }}</p>{% endif %}
+                    <span class="nq-author__role">{{ en ? 'Published by' : 'نشر بواسطة' }}</span>
+                    <h2 class="nq-author__name">{{ siteName }}</h2>
+                    {% if siteDescription %}<p class="nq-author__bio">{{ siteDescription|striptags|replace({'&amp;': '&'})|replace({'&amp;': '&', '&quot;': '"', '&#039;': "'"})|slice(0, 220) }}</p>{% endif %}
                 </div>
             </section>
         </article>
 
         {% if related is defined and related|length > 0 %}
-        <section class="related">
-            <div class="section-head"><h2 class="section-head__title">{{ en ? 'You may also like' : 'مقالات قد تهمك' }}</h2></div>
-            <div class="cards cards--archive">
+        <section class="nq-related">
+            {{ i.head('', en ? 'You may also like' : 'مقالات قد تهمك') }}
+            <div class="nq-cards nq-cards--2">
                 {% for post in related %}{% include 'partials/card.twig' %}{% endfor %}
             </div>
         </section>

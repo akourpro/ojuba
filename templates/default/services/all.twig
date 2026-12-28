@@ -8,27 +8,22 @@
 
 {% block content %}
 {% set en = currentLang == 'en' %}
-<div class="container">
-    <header class="page-head">
-        <span class="page-head__kicker">{{ siteName }}</span>
-        <h1 class="page-head__title">{{ page_title }}</h1>
-        <p class="page-head__desc">{{ subPageDescription }}</p>
-    </header>
+{% include 'partials/banner.twig' with { kicker: en ? 'What we do' : 'ماذا نقدّم', title: page_title, desc: subPageDescription, crumbs: [[page_title, null]] } %}
+<div class="container nq-page">
     {% if services|length > 0 %}
-    <div class="svc-grid">
-        {% for service in services %}
-        <a class="svc-card" href="{{ service.url }}">
-            <div class="svc-card__media">{{ i.thumb(service.image, service.name) }}</div>
-            <div class="svc-card__body">
-                <h2 class="svc-card__title">{{ service.name }}</h2>
-                {% if service.description is defined and service.description %}<p class="svc-card__text">{{ service.description|striptags|slice(0, 150) }}</p>{% endif %}
-                <span class="svc-card__more">{{ lang.read_more|default(en ? 'Read more' : 'التفاصيل') }}{{ i.ic('arrow', 14) }}</span>
-            </div>
+    <div class="nq-services nq-services--page">
+        {% for s in services %}
+        <a class="nq-svc reveal" href="{{ s.url }}">
+            {% if s.image and s.image matches '{[^/]$}' %}<span class="nq-svc__img"><img src="{{ s.image }}" alt="" loading="lazy"></span>{% else %}<span class="nq-svc__medal"><span>{{ '%02d'|format(loop.index) }}</span></span>{% endif %}
+            <h2 class="nq-svc__title">{{ s.name }}</h2>
+            {% set sd = s.description|default('')|striptags|replace({'&nbsp;': ' '})|trim %}
+            {% if sd %}<p class="nq-svc__text">{{ sd|slice(0, 150) }}{{ sd|length > 150 ? '…' : '' }}</p>{% endif %}
+            <span class="nq-svc__more">{{ lang.read_more|default(en ? 'Learn more' : 'التفاصيل') }}{{ i.ic('arrow', 14) }}</span>
         </a>
         {% endfor %}
     </div>
     {% else %}
-    <p class="empty-note">{{ lang.no_results }}</p>
+    <p class="nq-note">{{ lang.no_results }}</p>
     {% endif %}
     {% include 'partials/pagination.twig' with { base: siteUrl ~ routes.service ~ '?page=' } %}
     {% if moduleEnabled('contact') %}{% include 'partials/cta.twig' %}{% endif %}

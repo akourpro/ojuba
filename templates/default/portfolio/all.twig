@@ -8,21 +8,22 @@
 
 {% block content %}
 {% set en = currentLang == 'en' %}
-<div class="container">
-    <header class="page-head">
-        <span class="page-head__kicker">{{ siteName }}</span>
-        <h1 class="page-head__title">{{ page_title }}</h1>
-        <p class="page-head__desc">{{ subPageDescription }}</p>
-    </header>
+{% include 'partials/banner.twig' with { kicker: en ? 'Portfolio' : 'معرض الأعمال', title: page_title, desc: subPageDescription, crumbs: [[page_title, null]] } %}
+<div class="container nq-page">
     {% if portfolios|length > 0 %}
-    <div class="cards">
-        {% for item in portfolios %}
-        {% set post = { url: item.url, name: item.name, image: item.image, category: item.category|default(''), excerpt: item.description|default('')|striptags|slice(0, 120) } %}
-        {% include 'partials/card.twig' with { show_excerpt: true } %}
+    <div class="nq-works">
+        {% for w in portfolios %}
+        <a class="nq-work reveal" href="{{ w.url }}">
+            <span class="nq-work__media">{{ i.thumb(w.image, w.name) }}</span>
+            <span class="nq-work__body">
+                {% if w.category %}<span class="nq-tag">{{ w.category }}</span>{% endif %}
+                <span class="nq-work__title">{{ w.name }}</span>
+            </span>
+        </a>
         {% endfor %}
     </div>
     {% else %}
-    <p class="empty-note">{{ lang.no_results }}</p>
+    <p class="nq-note">{{ lang.no_results }}</p>
     {% endif %}
     {% include 'partials/pagination.twig' with { base: siteUrl ~ routes.portfolio ~ '?page=' } %}
     {% if moduleEnabled('contact') %}{% include 'partials/cta.twig' %}{% endif %}

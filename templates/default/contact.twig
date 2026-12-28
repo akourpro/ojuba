@@ -7,46 +7,38 @@
 
 {% block content %}
 {% set en = currentLang == 'en' %}
-<div class="container layout">
-    <main class="layout__main">
-        <header class="page-head">
-            <span class="page-head__kicker">{{ siteName }}</span>
-            <h1 class="page-head__title">{{ lang.contact_us }}</h1>
-            <p class="page-head__desc">{{ lang.contact_me_anytime|default(en ? 'We would be glad to hear from you.' : 'يسعدنا تواصلك معنا في أي وقت.') }}</p>
-        </header>
+{% include 'partials/banner.twig' with { kicker: en ? 'Get in touch' : 'تواصل معنا', title: lang.contact_us, desc: lang.contact_me_anytime|default(en ? 'We would be glad to hear from you.' : 'يسعدنا تواصلك معنا في أي وقت.'), crumbs: [[lang.contact_us, null]] } %}
 
-        {% if site_mail or site_phone or whatsapp_number or location %}
-        <div class="contact-cards">
-            {% if site_mail %}<a class="contact-card" href="mailto:{{ site_mail }}"><span class="contact-card__ic">{{ i.ic('mail', 19) }}</span><span><span class="contact-card__label">{{ lang.email }}</span><span class="contact-card__value">{{ site_mail }}</span></span></a>{% endif %}
-            {% if site_phone %}<a class="contact-card" href="tel:{{ site_phone }}"><span class="contact-card__ic">{{ i.ic('phone', 19) }}</span><span><span class="contact-card__label">{{ lang.phone }}</span><span class="contact-card__value" dir="ltr">{{ site_phone }}</span></span></a>{% endif %}
-            {% if whatsapp_number %}<a class="contact-card" href="https://wa.me/{{ whatsapp_number }}" target="_blank" rel="noopener"><span class="contact-card__ic">{{ i.ic('whatsapp', 19) }}</span><span><span class="contact-card__label">{{ lang.whatsapp|default(en ? 'WhatsApp' : 'واتساب') }}</span><span class="contact-card__value" dir="ltr">{{ whatsapp_number }}</span></span></a>{% endif %}
-            {% if location %}<div class="contact-card"><span class="contact-card__ic">{{ i.ic('pin', 19) }}</span><span><span class="contact-card__label">{{ en ? 'Address' : 'العنوان' }}</span><span class="contact-card__value">{{ location }}</span></span></div>{% endif %}
-        </div>
-        {% endif %}
+<div class="container nq-contact">
+    <aside class="nq-contact__info">
+        <h2 class="nq-contact__heading">{{ en ? 'Reach us directly' : 'تواصل مباشر' }}</h2>
+        <p class="nq-contact__lead">{{ en ? 'Choose the channel that suits you, or send us a message using the form.' : 'اختر الوسيلة الأنسب لك، أو أرسل رسالتك عبر النموذج.' }}</p>
+        <ul class="nq-channels">
+            {% if site_mail %}<li><a href="mailto:{{ site_mail }}"><span class="nq-channels__ic">{{ i.ic('mail', 19) }}</span><span><small>{{ lang.email }}</small><strong>{{ site_mail }}</strong></span></a></li>{% endif %}
+            {% if site_phone %}<li><a href="tel:{{ site_phone }}"><span class="nq-channels__ic">{{ i.ic('phone', 19) }}</span><span><small>{{ lang.phone }}</small><strong dir="ltr">{{ site_phone }}</strong></span></a></li>{% endif %}
+            {% if whatsapp_number %}<li><a href="https://wa.me/{{ whatsapp_number }}" target="_blank" rel="noopener"><span class="nq-channels__ic">{{ i.ic('whatsapp', 19) }}</span><span><small>{{ lang.whatsapp|default(en ? 'WhatsApp' : 'واتساب') }}</small><strong dir="ltr">{{ whatsapp_number }}</strong></span></a></li>{% endif %}
+            {% if location %}<li><div><span class="nq-channels__ic">{{ i.ic('pin', 19) }}</span><span><small>{{ en ? 'Address' : 'العنوان' }}</small><strong>{{ location }}</strong></span></div></li>{% endif %}
+        </ul>
+        {% if maps %}<div class="nq-map"><iframe src="{{ maps }}" loading="lazy" title="{{ en ? 'Map' : 'الخريطة' }}"></iframe></div>{% endif %}
+    </aside>
 
-        <div class="form-box">
-            <form id="contactForm" method="POST" novalidate>
-                <p class="hp" aria-hidden="true"><label for="website">Website</label><input type="text" id="website" name="website" tabindex="-1" autocomplete="off"></p>
-                <div class="form-row form-row--2">
-                    <div class="form-field"><label for="fname">{{ lang.name }}</label><input type="text" id="fname" name="fname" required autocomplete="name"></div>
-                    <div class="form-field"><label for="email">{{ lang.email }}</label><input type="email" id="email" name="email" required autocomplete="email"></div>
-                </div>
-                <div class="form-row form-row--2">
-                    <div class="form-field"><label for="phone">{{ lang.phone }}</label><input type="tel" id="phone" name="phone" required autocomplete="tel" dir="auto"></div>
-                    <div class="form-field"><label for="lname">{{ lang.subject }}</label><input type="text" id="lname" name="lname" required></div>
-                </div>
-                <div class="form-row"><label for="message">{{ lang.message }}</label><textarea id="message" name="message" required></textarea></div>
-                <input type="hidden" name="_csrf" id="csrf" value="{{ csrftoken }}">
-                <div class="form-actions"><button type="button" id="sendMessage" class="btn btn--accent">{{ lang.send_message }}</button></div>
-                <div id="msgSubmit"></div>
-            </form>
-        </div>
-
-        {% if maps %}
-        <div class="map-box"><iframe src="{{ maps }}" loading="lazy" title="{{ en ? 'Map' : 'الخريطة' }}"></iframe></div>
-        {% endif %}
-    </main>
-    {% include 'partials/sidebar.twig' %}
+    <div class="nq-form">
+        <form id="contactForm" method="POST" novalidate>
+            <p class="hp" aria-hidden="true"><label for="website">Website</label><input type="text" id="website" name="website" tabindex="-1" autocomplete="off"></p>
+            <div class="nq-form__row">
+                <div class="nq-field"><label for="fname">{{ lang.name }}</label><input type="text" id="fname" name="fname" required autocomplete="name"></div>
+                <div class="nq-field"><label for="email">{{ lang.email }}</label><input type="email" id="email" name="email" required autocomplete="email"></div>
+            </div>
+            <div class="nq-form__row">
+                <div class="nq-field"><label for="phone">{{ lang.phone }}</label><input type="tel" id="phone" name="phone" required autocomplete="tel" dir="auto"></div>
+                <div class="nq-field"><label for="lname">{{ lang.subject }}</label><input type="text" id="lname" name="lname" required></div>
+            </div>
+            <div class="nq-field"><label for="message">{{ lang.message }}</label><textarea id="message" name="message" rows="6" required></textarea></div>
+            <input type="hidden" name="_csrf" id="csrf" value="{{ csrftoken }}">
+            <button type="button" id="sendMessage" class="nq-btn nq-btn--gold">{{ lang.send_message }}{{ i.ic('arrow', 16) }}</button>
+            <div id="msgSubmit"></div>
+        </form>
+    </div>
 </div>
 <script src="js/contact.js"></script>
 {% endblock %}

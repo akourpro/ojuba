@@ -4,19 +4,20 @@
 
 {% block content %}
 {% set en = currentLang == 'en' %}
-<div class="container">
-    <section class="not-found">
-        <div class="not-found__code">{{ error_type|default('404') }}</div>
-        <h1 class="not-found__title">{{ error_message|default(lang.page_not_found) }}</h1>
-        <p class="not-found__text">{{ error_description|default(lang.page_not_found_desc) }}</p>
+<section class="nq-404">
+    <div class="nq-banner__pattern" aria-hidden="true"></div>
+    <div class="container nq-404__inner">
+        <div class="nq-404__code">{{ error_type|default('404') }}</div>
+        <h1 class="nq-404__title">{{ error_message|default(lang.page_not_found) }}</h1>
+        <p class="nq-404__text">{{ error_description|default(lang.page_not_found_desc) }}</p>
         {% if moduleEnabled('search') %}
-        <form class="search-form" role="search" method="get" action="{{ siteUrl }}{{ routes.search }}">
+        <form class="nq-sform nq-sform--hero" role="search" method="get" action="{{ siteUrl }}{{ routes.search }}">
             <label class="screen-reader-text" for="nfSearch">{{ en ? 'Search for:' : 'البحث عن:' }}</label>
-            <input type="search" id="nfSearch" class="search-form__input" name="search" placeholder="{{ en ? 'Search the site…' : 'ابحث في الموقع…' }}">
-            <button type="submit" class="search-form__btn" aria-label="{{ en ? 'Search' : 'بحث' }}">{{ i.ic('search', 18) }}</button>
+            <input type="search" id="nfSearch" name="search" placeholder="{{ en ? 'Search the site…' : 'ابحث في الموقع…' }}">
+            <button type="submit" aria-label="{{ en ? 'Search' : 'بحث' }}">{{ i.ic('search', 18) }}</button>
         </form>
         {% endif %}
-        <a class="btn btn--accent" href="{{ siteUrl }}">{{ lang.back_to_home|default(en ? 'Back to home' : 'العودة للرئيسية') }}{{ i.ic('arrow', 15) }}</a>
-    </section>
-</div>
+        <a class="nq-btn nq-btn--gold" href="{{ siteUrl }}">{{ lang.back_to_home|default(en ? 'Back to home' : 'العودة للرئيسية') }}{{ i.ic('arrow', 15) }}</a>
+    </div>
+</section>
 {% endblock %}

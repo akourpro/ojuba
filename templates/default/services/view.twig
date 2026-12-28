@@ -10,29 +10,31 @@
 {% block content %}
 {% set en = currentLang == 'en' %}
 {% set hasImg = service.image and service.image matches '{[^/]$}' %}
-<nav class="container breadcrumbs" aria-label="{{ en ? 'Breadcrumbs' : 'مسار التنقل' }}">
-    <ol><li><a href="{{ siteUrl }}">{{ lang.home }}</a></li><li><a href="{{ siteUrl }}{{ routes.service }}">{{ lang.services|default(en ? 'Services' : 'الخدمات') }}</a></li><li>{{ service.name }}</li></ol>
-</nav>
-<header class="post-hero{{ hasImg ? '' : ' post-hero--plain' }}">
-    {% if hasImg %}<div class="post-hero__media"><img src="{{ service.image }}" alt="{{ service.name }}"></div>{% endif %}
-    <div class="post-hero__inner">
-        <div class="post-hero__badges"><span class="badge post-hero__badge">{{ lang.services|default(en ? 'Services' : 'الخدمات') }}</span></div>
-        <h1 class="post-hero__title">{{ service.name }}</h1>
-        <span class="post-hero__rule"></span>
-    </div>
-</header>
-<div class="container layout">
-    <main class="layout__main">
-        <div class="entry-content">{{ service.description|raw }}</div>
+{% set svcLabel = lang.services|default(en ? 'Services' : 'الخدمات') %}
+{% include 'partials/banner.twig' with { kicker: svcLabel, title: service.name, crumbs: [[svcLabel, siteUrl ~ routes.service], [service.name, null]] } %}
+<div class="container nq-layout">
+    <main class="nq-layout__main">
+        <article class="nq-entry">
+            {% if hasImg %}<figure class="nq-entry__cover"><img src="{{ service.image }}" alt="{{ service.name }}"></figure>{% endif %}
+            <div class="nq-prose">{{ service.description|raw }}</div>
+            {% include 'partials/share.twig' with { share_title: service.name } %}
+        </article>
         {% if moduleEnabled('contact') %}{% include 'partials/cta.twig' %}{% endif %}
     </main>
-    <aside class="sidebar">
+    <aside class="nq-side">
         {% if other_services is defined and other_services|length > 0 %}
-        <section class="side-box">
-            <h2 class="side-box__title">{{ i.ic('grid', 20) }}<span>{{ en ? 'Other services' : 'خدمات أخرى' }}</span></h2>
-            <ul class="side-links">
-                {% for os in other_services %}<li><a href="{{ siteUrl }}{{ routes.service }}/{{ os.slug }}"><span>{{ os.name }}</span>{{ i.ic('chevron-l', 16, 'icon-flip') }}</a></li>{% endfor %}
+        <section class="nq-box">
+            <h2 class="nq-box__title">{{ i.orn() }}{{ en ? 'Other services' : 'خدمات أخرى' }}</h2>
+            <ul class="nq-links">
+                {% for os in other_services %}<li><a href="{{ siteUrl }}{{ routes.service }}/{{ os.slug }}">{{ os.name }}</a></li>{% endfor %}
             </ul>
+        </section>
+        {% endif %}
+        {% if moduleEnabled('contact') %}
+        <section class="nq-box nq-box--ink">
+            <h2 class="nq-box__title">{{ en ? 'Need this service?' : 'تحتاج هذه الخدمة؟' }}</h2>
+            <p>{{ en ? 'Tell us about your project and we will reply shortly.' : 'أخبرنا عن مشروعك وسنرد عليك قريباً.' }}</p>
+            <a class="nq-btn nq-btn--gold nq-btn--block" href="{{ siteUrl }}{{ routes.contact }}">{{ lang.contact_us }}</a>
         </section>
         {% endif %}
     </aside>

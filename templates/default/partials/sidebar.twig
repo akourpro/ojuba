@@ -1,31 +1,38 @@
-{# الشريط الجانبي: الأكثر قراءة + الأقسام + الوسوم (اختياري: tags) + البحث + إعلانات blog_sidebar #}
+{# الشريط الجانبي: الصفحات (اختياري pages_box) + الأكثر قراءة + الأقسام + الوسوم (اختياري tags) + البحث + إعلانات blog_sidebar #}
 {% import "partials/icons.twig" as i %}
 {% set en = currentLang == 'en' %}
-<aside class="sidebar" aria-label="{{ en ? 'Sidebar' : 'الشريط الجانبي' }}">
+<aside class="nq-side" aria-label="{{ en ? 'Sidebar' : 'الشريط الجانبي' }}">
     {% if pages_box is defined and pages_box and pages is defined and pages|length > 1 %}
-    <section class="side-box">
-        <h2 class="side-box__title">{{ i.ic('book', 20) }}<span>{{ lang.pages|default(en ? 'Pages' : 'الصفحات') }}</span></h2>
-        <ul class="side-links">
-            {% for p in pages %}
-            <li><a href="{{ siteUrl }}{{ routes.page }}/{{ p.slug }}" class="{{ (current_page is defined and p.slug == current_page) ? 'is-current' : '' }}"><span>{{ p.name }}</span>{{ i.ic('chevron-l', 16, 'icon-flip') }}</a></li>
-            {% endfor %}
+    <section class="nq-box">
+        <h2 class="nq-box__title">{{ i.orn() }}{{ lang.pages|default(en ? 'Pages' : 'الصفحات') }}</h2>
+        <ul class="nq-links">
+            {% for p in pages %}<li><a href="{{ siteUrl }}{{ routes.page }}/{{ p.slug }}" class="{{ (current_page is defined and p.slug == current_page) ? 'is-current' : '' }}">{{ p.name }}</a></li>{% endfor %}
         </ul>
+    </section>
+    {% endif %}
+
+    {% if moduleEnabled('search') %}
+    <section class="nq-box">
+        <form class="nq-sform nq-sform--box" role="search" method="get" action="{{ siteUrl }}{{ routes.search }}">
+            <label class="screen-reader-text" for="sideSearch">{{ en ? 'Search for:' : 'البحث عن:' }}</label>
+            <input type="search" id="sideSearch" name="search" placeholder="{{ en ? 'Search…' : 'ابحث…' }}">
+            <button type="submit" aria-label="{{ en ? 'Search' : 'بحث' }}">{{ i.ic('search', 18) }}</button>
+        </form>
     </section>
     {% endif %}
 
     {% if moduleEnabled('blogs') %}
     {% set trending = trendingPosts(5) %}
     {% if trending|length > 0 %}
-    <section class="side-box most-read">
-        <h2 class="side-box__title">{{ i.ic('trend', 20) }}<span>{{ en ? 'Most read' : 'الأكثر قراءة' }}</span></h2>
-        <ol class="most-read__list">
+    <section class="nq-box">
+        <h2 class="nq-box__title">{{ i.orn() }}{{ en ? 'Most read' : 'الأكثر قراءة' }}</h2>
+        <ol class="nq-top5">
             {% for p in trending %}
-            <li class="most-read__item">
-                <span class="most-read__num">{{ '%02d'|format(loop.index) }}</span>
-                <a class="most-read__thumb" href="{{ p.url }}" tabindex="-1" aria-hidden="true">{{ i.thumb(p.image, p.name) }}</a>
-                <div class="most-read__text">
-                    <h3 class="most-read__title"><a href="{{ p.url }}">{{ p.name }}</a></h3>
-                    <span class="meta-views">{{ i.ic('eye', 14) }}{{ p.views }} {{ en ? 'views' : 'مشاهدة' }}</span>
+            <li>
+                <span class="nq-top5__num">{{ loop.index }}</span>
+                <div>
+                    <a class="nq-top5__title" href="{{ p.url }}">{{ p.name }}</a>
+                    <span class="nq-meta"><span>{{ i.ic('eye', 13) }}{{ p.views }}</span></span>
                 </div>
             </li>
             {% endfor %}
@@ -35,38 +42,25 @@
     {% endif %}
 
     {% if moduleEnabled('blog_categories') and blogCategories|length > 0 %}
-    <section class="side-box">
-        <h2 class="side-box__title">{{ i.ic('folder', 20) }}<span>{{ en ? 'Sections' : 'الأقسام' }}</span></h2>
-        <ul class="side-links">
-            {% for c in blogCategories %}
-            <li><a href="{{ c.url }}" class="{{ (active_category is defined and active_category == c.id) ? 'is-current' : '' }}"><span>{{ c.name }}</span>{{ i.ic('chevron-l', 16, 'icon-flip') }}</a></li>
-            {% endfor %}
+    <section class="nq-box">
+        <h2 class="nq-box__title">{{ i.orn() }}{{ en ? 'Sections' : 'الأقسام' }}</h2>
+        <ul class="nq-links">
+            {% for c in blogCategories %}<li><a href="{{ c.url }}" class="{{ (active_category is defined and active_category == c.id) ? 'is-current' : '' }}">{{ c.name }}</a></li>{% endfor %}
         </ul>
     </section>
     {% endif %}
 
-    {% if tags is defined and tags|length > 0 %}
-    <section class="side-box tags-box">
-        <h2 class="side-box__title">{{ i.ic('tag', 20) }}<span>{{ en ? 'Tags' : 'الوسوم' }}</span></h2>
-        <ul class="tag-pills">
-            {% for t in tags %}{% if t|trim %}<li><a href="{{ siteUrl }}{{ routes.search }}?search={{ t|trim|url_encode }}">{{ t|trim }}</a></li>{% endif %}{% endfor %}
-        </ul>
-    </section>
-    {% endif %}
-
-    {% if moduleEnabled('search') %}
-    <section class="side-box">
-        <h2 class="side-box__title">{{ i.ic('search', 20) }}<span>{{ en ? 'Search' : 'البحث' }}</span></h2>
-        <form class="search-form" role="search" method="get" action="{{ siteUrl }}{{ routes.search }}">
-            <label class="screen-reader-text" for="sideSearch{{ random(9999) }}">{{ en ? 'Search for:' : 'البحث عن:' }}</label>
-            <input type="search" class="search-form__input" name="search" placeholder="{{ en ? 'Search…' : 'ابحث…' }}">
-            <button type="submit" class="search-form__btn" aria-label="{{ en ? 'Search' : 'بحث' }}">{{ i.ic('search', 18) }}</button>
-        </form>
+    {% if tags is defined and tags|length > 0 and tags[0]|trim %}
+    <section class="nq-box">
+        <h2 class="nq-box__title">{{ i.orn() }}{{ en ? 'Tags' : 'الوسوم' }}</h2>
+        <div class="nq-pills">
+            {% for t in tags %}{% if t|trim %}<a href="{{ siteUrl }}{{ routes.search }}?search={{ t|trim|url_encode }}">{{ t|trim }}</a>{% endif %}{% endfor %}
+        </div>
     </section>
     {% endif %}
 
     {% if moduleEnabled('ads') and ads_sidebar is defined and ads_sidebar|length > 0 %}
-    <section class="ad-zone" style="margin:0">
+    <section class="ad-zone ad-zone-side">
         <div class="ad-eyebrow">{{ en ? 'Advertisement' : 'إعلان' }}</div>
         {% for ad in ads_sidebar %}
         <div class="ad-card">

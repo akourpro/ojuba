@@ -8,31 +8,12 @@
 
 {% block content %}
 {% set en = currentLang == 'en' %}
-<nav class="container breadcrumbs" aria-label="{{ en ? 'Breadcrumbs' : 'مسار التنقل' }}">
-    <ol>
-        <li><a href="{{ siteUrl }}">{{ lang.home }}</a></li>
-        <li>{{ page.name }}</li>
-    </ol>
-</nav>
-<div class="container layout">
-    <main class="layout__main">
-        <article class="entry">
-            <header class="page-head">
-                <span class="page-head__kicker">{{ siteName }}</span>
-                <h1 class="page-head__title">{{ page.name }}</h1>
-                {% if page.ago %}<p class="page-head__desc">{{ en ? 'Updated' : 'آخر تحديث' }}: {{ page.ago }}</p>{% endif %}
-            </header>
-            <div class="entry-content">
-                {{ page.description|raw }}
-            </div>
-            <div class="share-box">
-                <span class="share-box__label">{{ en ? 'Share this page' : 'شارك الصفحة' }}</span>
-                <div class="share-box__list">
-                    <a class="share-btn" href="https://x.com/intent/tweet?url={{ (siteUrl ~ og_url)|url_encode }}&text={{ page.name|url_encode }}" target="_blank" rel="noopener">{{ i.ic('x', 15) }}X</a>
-                    <a class="share-btn" href="https://wa.me/?text={{ (page.name ~ ' ' ~ siteUrl ~ og_url)|url_encode }}" target="_blank" rel="noopener">{{ i.ic('whatsapp', 16) }}{{ en ? 'WhatsApp' : 'واتساب' }}</a>
-                    <button type="button" class="share-btn" data-copy="{{ siteUrl ~ og_url }}" data-done="{{ en ? 'Copied' : 'تم النسخ' }}">{{ i.ic('link', 16) }}<span>{{ en ? 'Copy link' : 'نسخ الرابط' }}</span></button>
-                </div>
-            </div>
+{% include 'partials/banner.twig' with { kicker: siteName, title: page.name, desc: page.ago ? (en ? 'Updated' : 'آخر تحديث') ~ ': ' ~ page.ago : '', crumbs: [[page.name, null]] } %}
+<div class="container nq-layout">
+    <main class="nq-layout__main">
+        <article class="nq-entry">
+            <div class="nq-prose">{{ page.description|raw }}</div>
+            {% include 'partials/share.twig' with { share_title: page.name } %}
         </article>
     </main>
     {% include 'partials/sidebar.twig' with { pages_box: true, current_page: page.slug } %}
