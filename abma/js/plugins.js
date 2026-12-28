@@ -29,7 +29,7 @@
       api(r.isDenied ? { action: 'license', slug: x.slug, remove: 1 } : { action: 'license', slug: x.slug, key: r.value }).done(function (res) {
         if (!res.status) return Swal.fire('تعذّر التفعيل', res.message || '', 'error');
         Swal.fire({ icon: 'success', title: res.message, confirmButtonText: r.isDenied ? 'تم' : (x.state === 'installed' ? 'تم' : 'تثبيت الآن') }).then(function () {
-          if (!r.isDenied && x.state !== 'installed' && after) { x.license = 'ok'; after(x); } else { reload('store'); }
+          if (!r.isDenied && x.state !== 'installed' && after) { x.license = 'ok'; after(x); } else { reload(curTab === 'updates' ? 'updates' : 'store'); }
         });
       }).fail(function () { Swal.fire('تعذّر التفعيل', 'خطأ في الخادم', 'error'); });
     });
@@ -38,18 +38,22 @@
   var fail = function (xhr) { Swal.fire('خطأ', xhr && xhr.status === 405 ? 'انتهت الجلسة — حدّث الصفحة وأعد المحاولة' : 'تعذّر تنفيذ الطلب', 'error'); };
   var data = null, filter = '', q = '', loading = false;
 
+  var curTab = 'installed';
   var showTab = function (name) {
-    var store = name === 'store';
+    curTab = name;
+    var store = name === 'store', upd = name === 'updates';
     document.getElementById('plStoreWrap').hidden = !store;
-    document.getElementById('plInstalled').hidden = store;
+    document.getElementById('plUpdatesWrap').hidden = !upd;
+    document.getElementById('plInstalled').hidden = store || upd;
     [].forEach.call(document.querySelectorAll('.nav-link[data-pl-tab]'), function (b) {
       var on = b.getAttribute('data-pl-tab') === name;
       b.classList.toggle('active', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
     });
-    if (store && !data && !loading) load(true);
+    if ((store || upd) && !data && !loading) load(store);
+    if (upd && data) renderUpdates();
   };
-  $(document).on('click', '[data-pl-tab]', function () { if (this.classList.contains('badge')) filter = 'update'; showTab(this.getAttribute('data-pl-tab')); if (data) render(); });
+  $(document).on('click', '[data-pl-tab]', function () { showTab(this.getAttribute('data-pl-tab')); if (data) render(); });
 
   $(document).on('click', '[data-pl="activate"], [data-pl="deactivate"]', function () {
     var act = this.getAttribute('data-pl'), slug = this.getAttribute('data-slug'), btn = this;
@@ -100,9 +104,10 @@
     if (!data) root.innerHTML = '<div class="text-center text-muted py-5"><span class="spinner-border spinner-border-sm"></span> جاري تحميل المتجر…</div>';
     api({ action: 'catalog', force: force ? 1 : 0 }).done(function (res) {
       data = res;
-      if (!res.status) return renderError(res);
+      if (!res.status) { renderUpdates(); return renderError(res); }
       render();
-    }).fail(function () { renderError({ message: 'تعذّر الاتصال بالخادم' }); })
+      renderUpdates();
+    }).fail(function () { data = null; renderError({ message: 'تعذّر الاتصال بالخادم' }); upRoot.innerHTML = '<div class="card"><div class="card-body text-center text-muted py-5">تعذّر الاتصال بالمتجر. <button type="button" class="btn btn-sm btn-outline-secondary ms-2" data-plu="check">إعادة المحاولة</button></div></div>'; })
       .always(function () { loading = false; });
   }
 
@@ -176,6 +181,67 @@
     if (inp && q) { inp.focus(); inp.setSelectionRange(q.length, q.length); }
   }
 
+  var upRoot = document.getElementById('plUpdates');
+  function updList() { return ((data && data.plugins) || []).filter(function (p) { return p.state === 'update'; }); }
+  function renderUpdates() {
+    if (!upRoot || !data) return;
+    var badge = document.getElementById('plUpdCount');
+    if (!data.status) {
+      upRoot.innerHTML = '<div class="card"><div class="card-body text-center text-muted py-5">' + esc(data.message || 'تعذّر الاتصال بالمتجر') + ' <button type="button" class="btn btn-sm btn-outline-secondary ms-2" data-plu="check">إعادة المحاولة</button></div></div>';
+      return;
+    }
+    var list = updList();
+    if (badge) { badge.textContent = list.length; badge.hidden = !list.length; }
+    var ready = list.filter(function (p) { return !p.blocking && !(p.paid && !p.license); });
+    var head = '<div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">' +
+      '<div class="text-muted small"><i class="mdi mdi-clock-outline"></i> آخر تحقق: ' + esc(data.cached_at || '—') + '</div>' +
+      '<div class="d-flex gap-2"><button type="button" class="btn btn-sm btn-outline-secondary" data-plu="check"><i class="mdi mdi-refresh"></i> تحقق الآن</button>' +
+      (ready.length > 1 ? '<button type="button" class="btn btn-sm btn-primary" data-plu="all"><i class="mdi mdi-update"></i> تحديث الكل (' + ready.length + ')</button>' : '') + '</div></div>';
+    if (!list.length) {
+      upRoot.innerHTML = head + '<div class="card"><div class="card-body text-center py-5"><i class="mdi mdi-check-circle-outline text-success" style="font-size:52px"></i><h5 class="mt-3 mb-1">كل إضافاتك محدّثة</h5><p class="text-muted mb-0">ستظهر هنا أي إضافة مثبّتة يصدر لها إصدار أحدث في المتجر.</p></div></div>';
+      return;
+    }
+    upRoot.innerHTML = head + '<div class="card"><div class="list-group list-group-flush">' + list.map(function (p) {
+      var icon = p.icon ? '<img src="' + esc(p.icon) + '" alt="" style="width:44px;height:44px;border-radius:12px;object-fit:cover;flex:none">'
+        : '<span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-label-primary" style="width:44px;height:44px;font-size:22px;flex:none"><i class="mdi mdi-puzzle-outline"></i></span>';
+      var log = (p.changelog || '').split('\n').filter(Boolean)[0] || '';
+      var btn = p.blocking ? '<span class="badge bg-label-danger">' + esc(p.blocking) + '</span>'
+        : (p.paid && !p.license ? '<button type="button" class="btn btn-sm btn-outline-primary" data-plm="license" data-slug="' + esc(p.slug) + '"><i class="mdi mdi-key-outline"></i> أدخل الترخيص للتحديث</button>'
+        : '<button type="button" class="btn btn-sm btn-warning" data-plu="one" data-slug="' + esc(p.slug) + '"><i class="mdi mdi-update"></i> تحديث</button>');
+      return '<div class="list-group-item py-3" style="display:flex;flex-wrap:wrap;gap:14px;align-items:center" data-plu-row="' + esc(p.slug) + '">' + icon +
+        '<div style="flex:1 1 260px;min-width:0"><div class="fw-semibold">' + esc(p.name) + '</div>' +
+        '<div class="small"><span class="text-muted" dir="ltr">v' + esc(p.installed_version) + '</span> <i class="mdi mdi-arrow-left"></i> <b dir="ltr">v' + esc(p.version) + '</b>' + (p.active ? ' · <span class="text-success">مفعّلة</span>' : '') + '</div>' +
+        (log ? '<div class="small text-muted mt-1" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + esc(log) + '</div>' : '') + '</div>' +
+        '<div class="d-flex gap-2">' + btn + '<button type="button" class="btn btn-sm btn-outline-secondary" data-plm="details" data-slug="' + esc(p.slug) + '">ما الجديد</button></div></div>';
+    }).join('') + '</div></div><p class="small text-muted mt-3 mb-0"><i class="mdi mdi-shield-check-outline"></i> قبل كل تحديث تُحفظ نسخة من الإصدار الحالي في <code>backups/plugins</code>، وتبقى الإضافة على حالتها (مفعّلة أو معطّلة) وتحتفظ بإعداداتها.</p>';
+  }
+  function runUpdate(slug) {
+    var row = upRoot.querySelector('[data-plu-row="' + slug + '"]'), b = row && row.querySelector('[data-plu="one"]');
+    if (b) { b.disabled = true; b.innerHTML = '<span class="spinner-border spinner-border-sm"></span> جاري التحديث…'; }
+    return api({ action: 'install', slug: slug }).then(function (res) {
+      if (row) row.querySelector('.d-flex.gap-2').innerHTML = res.status ? '<span class="badge bg-label-success"><i class="mdi mdi-check"></i> تم التحديث</span>' : '<span class="badge bg-label-danger">' + esc(res.message || 'تعذّر التحديث') + '</span>';
+      return res;
+    }, function () { if (row) row.querySelector('.d-flex.gap-2').innerHTML = '<span class="badge bg-label-danger">خطأ في الخادم</span>'; return { status: false }; });
+  }
+  $(document).on('click', '[data-plu="check"]', function () { upRoot.innerHTML = '<div class="text-center text-muted py-5"><span class="spinner-border spinner-border-sm"></span> جاري التحقق من التحديثات…</div>'; load(true); });
+  $(document).on('click', '[data-plu="one"]', function () {
+    var slug = this.getAttribute('data-slug');
+    runUpdate(slug).then(function (res) { if (res && res.status) { toast('success', res.message); setTimeout(function () { reload('updates'); }, 900); } });
+  });
+  $(document).on('click', '[data-plu="all"]', function () {
+    var ready = updList().filter(function (p) { return !p.blocking && !(p.paid && !p.license); });
+    Swal.fire({ title: 'تحديث ' + ready.length + ' إضافات؟', html: 'تُحدَّث واحدة تلو الأخرى، مع نسخة احتياطية لكل منها قبل الاستبدال.', icon: 'question', showCancelButton: true, confirmButtonText: 'تحديث الكل', cancelButtonText: 'إلغاء' })
+      .then(function (r) {
+        if (!r.isConfirmed) return;
+        var btn = upRoot.querySelector('[data-plu="all"]'); if (btn) btn.disabled = true;
+        var ok = 0, chain = Promise.resolve();
+        ready.forEach(function (p) { chain = chain.then(function () { return runUpdate(p.slug).then(function (res) { if (res && res.status) ok++; }); }); });
+        chain.then(function () {
+          Swal.fire({ icon: ok === ready.length ? 'success' : 'warning', title: 'تم تحديث ' + ok + ' من ' + ready.length, confirmButtonText: 'تم' }).then(function () { reload('updates'); });
+        });
+      });
+  });
+
   var find = function (slug) { return (data.plugins || []).filter(function (p) { return p.slug === slug; })[0]; };
 
   $(document).on('click', '[data-plm-f]', function () { filter = this.getAttribute('data-plm-f'); render(); });
@@ -217,12 +283,13 @@
         Swal.fire({ icon: 'success', title: res.message, html: (res.warnings || []).map(esc).join('<br>') || '',
           showDenyButton: !res.active, denyButtonText: 'تفعيل الآن', denyButtonColor: '#4a971c', confirmButtonText: 'تم' })
           .then(function (x) {
-            if (x.isDenied) api({ action: 'activate', slug: res.slug }).done(function (a) { toast(a.status ? 'success' : 'error', a.message || ''); reload('store'); });
-            else reload('store');
+            if (x.isDenied) api({ action: 'activate', slug: res.slug }).done(function (a) { toast(a.status ? 'success' : 'error', a.message || ''); reload(curTab === 'updates' ? 'updates' : 'store'); });
+            else reload(curTab === 'updates' ? 'updates' : 'store');
           });
       }).fail(fail);
     });
   }
 
-  if (/[?&]tab=store/.test(location.search) || location.hash === '#store') showTab('store');
+  var t = (/[?&]tab=(store|updates)/.exec(location.search) || [])[1] || ({ '#store': 'store', '#updates': 'updates' })[location.hash];
+  if (t) showTab(t);
 })();

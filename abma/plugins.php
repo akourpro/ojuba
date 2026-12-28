@@ -22,8 +22,13 @@ $disabled = defined('OJUBA_NO_PLUGINS') && OJUBA_NO_PLUGINS;
 
 <ul class="nav nav-tabs mb-4" role="tablist">
   <li class="nav-item" role="presentation"><button type="button" class="nav-link active" data-pl-tab="installed" role="tab" aria-selected="true"><i class="mdi mdi-power-plug-outline"></i> المثبّتة <span class="badge bg-label-secondary ms-1"><?php echo count($installed) ?></span></button></li>
-  <li class="nav-item" role="presentation"><button type="button" class="nav-link" data-pl-tab="store" role="tab" aria-selected="false"><i class="mdi mdi-storefront-outline"></i> متجر الإضافات<?php if ($updates): ?> <span class="badge bg-danger ms-1"><?php echo count($updates) ?> تحديث</span><?php endif; ?></button></li>
+  <li class="nav-item" role="presentation"><button type="button" class="nav-link" data-pl-tab="updates" role="tab" aria-selected="false"><i class="mdi mdi-update"></i> التحديثات<?php if ($updates): ?> <span class="badge bg-danger ms-1" id="plUpdCount"><?php echo count($updates) ?></span><?php endif; ?></button></li>
+  <li class="nav-item" role="presentation"><button type="button" class="nav-link" data-pl-tab="store" role="tab" aria-selected="false"><i class="mdi mdi-storefront-outline"></i> متجر الإضافات</button></li>
 </ul>
+
+<div id="plUpdatesWrap" hidden>
+  <div id="plUpdates"><div class="text-center text-muted py-5"><span class="spinner-border spinner-border-sm"></span> جاري التحقق من التحديثات…</div></div>
+</div>
 
 <div id="plStoreWrap" hidden>
   <div id="plStore"><div class="text-center text-muted py-5"><span class="spinner-border spinner-border-sm"></span> جاري تحميل المتجر…</div></div>
@@ -72,7 +77,7 @@ $disabled = defined('OJUBA_NO_PLUGINS') && OJUBA_NO_PLUGINS;
           <div class="d-flex flex-wrap gap-1">
             <?php echo $on ? '<span class="badge bg-label-success">مفعّلة</span>' : '<span class="badge bg-label-secondary">معطّلة</span>' ?>
             <?php if ($p['from_store']): ?><span class="badge bg-label-info">من المتجر</span><?php endif; ?>
-            <?php if (isset($updates[$p['slug']])): ?><button type="button" class="badge bg-danger border-0" data-pl-tab="store">تحديث <?php echo $h($updates[$p['slug']]) ?> متاح</button><?php endif; ?>
+            <?php if (isset($updates[$p['slug']])): ?><button type="button" class="badge bg-danger border-0" data-pl-tab="updates">تحديث <?php echo $h($updates[$p['slug']]) ?> متاح</button><?php endif; ?>
           </div>
           <?php if ($p['description']): ?><p class="small mb-0"><?php echo $h($p['description']) ?></p><?php endif; ?>
           <?php if ($err !== '' && !$on): ?><div class="alert alert-danger small mb-0 py-2"><i class="mdi mdi-alert-octagon-outline"></i> عُطّلت تلقائياً بسبب خطأ: <span dir="ltr" class="d-block text-break"><?php echo $h($err) ?></span></div><?php endif; ?>
@@ -98,4 +103,4 @@ $disabled = defined('OJUBA_NO_PLUGINS') && OJUBA_NO_PLUGINS;
   <p class="text-muted small"><i class="mdi mdi-lifebuoy"></i> إن تعطّل الموقع بعد تفعيل إضافة: تُعطَّل الإضافة المسبِّبة تلقائياً عند أول خطأ قاتل. ولتعطيل كل الإضافات يدوياً أضف <code>define('OJUBA_NO_PLUGINS', true);</code> إلى <code>includes/config.php</code>، أو احذف مجلد الإضافة من <code>plugins/</code>.</p>
 </div>
 
-<script src="js/plugins.js?v=3"></script>
+<script src="js/plugins.js?v=6"></script>
