@@ -618,11 +618,41 @@ function pluginsInjectHtml($html)
 }
 
 /** تصنيفات الإضافات (تُعرض في متجر الإضافات) */
+/**
+ * تصنيفات الإضافات (6) — [عربي, إنجليزي, أيقونة mdi]. المفاتيح القديمة تُحوَّل بـpluginCategoryKey().
+ * نسخة مطابقة في includes/store-server.php (storeCategoryDefs) لخادم المتجر — أبقِهما متطابقتين.
+ */
+function pluginCategoryDefs()
+{
+	return [
+		'content' => ['المحتوى والنشر', 'Content & publishing', 'mdi-text-box-multiple-outline'],
+		'marketing' => ['التسويق والظهور', 'Marketing & visibility', 'mdi-bullhorn-outline'],
+		'forms' => ['النماذج والتواصل', 'Forms & engagement', 'mdi-message-text-outline'],
+		'business' => ['الأعضاء والتعليم والبيع', 'Members, courses & sales', 'mdi-storefront-outline'],
+		'security' => ['الأمان والنسخ الاحتياطي', 'Security & backups', 'mdi-shield-check-outline'],
+		'tools' => ['الأدوات والانتقال', 'Tools & migration', 'mdi-wrench-outline'],
+	];
+}
+
+/** يحوّل أي مفتاح تصنيف (قديم أو جديد) إلى أحد التصنيفات الستة */
+function pluginCategoryKey($key)
+{
+	$key = (string) $key;
+	if (isset(pluginCategoryDefs()[$key])) {
+		return $key;
+	}
+	$legacy = ['seo' => 'marketing', 'analytics' => 'marketing', 'design' => 'content', 'ecommerce' => 'business',
+		'integrations' => 'tools', 'other' => 'tools'];
+	return $legacy[$key] ?? 'tools';
+}
+
 function pluginCategories()
 {
-	return ['seo' => 'تحسين محركات البحث', 'marketing' => 'التسويق', 'content' => 'المحتوى', 'forms' => 'النماذج والتواصل',
-		'ecommerce' => 'المبيعات والدفع', 'integrations' => 'تكاملات وخدمات', 'security' => 'الحماية', 'analytics' => 'الإحصائيات',
-		'design' => 'المظهر', 'tools' => 'أدوات', 'other' => 'أخرى'];
+	$out = [];
+	foreach (pluginCategoryDefs() as $k => $v) {
+		$out[$k] = $v[0];
+	}
+	return $out;
 }
 
 /* ============================== جهة كل موقع: «متجر الإضافات» ============================== */

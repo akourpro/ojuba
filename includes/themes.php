@@ -457,12 +457,43 @@ function themeMarketModuleLabels()
 		'matches' => 'المباريات', 'standings' => 'جدول الترتيب', 'videos' => 'الفيديوهات'];
 }
 
-/** نوع النشاط المقابل لإعداد business_type (لترتيب «مقترح لك») */
+/**
+ * تصنيفات القوالب حسب نوع النشاط — [عربي, إنجليزي, أيقونة mdi, وصف].
+ * نسخة مطابقة في includes/store-server.php (storeCategoryDefs) لخادم المتجر — أبقِهما متطابقتين.
+ */
+function themeActivityDefs()
+{
+	return [
+		'company' => ['شركات ومؤسسات', 'Companies', 'mdi-domain', 'مواقع تعريفية للشركات والمؤسسات بخدماتها وأعمالها وفريقها.'],
+		'tech_company' => ['تقنية وبرمجيات', 'Tech & software', 'mdi-laptop', 'شركات التقنية والبرمجيات والمنتجات الرقمية والوكالات.'],
+		'consulting_company' => ['خدمات مهنية', 'Professional services', 'mdi-briefcase-outline', 'مكاتب الاستشارات والمحاماة والمحاسبة والخدمات المهنية.'],
+		'restaurant' => ['مطاعم ومقاهي', 'Restaurants & cafés', 'mdi-silverware-fork-knife', 'قوائم طعام رقمية ومواقع المطاعم والمقاهي.'],
+		'medical' => ['طبي وصحي', 'Medical & health', 'mdi-stethoscope', 'العيادات والمراكز الطبية والصيدليات ومواقع الصحة.'],
+		'education' => ['تعليم وتدريب', 'Education & training', 'mdi-school-outline', 'الأكاديميات ومنصات الدورات والمعاهد ومراكز التدريب.'],
+		'blog' => ['أخبار ومدونات', 'News & blogs', 'mdi-newspaper-variant-outline', 'المواقع التي يكون المحتوى المكتوب محورها: أخبار ومجلات ومدونات ووصفات.'],
+		'sports' => ['رياضة ولياقة', 'Sports & fitness', 'mdi-trophy-outline', 'الأندية والصالات الرياضية ومواقع الأخبار الرياضية.'],
+		'travel' => ['سياحة وسفر', 'Travel & tourism', 'mdi-airplane', 'شركات السفر ومنظمو الرحلات والإرشاد السياحي.'],
+		'personal_portfolio' => ['سير ذاتية وأعمال شخصية', 'Personal & portfolios', 'mdi-account-tie-outline', 'الأفراد والمستقلون لعرض سيرهم الذاتية وأعمالهم.'],
+		'other' => ['أخرى', 'Other', 'mdi-shape-outline', 'قوالب عامة لا تنتمي لنشاط محدد.'],
+	];
+}
+
+/** التسميات العربية لتصنيفات القوالب */
+function themeActivities()
+{
+	$out = [];
+	foreach (themeActivityDefs() as $k => $v) {
+		$out[$k] = $v[0];
+	}
+	return $out;
+}
+
+/** تصنيف القالب المناسب لنوع نشاط الموقع (business_type بالإعدادات) */
 function themeMarketActivityFor($businessType)
 {
-	$m = ['person' => 'personal_portfolio', 'blog_site' => 'blog', 'news_site' => 'blog', 'sports_site' => 'blog',
+	$m = ['person' => 'personal_portfolio', 'blog_site' => 'blog', 'news_site' => 'blog', 'sports_site' => 'sports',
 		'professional_service' => 'consulting_company', 'organization' => 'company', 'local_business' => 'company',
-		'restaurant' => 'company', 'store' => 'company', 'medical_business' => 'company', 'educational_organization' => 'education'];
+		'restaurant' => 'restaurant', 'store' => 'company', 'medical_business' => 'medical', 'educational_organization' => 'education'];
 	return $m[$businessType] ?? '';
 }
 

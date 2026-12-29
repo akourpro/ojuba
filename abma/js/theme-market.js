@@ -10,9 +10,11 @@
   };
   var toast = function (icon, title) { if (window.Swal) Swal.fire({ toast: true, position: 'top-end', icon: icon, title: title, showConfirmButton: false, timer: 2600 }); };
   var reload = function () { var u = new URL('templates?tab=store&r=' + Date.now(), location.href).href; if (window.OJ && OJ.go) OJ.go(u); else location.href = u; };
-  var ACT = { company: 'شركات', tech_company: 'منتجات تقنية', consulting_company: 'خدمات مهنية', blog: 'مدونات وأخبار', personal_portfolio: 'معارض شخصية', education: 'أكاديمي', other: 'أخرى' };
+  var M = window.OJMarket;
+  var catOf = function (t) { return t.activity_type || 'other'; };
+  var catInfo = function (k) { return ((data && data.categories) || []).filter(function (c) { return c.key === k; })[0] || { label: '', icon: 'mdi-shape-outline' }; };
   var LANG = { ar: 'عربي', en: 'إنجليزي' };
-  var data = null, filter = '', q = '', loading = false;
+  var data = null, filter = '', q = '', cat = '', loading = false;
 
   var money = function (n, cur) { var s = (Math.round(n * 100) / 100).toString(); var sym = { USD: '$', EUR: '€' }[cur]; return sym ? sym + s : s + ' ' + ({ SAR: 'ر.س', AED: 'د.إ', JOD: 'د.أ' }[cur] || cur); };
   var priceFrom = function (x) { return x.prices && x.prices.options && x.prices.options.length ? money(x.prices.options[0].price, x.prices.currency) : ''; };
@@ -83,10 +85,8 @@
   }
 
   function toolbar(res) {
-    return '<div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">' +
-      '<div class="text-muted small"><i class="mdi mdi-storefront-outline"></i> <span dir="ltr">' + esc(res.store_url || '') + '</span>' +
-      (res.cached_at ? ' · محدَّث ' + esc(res.cached_at) : '') + '</div>' +
-      '</div>';
+    return '<div class="text-muted small"><i class="mdi mdi-storefront-outline"></i> <span dir="ltr">' + esc(res.store_url || '') + '</span>' +
+      (res.cached_at ? ' · محدَّث ' + esc(res.cached_at) : '') + '</div>';
   }
 
   function renderError(res) {
@@ -100,75 +100,63 @@
       '</div></div>';
   }
 
-  function compatLine(c) {
-    var parts = [];
-    if (c.blocking.length) return '<div class="text-danger small"><i class="mdi mdi-close-octagon-outline"></i> ' + esc(c.blocking[0]) + '</div>';
-    if (c.shown.length) parts.push('<span class="text-success"><i class="mdi mdi-check-circle-outline"></i> يعرض ' + c.shown.map(function (s) { return esc(s.label) + ' (' + s.count + ')'; }).join('، ') + '</span>');
-    if (c.hidden.length) parts.push('<span class="text-warning"><i class="mdi mdi-alert-outline"></i> لا يعرض ' + c.hidden.map(function (s) { return esc(s.label); }).join('، ') + '</span>');
-    return '<div class="small" style="line-height:1.7">' + (parts.join('<br>') || '<span class="text-muted">لا يوجد محتوى بموقعك يتأثر بهذا القالب بعد</span>') + '</div>';
-  }
-
   function actionBtn(t) {
     if (t.compat.blocking.length) return '<button type="button" class="btn btn-sm btn-outline-secondary" disabled>غير متوافق</button>';
     if (t.paid && !t.license && t.state !== 'installed') return (t.buy_url ? '<a class="btn btn-sm btn-primary" href="' + esc(t.buy_url) + '" target="_blank" rel="noopener"><i class="mdi mdi-cart-outline"></i> شراء · ' + esc(priceFrom(t)) + '</a>' : '') + '<button type="button" class="btn btn-sm btn-outline-primary" data-tm="license" data-slug="' + esc(t.slug) + '"><i class="mdi mdi-key-outline"></i> لديّ ترخيص</button>';
-    if (t.state === 'update') return '<button type="button" class="btn btn-sm btn-warning" data-tm="install" data-slug="' + esc(t.slug) + '"><i class="mdi mdi-update"></i> تحديث إلى ' + esc(t.version) + '</button>';
+    if (t.state === 'update') return '<button type="button" class="btn btn-sm btn-warning" data-tm="install" data-slug="' + esc(t.slug) + '"><i class="mdi mdi-update"></i> تحديث</button>';
     if (t.state === 'installed') return t.active ? '<span class="btn btn-sm btn-success disabled">مفعّل</span>' : '<button type="button" class="btn btn-sm btn-outline-primary" data-tm="activate" data-slug="' + esc(t.slug) + '">تفعيل</button>';
     return '<button type="button" class="btn btn-sm btn-primary" data-tm="install" data-slug="' + esc(t.slug) + '"><i class="mdi mdi-download-outline"></i> تثبيت</button>';
   }
 
+  function stateBadge(t) {
+    if (t.compat.blocking.length) return ['غير متوافق', 'danger', t.compat.blocking[0]];
+    if (t.state === 'update') return ['تحديث ' + t.version, 'warning'];
+    if (t.state === 'installed') return [t.active ? 'القالب الحالي' : 'مثبّت', 'success'];
+    if (t.paid) return t.license ? ['مرخّص', 'success'] : ['من ' + priceFrom(t), 'info'];
+    return null;
+  }
+
   function card(t) {
-    var tags = [];
-    if (t.compat.recommended) tags.push('<span class="badge bg-label-primary">مقترح لنشاطك</span>');
-    if (t.featured) tags.push('<span class="badge bg-label-warning">مميّز</span>');
-    if (t.paid) tags.push(t.license ? '<span class="badge bg-label-success"><i class="mdi mdi-key-variant"></i> مرخّص</span>' : '<span class="badge bg-label-info">مدفوع · من ' + esc(priceFrom(t)) + '</span>');
-    else tags.push('<span class="badge bg-label-secondary">مجاني</span>');
-    if (t.state === 'installed') tags.push('<span class="badge bg-label-success">مثبّت</span>');
-    if (t.state === 'update') tags.push('<span class="badge bg-label-danger">مثبّت ' + esc(t.installed_version || '') + ' · يوجد تحديث</span>');
-    return '<div class="col-md-6 col-xl-4 mb-4"><div class="card h-100">' +
-      '<div style="aspect-ratio:16/10;background:#f2f2f5 url(\'' + esc(t.screenshot) + '\') center top/cover no-repeat;border-bottom:1px solid rgba(0,0,0,.06)"></div>' +
-      '<div class="card-body d-flex flex-column gap-2">' +
-        '<div class="d-flex justify-content-between align-items-start gap-2"><h5 class="mb-0">' + esc(t.name) + '</h5><small class="text-muted" dir="ltr">v' + esc(t.version) + '</small></div>' +
-        (tags.length ? '<div class="d-flex flex-wrap gap-1">' + tags.join('') + '</div>' : '') +
-        '<div class="text-muted small">' + [ACT[t.activity_type] || '', (t.languages || []).map(function (l) { return LANG[l] || l; }).join(' · '), t.author].filter(Boolean).map(esc).join(' — ') + '</div>' +
-        (t.description ? '<p class="mb-0 small" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">' + esc(t.description) + '</p>' : '') +
-        compatLine(t.compat) +
+    var c = catInfo(catOf(t));
+    return '<div class="oj-mk-card">' +
+      '<div class="oj-mk-shot" data-tm="details" data-slug="' + esc(t.slug) + '" style="background-image:url(\'' + esc(t.screenshot) + '\')">' + M.badge(stateBadge(t)) + '</div>' +
+      '<div class="oj-mk-body">' +
+        '<h5 class="oj-mk-title"><button type="button" data-tm="details" data-slug="' + esc(t.slug) + '">' + esc(t.name) + '</button></h5>' +
+        '<div class="oj-mk-meta"><span><i class="mdi ' + esc(c.icon) + '"></i> ' + esc(c.label) + '</span>' +
+          ((t.languages || []).length ? '<span>' + (t.languages || []).map(function (l) { return LANG[l] || l; }).map(esc).join(' · ') + '</span>' : '') +
+          '<span dir="ltr">v' + esc(t.version) + '</span></div>' +
+        (t.description ? '<p class="oj-mk-desc">' + esc(t.description) + '</p>' : '') +
       '</div>' +
-      '<div class="card-footer d-flex flex-wrap gap-2">' + actionBtn(t) +
-        '<button type="button" class="btn btn-sm btn-outline-secondary" data-tm="details" data-slug="' + esc(t.slug) + '">التفاصيل</button>' +
-        (t.demo_url ? '<a class="btn btn-sm btn-outline-secondary" href="' + esc(t.demo_url) + '" target="_blank" rel="noopener"><i class="mdi mdi-open-in-new"></i> تجربة حيّة</a>' : '') +
-        (t.paid && (t.license || t.state === 'installed') ? '<button type="button" class="btn btn-sm btn-text-secondary" data-tm="license" data-slug="' + esc(t.slug) + '"><i class="mdi mdi-key-outline"></i> الترخيص</button>' : '') +
-      '</div></div></div>';
+      '<div class="oj-mk-foot">' + actionBtn(t) +
+        (t.demo_url ? '<a class="btn btn-sm btn-outline-secondary" href="' + esc(t.demo_url) + '" target="_blank" rel="noopener"><i class="mdi mdi-play-box-outline"></i> معاينة</a>' : '') +
+        '<button type="button" class="btn btn-sm btn-icon btn-text-secondary oj-mk-more" data-tm="details" data-slug="' + esc(t.slug) + '" title="التفاصيل" aria-label="التفاصيل"><i class="mdi mdi-information-outline"></i></button>' +
+      '</div></div>';
   }
 
   function render() {
-    var list = (data.themes || []).filter(function (t) {
-      if (filter === 'recommended' && !t.compat.recommended) return false;
-      if (filter === 'update' && t.state !== 'update') return false;
-      if (filter === 'installed' && t.state === 'install') return false;
-      if (filter === 'new' && t.state !== 'install') return false;
-      return !q || (t.name + ' ' + t.slug + ' ' + t.description).toLowerCase().indexOf(q) > -1;
+    var all = data.themes || [];
+    var rec = all.filter(function (t) { return t.compat.recommended; });
+    root.innerHTML = M.view({
+      p: 'tm', items: all, cats: data.categories || [], catOf: catOf, st: { cat: cat, f: filter, q: q },
+      noun: ['قالب', 'القوالب'],
+      filters: [['', 'الكل'], ['new', 'غير مثبّت', function (t) { return t.state === 'install'; }], ['installed', 'مثبّت', function (t) { return t.state !== 'install'; }], ['update', 'تحديثات', function (t) { return t.state === 'update'; }]],
+      shelves: [
+        [rec.length ? 'مقترحة لنشاطك' : 'مختارة من المتجر', rec.length ? 'mdi-star-circle-outline' : 'mdi-star-outline', (rec.length ? rec : all.filter(function (t) { return t.featured; })).slice(0, 3)],
+        ['الأكثر تثبيتاً', 'mdi-fire', M.top(all, 'downloads', 3)],
+        ['الأحدث', 'mdi-new-box', M.top(all, 'updated', 3)]
+      ],
+      card: card, toolbar: toolbar(data)
     });
-    var cnt = function (fn) { return (data.themes || []).filter(fn).length; };
-    var chip = function (k, label, n) { return '<button type="button" class="btn btn-sm ' + (filter === k ? 'btn-secondary' : 'btn-outline-secondary') + '" data-tm-f="' + k + '">' + label + (n !== undefined ? ' (' + n + ')' : '') + '</button>'; };
-    var html = toolbar(data) +
-      '<div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3"><div class="d-flex flex-wrap gap-2">' +
-        chip('', 'الكل', (data.themes || []).length) +
-        chip('recommended', 'مقترح لنشاطك', cnt(function (t) { return t.compat.recommended; })) +
-        chip('new', 'غير مثبّت', cnt(function (t) { return t.state === 'install'; })) +
-        chip('installed', 'مثبّت', cnt(function (t) { return t.state !== 'install'; })) +
-        chip('update', 'تحديثات', cnt(function (t) { return t.state === 'update'; })) +
-      '</div><input type="search" class="form-control form-control-sm" style="max-width:240px" id="tmQ" placeholder="ابحث عن قالب…" value="' + esc(q) + '"></div>';
-    if (!list.length) html += '<div class="card"><div class="card-body text-center text-muted py-5">' + ((data.themes || []).length ? 'لا توجد قوالب بهذا التصنيف' : 'لا توجد قوالب منشورة في المتجر بعد') + '</div></div>';
-    else html += '<div class="row">' + list.map(card).join('') + '</div>';
-    root.innerHTML = html;
     var inp = document.getElementById('tmQ');
-    if (inp && q) { inp.focus(); inp.setSelectionRange(q.length, q.length); }
+    if (inp && q) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
   }
 
   var find = function (slug) { return (data.themes || []).filter(function (t) { return t.slug === slug; })[0]; };
 
   $(document).on('click', '[data-tm-f]', function () { filter = this.getAttribute('data-tm-f'); render(); });
-  $(document).on('input', '#tmQ', function () { q = this.value.trim().toLowerCase(); render(); });
+  $(document).on('click', '[data-tm-cat]', function () { cat = this.getAttribute('data-tm-cat'); render(); });
+  $(document).on('click', '[data-tm-clear]', function () { cat = ''; filter = ''; q = ''; render(); });
+  $(document).on('input', '#tmQ', function () { q = this.value; render(); });
   $(document).on('click', '[data-tm="refresh"]', function () { load(true); });
 
   $(document).on('click', '[data-tm="details"]', function () {

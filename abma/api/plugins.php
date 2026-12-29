@@ -83,8 +83,8 @@ if ($action === 'catalog') {
       'author' => (string) ($p['author'] ?? ''),
       'author_url' => preg_match('#^https?://#i', (string) ($p['author_url'] ?? '')) ? $p['author_url'] : '',
       'homepage' => preg_match('#^https?://#i', (string) ($p['homepage'] ?? '')) ? $p['homepage'] : '',
-      'category' => (string) ($p['category'] ?? ''),
-      'category_label' => $cats[$p['category'] ?? ''] ?? '',
+      'category' => pluginCategoryKey($p['category'] ?? ''),
+      'category_label' => $cats[pluginCategoryKey($p['category'] ?? '')] ?? '',
       'icon' => preg_match('#^https?://#i', (string) ($p['icon'] ?? '')) ? $p['icon'] : '',
       'size' => (int) ($p['size'] ?? 0),
       'downloads' => (int) ($p['downloads'] ?? 0),
@@ -105,7 +105,11 @@ if ($action === 'catalog') {
       'blocking' => pluginIncompatibleReason(['requires' => $p['min_script'] ?? '', 'requires_php' => $p['min_php'] ?? '']),
     ];
   }
-  $out(['status' => true, 'store' => (string) ($cat['catalog']['store'] ?? ''), 'cached_at' => date('Y-m-d H:i', $cat['cached_at']), 'plugins' => $list] + $base);
+  $catList = [];
+  foreach (pluginCategoryDefs() as $k => $v) {
+    $catList[] = ['key' => $k, 'label' => $v[0], 'icon' => $v[2]];
+  }
+  $out(['status' => true, 'store' => (string) ($cat['catalog']['store'] ?? ''), 'cached_at' => date('Y-m-d H:i', $cat['cached_at']), 'plugins' => $list, 'categories' => $catList] + $base);
 }
 
 

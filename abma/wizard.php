@@ -2,15 +2,10 @@
 defined('OJUBA_BOOT') || require_once __DIR__ . '/autoload.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
 requireOwner();
 
-$activityLabels = [
-    'personal_portfolio' => ['label' => 'موقع شخصي / بورتفوليو', 'desc' => 'مناسب للأفراد والمستقلين الذين يريدون عرض أعمالهم ومهاراتهم وسيرتهم الذاتية.'],
-    'blog'                => ['label' => 'مدونة / مجلة محتوى', 'desc' => 'مناسب للمواقع التي يكون المحتوى المكتوب (المقالات) هو المحور الأساسي فيها.'],
-    'consulting_company'  => ['label' => 'شركة استشارية / خدمية', 'desc' => 'مناسب لمكاتب الاستشارات والخدمات المهنية التي تحتاج عرض خدماتها وفريقها وآراء عملائها.'],
-    'company'             => ['label' => 'شركة / مؤسسة عامة', 'desc' => 'مناسب للشركات والمؤسسات التي تحتاج موقعاً تعريفياً شاملاً بخدماتها وأعمالها.'],
-    'tech_company'        => ['label' => 'شركة تقنية / برمجية', 'desc' => 'مناسب لشركات التقنية والبرمجيات ووكالات التسويق الرقمي.'],
-    'education'           => ['label' => 'أكاديمي / تعليمي', 'desc' => 'مناسب للأكاديميات ومنصات الدورات والمعاهد ومراكز التدريب (مع إضافة «الأكاديمية»).'],
-    'other'               => ['label' => 'أخرى', 'desc' => 'قوالب عامة لا تنتمي لتصنيف نشاط محدد.'],
-];
+$activityLabels = [];
+foreach (themeActivityDefs() as $k => $v) {
+    $activityLabels[$k] = ['label' => $v[0], 'desc' => $v[3], 'icon' => $v[2]];
+}
 
 $templatesDir = '../templates';
 $folders = array_filter(glob($templatesDir . '/*'), 'is_dir');
@@ -60,7 +55,7 @@ $moduleLabels = [
 ?>
 <div class="card mb-4">
     <div class="card-body">
-        <h5 class="card-title"><?php echo htmlspecialchars($info['label']) ?></h5>
+        <h5 class="card-title"><i class="mdi <?php echo htmlspecialchars($info['icon']) ?> text-primary me-1"></i> <?php echo htmlspecialchars($info['label']) ?></h5>
         <p class="text-muted"><?php echo htmlspecialchars($info['desc']) ?></p>
         <div class="row">
             <?php foreach ($grouped[$type] as $theme): ?>

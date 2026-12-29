@@ -43,7 +43,7 @@ if ($action === 'catalog') {
       'version' => (string) ($t['version'] ?? ''),
       'author' => (string) ($t['author'] ?? ''),
       'author_url' => (string) ($t['author_url'] ?? ''),
-      'activity_type' => (string) ($t['activity_type'] ?? ''),
+      'activity_type' => isset(themeActivityDefs()[(string) ($t['activity_type'] ?? '')]) ? (string) $t['activity_type'] : 'other',
       'languages' => $t['languages'] ?? [],
       'demo_url' => preg_match('#^https?://#i', (string) ($t['demo_url'] ?? '')) ? $t['demo_url'] : '',
       'screenshot' => preg_match('#^https?://#i', (string) ($t['screenshot'] ?? '')) ? $t['screenshot'] : '',
@@ -70,7 +70,11 @@ if ($action === 'catalog') {
   usort($list, function ($a, $b) {
     return [$b['compat']['recommended'], $b['featured']] <=> [$a['compat']['recommended'], $a['featured']];
   });
-  $out(['status' => true, 'store' => (string) ($cat['catalog']['store'] ?? ''), 'cached_at' => date('Y-m-d H:i', $cat['cached_at']), 'themes' => $list] + $base);
+  $cats = [];
+  foreach (themeActivityDefs() as $k => $v) {
+    $cats[] = ['key' => $k, 'label' => $v[0], 'icon' => $v[2]];
+  }
+  $out(['status' => true, 'store' => (string) ($cat['catalog']['store'] ?? ''), 'cached_at' => date('Y-m-d H:i', $cat['cached_at']), 'themes' => $list, 'categories' => $cats] + $base);
 }
 
 
