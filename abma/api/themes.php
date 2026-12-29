@@ -12,6 +12,16 @@ $name = safer($data->name);
 if (!empty($name)) {
     requireOwner();
     $csrf->verify('ajax');
+    if (!preg_match('/^[a-zA-Z0-9_-]+$/', $name) || !is_dir(getpath() . 'templates/' . $name)) {
+        echo json_encode(['status' => false, 'message' => 'القالب غير موجود']);
+        die();
+    }
+    // قالب يتطلب إضافة: لا يُفعَّل إلا وهي مثبّتة ومفعّلة
+    $missing = function_exists('themeMissingPlugins') ? themeMissingPlugins($name) : [];
+    if ($missing) {
+        echo json_encode(['status' => false, 'title' => 'القالب يتطلب إضافة', 'message' => 'هذا القالب لا يعمل إلا مع إضافة ' . themeMissingPluginsLabel($missing) . '. ثبّتها وفعّلها من «الإضافات البرمجية» ثم فعّل القالب.', 'missing' => $missing]);
+        die();
+    }
     dbUpdate("settings", "value = ?", [$name, "theme"], "WHERE name = ? LIMIT 1");
     logAction("theme_switch", "تم تفعيل قالب: " . $name);
     echo json_encode(array('status' => true, "message" => "تم تحديث القالب بنجاح"));

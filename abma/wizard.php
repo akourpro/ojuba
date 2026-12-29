@@ -121,6 +121,7 @@ $moduleLabels = [
                         Swal.fire({ icon: "success", title: data.message, toast: true, position: "top-start", showConfirmButton: false, timer: 3000 });
                         setTimeout(location.reload.bind(location), 500);
                     } else {
+                        if (data.missing) { Swal.fire({ icon: "warning", title: data.title, text: data.message, confirmButtonText: "حسناً" }); return; }
                         Swal.fire({ icon: "error", title: data.message, toast: true, position: "top-start", showConfirmButton: false, timer: 3000 });
                     }
                 });

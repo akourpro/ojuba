@@ -331,3 +331,6 @@ $ojSiteName = $site['name'] ?? 'أُعجوبة';
             <main class="oj-page" id="ojPage">
                 <div class="content-wrapper">
                     <div class="container-xxl flex-grow-1 container-p-y" id="ojContent">
+                        <?php if (isOwner() && function_exists('themeMissingPlugins') && ($ojThemeMissing = themeMissingPlugins($site['theme'] ?? ''))): ?>
+                            <div class="alert alert-danger d-flex gap-2 align-items-start mb-4" data-oj-raw><i class="mdi mdi-alert-octagon-outline mdi-24px"></i><div><b>القالب المفعّل لا يعمل الآن.</b> قالب «<?php $ojTd = function_exists('themeData') ? themeData($site['theme']) : false; echo htmlspecialchars(($ojTd && !empty($ojTd['name'])) ? $ojTd['name'] : $site['theme']) ?>» يتطلب إضافة <?php echo htmlspecialchars(themeMissingPluginsLabel($ojThemeMissing)) ?>، وهي <?php echo $ojThemeMissing[0]['installed'] ? 'معطّلة' : 'غير مثبّتة'; ?>. الزوار يرون موقعك الآن بالقالب الافتراضي مؤقتاً. <a href="plugins<?php echo $ojThemeMissing[0]['installed'] ? '' : '?tab=store' ?>" class="alert-link"><?php echo $ojThemeMissing[0]['installed'] ? 'فعّل الإضافة' : 'ثبّت الإضافة من المتجر' ?></a> أو <a href="templates" class="alert-link">اختر قالباً آخر</a>.</div></div>
+                        <?php endif; ?>

@@ -507,6 +507,12 @@ function themeMarketCompat($t)
 			return $h['label'] . ' (' . $h['count'] . ')';
 		}, $r['hidden'])) . '. يمكنك تفعيل هذه الوحدات له من صفحة الإضافات بعد التثبيت.';
 	}
+	foreach ((array) ($t['requires_plugins'] ?? []) as $rp) {
+		if (is_string($rp) && preg_match('/^[a-z0-9-]{2,60}$/', $rp) && !(function_exists('pluginIsActive') && pluginIsActive($rp))) {
+			$ri = function_exists('pluginRead') ? pluginRead($rp) : null;
+			$r['warn'][] = 'هذا القالب جزء من إضافة «' . ($ri['name'] ?? $rp) . '»، ولا يمكن تفعيله إلا بعد تثبيتها وتفعيلها' . ($ri ? '' : ' من متجر الإضافات') . '.';
+		}
+	}
 	$act = themeMarketActivityFor($site['business_type'] ?? '');
 	$r['recommended'] = $act !== '' && $act === ($t['activity_type'] ?? '');
 	return $r;
@@ -711,4 +717,92 @@ function themeMarketUpdatesCached()
 		}
 	}
 	return $out;
+}
+
+/* ===================== قوالب تتطلب إضافات (requires_plugins) =====================
+ * قالب يعلن في theme.json: "requires_plugins": ["food-menu"] لا يُفعَّل إلا والإضافات مفعّلة،
+ * وإن عُطّلت الإضافة بعد تفعيله يُعرض الموقع مؤقتاً بالقالب الافتراضي (themeEnforceRequirements).
+ * والإضافة نفسها تتحقق أن القالب النشط يدعمها عبر themeSupportsPlugin(). */
+
+function themeRequiredPlugins($slug)
+{
+	static $cache = [];
+	$slug = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) $slug);
+	if ($slug === '') {
+		return [];
+	}
+	if (!isset($cache[$slug])) {
+		$cache[$slug] = [];
+		$f = getpath() . 'templates/' . $slug . '/theme.json';
+		if (is_file($f)) {
+			$j = json_decode((string) file_get_contents($f), true);
+			$req = is_array($j) ? ($j['requires_plugins'] ?? []) : [];
+			if (is_string($req)) {
+				$req = [$req];
+			}
+			foreach ((array) $req as $p) {
+				if (is_string($p) && preg_match('/^[a-z0-9-]{2,60}$/', $p)) {
+					$cache[$slug][] = $p;
+				}
+			}
+		}
+	}
+	return $cache[$slug];
+}
+
+/** الإضافات المطلوبة وغير المفعّلة: [['slug','name','installed'], ...] */
+function themeMissingPlugins($slug)
+{
+	$out = [];
+	foreach (themeRequiredPlugins($slug) as $p) {
+		if (function_exists('pluginIsActive') && pluginIsActive($p)) {
+			continue;
+		}
+		$info = function_exists('pluginRead') ? pluginRead($p) : null;
+		$out[] = ['slug' => $p, 'name' => $info['name'] ?? $p, 'installed' => (bool) $info];
+	}
+	return $out;
+}
+
+/** هل القالب (النشط افتراضياً) يعلن دعمه للإضافة؟ */
+function themeSupportsPlugin($pluginSlug, $themeSlug = null)
+{
+	global $site;
+	return in_array($pluginSlug, themeRequiredPlugins($themeSlug ?? ($site['theme'] ?? '')), true);
+}
+
+/** نص قابل للعرض بأسماء الإضافات الناقصة */
+function themeMissingPluginsLabel(array $missing)
+{
+	return implode('، ', array_map(function ($m) { return '«' . $m['name'] . '»'; }, $missing));
+}
+
+/** للموقع العام: إن كان القالب الحالي يتطلب إضافة غير مفعّلة يُعرض بقالب بديل (بالذاكرة فقط) */
+function themeEnforceRequirements()
+{
+	global $site;
+	$cur = (string) ($site['theme'] ?? '');
+	if ($cur === '' || !themeRequiredPlugins($cur)) {
+		return;
+	}
+	$missing = themeMissingPlugins($cur);
+	if (!$missing) {
+		return;
+	}
+	$fallback = '';
+	if (is_dir(getpath() . 'templates/default') && !themeRequiredPlugins('default')) {
+		$fallback = 'default';
+	} else {
+		foreach ((glob(getpath() . 'templates/*', GLOB_ONLYDIR) ?: []) as $d) {
+			$s = basename($d);
+			if (!themeRequiredPlugins($s) && is_file($d . '/home.twig')) {
+				$fallback = $s;
+				break;
+			}
+		}
+	}
+	if ($fallback !== '') {
+		$GLOBALS['ojuba_theme_fallback'] = ['theme' => $cur, 'missing' => $missing];
+		$site['theme'] = $fallback;
+	}
 }

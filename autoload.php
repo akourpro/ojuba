@@ -54,6 +54,9 @@ if (is_file($maintenanceFlag) && !$isApiRequest) {
 // وضع معاينة القوالب: يبدّل $site['theme'] مؤقتاً (owner فقط) قبل تحميل Twig
 // إن كانت المعاينة مفعّلة بجلسة لوحة التحكم — انظر previewModeInit() بـ functions.php
 previewModeInit();
+if (function_exists('themeEnforceRequirements')) {
+	themeEnforceRequirements();
+}
 
 require_once $__ojubaRoot . '/includes/csrf.php';
 $csrf = new CSRF_Protect('_csrf', "OJUBA-abma");

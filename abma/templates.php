@@ -59,6 +59,18 @@ $themeUpdates = themeMarketUpdatesCached();
                                     <?php if ($tv !== ''): ?><small class="text-muted fw-normal" dir="ltr">v<?php echo htmlspecialchars($tv) ?></small><?php endif; ?>
                                     <?php if (isset($themeUpdates[$templateName])): ?><button type="button" class="badge bg-danger border-0 oj-tm-goupdate" data-slug="<?php echo htmlspecialchars($templateName) ?>">تحديث <?php echo htmlspecialchars($themeUpdates[$templateName]) ?> متاح</button><?php endif; ?>
                                 </h5>
+                                <?php $tplReq = function_exists('themeRequiredPlugins') ? themeRequiredPlugins($templateName) : [];
+                                if ($tplReq):
+                                    $tplMiss = themeMissingPlugins($templateName); ?>
+                                    <div class="alert <?php echo $tplMiss ? 'alert-warning' : 'alert-success'; ?> py-2 px-3 small mb-2" data-oj-raw>
+                                        <i class="mdi mdi-puzzle-outline"></i>
+                                        <?php if ($tplMiss): ?>
+                                            يعمل فقط مع إضافة <?php echo htmlspecialchars(themeMissingPluginsLabel($tplMiss)) ?> — <?php echo $tplMiss[0]['installed'] ? '<a href="plugins">فعّلها أولاً</a>' : '<a href="plugins?tab=store">ثبّتها من متجر الإضافات</a>'; ?>.
+                                        <?php else: ?>
+                                            مرتبط بإضافة <?php echo htmlspecialchars(implode('، ', array_map(function ($p) { $i = pluginRead($p); return '«' . ($i['name'] ?? $p) . '»'; }, $tplReq))) ?> المفعّلة.
+                                        <?php endif; ?>
+                                    </div>
+                                <?php endif; ?>
                                 <?php if (isset($templateData['description'])): ?>
                                     <p class="card-text mb-0"><?php echo $templateData['description']; ?>.</p>
                                 <?php else: ?>
@@ -69,8 +81,11 @@ $themeUpdates = themeMarketUpdatesCached();
                                 <a href="<?php echo rtrim($site['site_url'], '/') . '/?start_preview=' . urlencode($templateName); ?>" target="_blank" rel="noopener" class="btn btn-outline-secondary" title="معاينة كامل الموقع بهذا القالب دون تفعيله">
                                     <i class="mdi mdi-eye-outline"></i> معاينة
                                 </a>
-                                <?php if ($site['theme'] == $templateName) {
+                                <?php $tplMissing = function_exists('themeMissingPlugins') ? themeMissingPlugins($templateName) : [];
+                                if ($site['theme'] == $templateName) {
                                     echo '<span class="btn btn-success">مفعل</span>';
+                                } elseif ($tplMissing) {
+                                    echo '<span class="btn btn-outline-secondary disabled" title="يتطلب إضافة">تفعيل</span>';
                                 } else {
                                     echo '<span data-name="' . $templateName . '" class="btn btn-primary active">تفعيل</span>';
                                 }
@@ -159,6 +174,8 @@ $themeUpdates = themeMarketUpdatesCached();
                             },
                         });
                         setTimeout(location.reload.bind(location), 500);
+                    } else if (data.missing) {
+                        Swal.fire({ icon: "warning", title: data.title, text: data.message, confirmButtonText: "حسناً" });
                     } else {
                         Swal.fire({
                             icon: "error",

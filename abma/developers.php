@@ -159,6 +159,23 @@ defined('OJUBA_BOOT') || require_once __DIR__ . '/autoload.php'; // بوتستر
         <p class="text-muted">أنواع النشاط المستخدمة حالياً في معالج اختيار نوع النشاط: <code>personal_portfolio</code>, <code>blog</code>, <code>consulting_company</code>, <code>company</code>, <code>tech_company</code>, <code>education</code> (أكاديمي/تعليمي) — يمكنك استخدام قيمة جديدة، ستظهر ضمن تصنيف "أخرى" حتى تُضاف كتصنيف رسمي.</p>
         <p class="mb-0"><b>ملاحظة مهمة:</b> إن لم يوجد theme.json إطلاقاً، تُعتبر الوحدات التسع الأساسية (pages, blogs, services, portfolio, categories, contact, search, clients) مفعّلة تلقائياً، والوحدات الأحدث (team, testimonials, faq, stats, pricing, branches, certificates) معطّلة افتراضياً.</p>
 
+        <h6 class="mt-4">مفتاح <code>requires_plugins</code> (اختياري) — قالب لا يعمل إلا مع إضافة</h6>
+        <p>إن كان قالبك جزءاً من إضافة (مثل قالب قائمة طعام يعمل مع إضافة <code>food-menu</code>)، أعلن الإضافات المطلوبة بأسمائها المختصرة. عندها:</p>
+        <ul>
+            <li>لا يُفعَّل القالب من معرض القوالب أو المعالج إلا إن كانت الإضافة مثبّتة ومفعّلة، ويظهر لصاحب الموقع السبب بوضوح.</li>
+            <li>إن عُطّلت الإضافة لاحقاً يرى الزوار القالب الافتراضي مؤقتاً، ويظهر تنبيه أحمر أعلى لوحة التحكم.</li>
+            <li>متجر القوالب يعرض تحذيراً في تقرير التوافق إن لم تكن الإضافة مفعّلة.</li>
+        </ul>
+        <pre class="bg-light p-3 rounded" dir="ltr" style="direction:ltr;text-align:left"><code>{
+    "name": "Maeda",
+    "requires_plugins": ["food-menu"],
+    "modules": { "pages": true, "contact": true, "blogs": false, ... }
+}</code></pre>
+        <p>والعكس: الإضافة تستطيع معرفة إن كان القالب النشط يدعمها عبر <code>themeSupportsPlugin('food-menu')</code> فتتوقف بنفسها مع القوالب الأخرى.</p>
+        <p><b>متغيّر <code>menu</code> لقوالب قوائم الطعام (إضافة food-menu):</b> متاح بكل الصفحات عند تفعيل قالب مدعوم، وبياناته الكاملة في <code>home.twig</code>/<code>home_en.twig</code>:
+            <code>menu.sections[]</code> (name, description, image, icon, anchor, time_label, available_now, <code>items[]</code>)، وكل صنف: name, description, image, price_label, old_price_label, price_from, calories, prep_min, spicy (0-3), serving, ingredients, code, available, featured, allergens[] (key, label, icon), diets[], badges[], nutrition[] (label, value), sizes[]/extras[] (name, price_label, calories)، وsearch (نص للبحث).
+            وأيضاً: <code>menu.featured</code>، <code>menu.table</code> (الطاولة التي مسح الزبون رمزها: label, zone)، <code>menu.open_now</code>، <code>menu.hours[]</code>، <code>menu.wifi</code>، <code>menu.notes[]</code> (ملاحظات نظامية: الضريبة والسعرات والحساسية)، <code>menu.vat_number</code>، <code>menu.cr_number</code>، <code>menu.cover</code>، <code>menu.intro</code>، <code>menu.cuisine</code>، <code>menu.layout</code> (list|grid)، <code>menu.show_images</code>، <code>menu.show_filters</code>، <code>menu.allergen_options</code>، <code>menu.diet_options</code>، و<code>menu.ui</code> (نصوص الواجهة باللغة الحالية). Schema المطعم وقائمته (<code>hasMenu</code>) تُضاف تلقائياً. القالب المرجعي: «مائدة» (<code>templates/maeda</code>).</p>
+
         <h6 class="mt-4">مفتاح <code>data</code> (اختياري) — بيانات القالب والمصمم</h6>
         <p>مفتاح إضافي واختياري بجانب <code>name</code>/<code>activity_type</code>/<code>modules</code>، يُستخدم فقط لعرض معلومات تعريفية عن القالب ومصمّمه في "معرض القوالب" بلوحة التحكم (بطاقة كل قالب). لا علاقة له بعمل القالب على الموقع نفسه.</p>
         <pre class="bg-light p-3 rounded" dir="ltr" style="direction:ltr;text-align:left"><code>{
