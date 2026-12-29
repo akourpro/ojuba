@@ -66,6 +66,21 @@ if (adminsTotpColumnsExist()) {
     }
 }
 
+// ===== الأجهزة المحفوظة («تذكرني») =====
+if (function_exists('adminRememberRevokeAll') && isset($_POST['rm_revoke_others'])) {
+    $csrf->verify();
+    $n = adminRememberRevokeAll($myId, true);
+    sweet("success", "تم", "تم تسجيل الخروج من " . $n . " جهاز آخر", "here");
+    die();
+}
+if (function_exists('adminRememberEnsure') && isset($_POST['rm_revoke_one']) && adminRememberEnsure()) {
+    $csrf->verify();
+    global $con;
+    $con->prepare('DELETE FROM admin_remember WHERE id = ? AND admin_id = ?')->execute([(int) $_POST['rm_revoke_one'], $myId]);
+    sweet("success", "تم", "تم إلغاء حفظ الجهاز", "here");
+    die();
+}
+
 dbSelect("admins", "username, email, password" . (adminsTotpColumnsExist() ? ", totp_enabled" : ""), "WHERE id = ?", [$myId]);
 if (isset($_POST['submit'])) {
     $csrf->verify();
@@ -238,6 +253,39 @@ if (isset($_POST['submit'])) {
         <?php else: ?>
             <p class="text-muted mb-3">أضف طبقة حماية إضافية لحسابك — بعد إدخال كلمة المرور، سيُطلَب منك أيضاً رمز مؤقت من تطبيق مصادقة على هاتفك.</p>
             <a href="account?totp_setup=1" class="btn btn-primary btn-sm">تفعيل التحقق بخطوتين</a>
+        <?php endif; ?>
+    </div>
+</div>
+<?php endif; ?>
+
+<?php if (function_exists('adminRememberList')): $rmList = adminRememberList($myId); ?>
+<div class="card mb-4">
+    <h5 class="card-header"><i class="mdi mdi-devices"></i> الأجهزة المحفوظة («تذكرني»)</h5>
+    <div class="card-body">
+        <p class="text-muted">الأجهزة التي سجّلت منها الدخول مع خيار «تذكرني» تبقى مسجّلة 30 يوماً من آخر زيارة، وتتجدّد المدة تلقائياً كلما فتحت لوحة التحكم. تغيير كلمة المرور يُلغي حفظ كل الأجهزة.</p>
+        <?php if (!$rmList): ?>
+            <p class="mb-0">لا توجد أجهزة محفوظة حالياً.</p>
+        <?php else: ?>
+            <div class="table-responsive mb-3" data-oj-raw>
+                <table class="table table-sm align-middle">
+                    <thead><tr><th>الجهاز</th><th>آخر استخدام</th><th>ينتهي</th><th></th></tr></thead>
+                    <tbody>
+                    <?php foreach ($rmList as $rm): ?>
+                        <tr>
+                            <td><?php echo htmlspecialchars($rm['device'] ?: '—', ENT_QUOTES, 'UTF-8'); ?><?php if ($rm['current']): ?> <span class="badge bg-label-success">هذا الجهاز</span><?php endif; ?><br><small class="text-muted" dir="ltr"><?php echo htmlspecialchars($rm['ip'], ENT_QUOTES, 'UTF-8'); ?></small></td>
+                            <td><?php echo htmlspecialchars(ago($rm['last_used']), ENT_QUOTES, 'UTF-8'); ?></td>
+                            <td dir="ltr"><?php echo htmlspecialchars(date('Y-m-d', strtotime($rm['expires_at'])), ENT_QUOTES, 'UTF-8'); ?></td>
+                            <td class="text-end">
+                                <form method="post" class="d-inline"><?php $csrf->input(); ?><button type="submit" name="rm_revoke_one" value="<?php echo (int) $rm['id']; ?>" class="btn btn-sm btn-outline-danger">إلغاء</button></form>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php if (count($rmList) > 1 || !$rmList[0]['current']): ?>
+            <form method="post"><?php $csrf->input(); ?><button type="submit" name="rm_revoke_others" value="1" class="btn btn-outline-danger btn-sm">تسجيل الخروج من كل الأجهزة الأخرى</button></form>
+            <?php endif; ?>
         <?php endif; ?>
     </div>
 </div>

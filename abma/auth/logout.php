@@ -1,5 +1,9 @@
 <?php
 defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/minimal.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
+// إلغاء رمز «تذكرني» لهذا المتصفح قبل إنهاء الجلسة
+if (function_exists('adminRememberForget')) {
+    adminRememberForget();
+}
 // Unset all session values
 $_SESSION = array();
 

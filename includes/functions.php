@@ -6,6 +6,7 @@ include_once __DIR__ . '/landing.php'; // باني صفحات الهبوط (دو
 include_once __DIR__ . '/themes.php'; // فحص/تثبيت القوالب + متجر القوالب (دوال فقط)
 include_once __DIR__ . '/customize.php'; // محرّر ألوان وخطوط القوالب (دوال فقط)
 include_once __DIR__ . '/ai.php'; // ترجمة المحتوى بالذكاء الاصطناعي (دوال فقط)
+include_once __DIR__ . '/remember.php'; // «تذكرني» للوحة التحكم: دخول دائم 30 يوماً (دوال فقط)
 include_once __DIR__ . '/plugins.php'; // الإضافات البرمجية + متجر الإضافات (دوال فقط؛ التحميل في آخر الملف)
 if (is_file(__DIR__ . '/store-server.php')) {
 	include_once __DIR__ . '/store-server.php'; // خادم المتاجر الرسمية فقط (غير موجود بالسكربت المنشور)
@@ -2209,6 +2210,10 @@ function login_check_admin()
 {
 	global $rows;
 	global $countrows;
+	// انتهت الجلسة؟ استعد الدخول من رمز «تذكرني» إن وُجد (includes/remember.php)
+	if (empty($_SESSION['user_id']) && function_exists('adminRememberRestore')) {
+		adminRememberRestore();
+	}
 	// Check if all session variables are set
 	if (!empty($_SESSION['user_id'])) {
 		$user_id = numer($_SESSION['user_id']);
@@ -2226,6 +2231,9 @@ function login_check_admin()
 			$login_check = hash('sha512', $user_pass . $user_browser);
 			if (hash_equals($login_check, $login_string)) {
 				// Logged In!!!!
+				if (function_exists('adminRememberTouch')) {
+					adminRememberTouch(); // تجديد صلاحية «تذكرني» 30 يوماً من آخر زيارة
+				}
 				return true;
 			} else {
 				// Not logged in

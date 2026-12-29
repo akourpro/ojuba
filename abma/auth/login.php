@@ -33,6 +33,10 @@ if (isset($_POST['verify_2fa']) && $pending2faId) {
     if ($verified) {
         totpCompleteLogin($pending2faId);
         $user_id = numer($_SESSION['user_id']);
+        if (!empty($_SESSION['pending_2fa_remember']) && function_exists('adminRememberIssue')) {
+            adminRememberIssue($user_id);
+        }
+        unset($_SESSION['pending_2fa_remember']);
         dbInsert("logs", "user_id, date, ip, sys, action, description", [$user_id, date("Y-m-d H:i:s"), $ip, $sys, "login", "تسجيل دخول ناجح (بعد التحقق بخطوتين)"]);
         echo "<meta http-equiv='Refresh' content='0; url=../dashboard'>";
         sweet("success", "نجاح", "تم الدخول بنجاح");
@@ -144,11 +148,15 @@ if (isset($_POST['verify_2fa']) && $pending2faId) {
                             } elseif (!empty($email) and !empty($password)) {
                                 // check login
                                 $login = login_admin($email, $password);
+                                $rememberMe = !empty($_POST['remember']);
                                 if ($login == "success") {
                                     // Login success
                                     $sys = safer(getOS()) . " - " . safer(getBrowser());
                                     $date = date("Y-m-d H:i:s");
                                     $user_id = numer($_SESSION['user_id']);
+                                    if ($rememberMe && function_exists('adminRememberIssue')) {
+                                        adminRememberIssue($user_id);
+                                    }
                                     $columns = "user_id, date, ip, sys, action, description";
                                     $values = [$user_id, $date, $ip, $sys, "login", "تسجيل دخول ناجح: " . $email];
                                     dbInsert("logs", $columns, $values);
@@ -159,6 +167,7 @@ if (isset($_POST['verify_2fa']) && $pending2faId) {
                                     // كلمة المرور صحيحة — الحساب يتطلب رمز تحقق بخطوتين، أعِد رسم
                                     // الصفحة لتعرض نموذج إدخال الرمز (راجع $pending2faId أعلاه).
                                     $pending2faId = (int) $_SESSION['pending_2fa_admin_id'];
+                                    $_SESSION['pending_2fa_remember'] = $rememberMe ? 1 : 0;
                                 } else {
                                     $sys = safer(getOS()) . " - " . safer(getBrowser());
                                     $columns = "user_id, date, ip, sys, action, description";
@@ -199,6 +208,12 @@ if (isset($_POST['verify_2fa']) && $pending2faId) {
                                         </div>
                                         <span class="input-group-text cursor-pointer"><i class="mdi mdi-eye-off-outline"></i></span>
                                     </div>
+                                </div>
+                            </div>
+                            <div class="mb-3 d-flex align-items-center justify-content-between">
+                                <div class="form-check mb-0">
+                                    <input class="form-check-input" type="checkbox" id="remember" name="remember" value="1" checked>
+                                    <label class="form-check-label" for="remember">تذكرني لمدة 30 يوماً</label>
                                 </div>
                             </div>
                             <div class="mb-3">
