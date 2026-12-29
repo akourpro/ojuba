@@ -7,6 +7,10 @@ if ($countrows == 0) {
     die();
 }
 $page = $rows[0];
+if (($page['status'] ?? '') === 'trash') {
+    sweet("warning", "في سلة المحذوفات", "هذا العنصر في سلة المحذوفات. استعده أولاً لتعديله.", "trash");
+    die();
+}
 
 if (isset($_POST['submit'])) {
     $csrf->verify();
@@ -22,7 +26,9 @@ if (isset($_POST['submit'])) {
             $columns = "name = ?, name_en = ?, description = ?, description_en = ?, slug = ?, status = ?";
             $values = [$name, $name_en, $description, $description_en, $slug, $status, $id];
 pagesEnsureUtf8();
+            contentRevisionSave('pages', $page, ['name' => $name, 'name_en' => $name_en, 'description' => $description, 'description_en' => $description_en]);
             dbupdate("pages", $columns, $values, "WHERE id = ? LIMIT 1");
+            contentSlugChanged('pages', $page['slug'] ?? '', $slug);
             sweet("success", "نجاح", "تم تعديل الصفحة بنجاح", "pages");
             die();
         } else {
@@ -38,7 +44,7 @@ pagesEnsureUtf8();
 <script src="../js/summernote-ar-AR.min.js"></script>
 <div class="card mb-4">
     <h5 class="card-header">تعديل الصفحة: <?php echo $page['name'] ?></h5>
-    <form class="card-body" method="post" enctype="multipart/form-data">
+    <form class="card-body" method="post" enctype="multipart/form-data" data-oj-content="pages" data-oj-item="<?php echo (int) $id ?>">
         <div class="row g-4">
             <div class="col-md-6">
                 <div class="form-floating form-floating-outline">
@@ -91,3 +97,4 @@ pagesEnsureUtf8();
 
 <script src="js/editor.js?v=3"></script>
 <script src="js/pages.js?v=2"></script>
+<script src="js/blog-tools.js?v=2"></script>

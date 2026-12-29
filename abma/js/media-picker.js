@@ -62,7 +62,7 @@
         }
         return (
             '<div class="mp-select-img" style="cursor:pointer;" ' +
-            'data-url="' + item.url + '" data-name="' + (item.filename || '') + '" data-original="' + (item.original_name || '') + '" data-mime="' + (item.mime_type || '') + '">' +
+            'data-url="' + item.url + '" data-name="' + (item.filename || '') + '" data-original="' + (item.original_name || '') + '" data-mime="' + (item.mime_type || '') + '" data-alt="' + String(item.alt || '').replace(/"/g, '&quot;') + '">' +
             thumbHtml +
             '<div class="text-truncate small mt-1" title="' + escapeHtml(displayName) + '">' + escapeHtml(displayName) + '</div>' +
             '</div>'
@@ -102,6 +102,7 @@
 
     var currentMode = 'inject';
     var currentTriggerBtn = null;
+    var currentPickEl = null;
 
     async function selectImage(url, filename, mime, originalName) {
         if (currentMode === 'reference') {
@@ -110,6 +111,7 @@
                 url: url,
                 filename: filename,
                 original_name: originalName || filename,
+                alt: (currentPickEl && currentPickEl.getAttribute('data-alt')) || '',
                 mime: mime,
                 trigger: currentTriggerBtn
             }]);
@@ -156,6 +158,7 @@
     });
 
     $(document).on('click', '.mp-select-img', function () {
+        currentPickEl = this;
         selectImage($(this).data('url'), $(this).data('name'), $(this).data('mime'), $(this).data('original'));
     });
 

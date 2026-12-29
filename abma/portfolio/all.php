@@ -19,7 +19,7 @@
 <?php endif; ?>
 <div class="card mt-2">
   <div class="table-responsive">
-    <table width="100%" border="0" cellspacing="0" cellpadding="0" class="table table-bordered orders_table">
+    <table data-oj-bulk="portfolio" width="100%" border="0" cellspacing="0" cellpadding="0" class="table table-bordered orders_table">
       <thead class="table-light">
         <tr>
           <th>#</th>
@@ -31,7 +31,7 @@
       </thead>
       <tbody>
         <?php
-        dbSelect("portfolio", "id, name, name_en, slug, status", "ORDER BY id DESC");
+        dbSelect("portfolio", "id, name, name_en, slug, status", "WHERE " . contentNotTrashSql() . " ORDER BY id DESC");
         if ($countrows >= 1) {
           foreach ($rows as $row) {
             echo '

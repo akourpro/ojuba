@@ -106,6 +106,8 @@ RewriteRule ^clients/([0-9]+)/edit/?$ clients/edit.php?id=$1&lang= [QSA,L]
 
 # Contacts
 RewriteRule ^inbox/?$ inbox.php?lang= [QSA,L]
+RewriteRule ^trash/?$ trash.php?lang= [QSA,L]
+RewriteRule ^health/?$ health.php?lang= [QSA,L]
 # صفحة الرسائل القديمة أصبحت صندوق الوارد الموحّد
 RewriteRule ^contacts/?$ inbox.php?box=contact&lang= [QSA,L]
 

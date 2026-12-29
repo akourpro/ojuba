@@ -32,6 +32,7 @@ function utf8ize($mixed)
 
 
 dbSelect("pages", "*", "WHERE slug = ? AND status = ? LIMIT 1", [$slug, 'active']);
+if ($countrows == 0) contentRedirectIfMoved('pages', $slug);
 if ($countrows == 1) {
     $page = $rows[0];
     if (@$_COOKIE['lang'] == "ar") {

@@ -12,6 +12,10 @@ if ($countrows === 0) {
   exit;
 }
 $row = $rows[0];
+if (($row['status'] ?? '') === 'trash') {
+    sweet("warning", "في سلة المحذوفات", "هذا العنصر في سلة المحذوفات. استعده أولاً لتعديله.", "trash");
+    die();
+}
 
 if (isset($_POST['submit'])) {
   $csrf->verify();
@@ -33,7 +37,9 @@ if (isset($_POST['submit'])) {
   if ($countrows == 0) {
     $columns = "name = ?, name_en = ?, icon = ?, description = ?, description_en = ?, image = ?, slug = ?, status = ?";
     $values = [$name, $name_en, $icon, $description, $description_en, $image, $slug, $status, $id];
+    contentRevisionSave('services', $row, ['name' => $name, 'name_en' => $name_en, 'description' => $description, 'description_en' => $description_en]);
     dbUpdate("services", $columns, $values, "WHERE id = ? LIMIT 1");
+    contentSlugChanged('services', $row['slug'] ?? '', $slug);
     sweet("success", "تم", "تم التحديث بنجاح", "services");
     exit;
   } else {
@@ -47,7 +53,7 @@ if (isset($_POST['submit'])) {
 <script src="../js/summernote-ar-AR.min.js"></script>
 <div class="card mb-4">
   <h5 class="card-header">تعديل</h5>
-  <form class="card-body" method="post" enctype="multipart/form-data">
+  <form class="card-body" method="post" enctype="multipart/form-data" data-oj-content="services" data-oj-item="<?php echo (int) $id ?>">
     <div class="row g-4">
       <div class="col-md-6">
         <div class="form-floating form-floating-outline">
@@ -136,3 +142,4 @@ if (isset($_POST['submit'])) {
     }
   }
 </script>
+<script src="js/blog-tools.js?v=2"></script>

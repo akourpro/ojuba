@@ -70,7 +70,7 @@ if (isset($_POST['submit'])) {
 
 <div class="card mb-4">
   <h5 class="card-header">إضافة جديد</h5>
-  <form class="card-body" method="post" enctype="multipart/form-data">
+  <form class="card-body" method="post" enctype="multipart/form-data" data-oj-content="portfolio" data-oj-item="0">
     <div class="row g-4">
       <div class="col-md-6">
         <div class="form-floating form-floating-outline">
@@ -189,3 +189,4 @@ if (isset($_POST['submit'])) {
     if (t && p && /^#[0-9a-f]{6}$/i.test(t.value.trim())) p.value = t.value.trim();
   })();
 </script>
+<script src="js/blog-tools.js?v=2"></script>

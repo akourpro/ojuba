@@ -1,5 +1,6 @@
 <?php
 defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/minimal.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
+if (function_exists('adminApiGuard')) adminApiGuard('pages'); // صلاحيات المحرّر
 if (!login_check_admin()) {
   http_response_code(403);
   header('Content-Type: application/json; charset=utf-8');
@@ -39,8 +40,8 @@ if (!empty($action)) {
         // Check msg Exist
         dbSelect("pages", "id", "WHERE id=? LIMIT 1", [$id]);
         if ($countrows === 1) { // 
-            dbDelete("pages", "WHERE id = ? LIMIT 1", [$id]);
-            echo json_encode(array('status' => true, "message" => "تم حذف الصفحة بنجاح"));
+            contentTrash('pages', (int) $id);
+            echo json_encode(array('status' => true, "message" => "نُقلت الصفحة إلى سلة المحذوفات"));
             die();
         } else {
             echo json_encode(array('status' => false, "message" => "الصفحة غير موجودة"));

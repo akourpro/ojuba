@@ -30,7 +30,7 @@ if (isset($_POST['submit'])) {
 <script src="../js/summernote-ar-AR.min.js"></script>
 <div class="card mb-4">
     <h5 class="card-header">انشاء صفحة جديدة</h5>
-    <form class="card-body" method="post" enctype="multipart/form-data">
+    <form class="card-body" method="post" enctype="multipart/form-data" data-oj-content="pages" data-oj-item="0">
         <div class="row g-4">
             <div class="col-md-6">
                 <div class="form-floating form-floating-outline">
@@ -58,7 +58,7 @@ if (isset($_POST['submit'])) {
             </div>
             <div class="col-md-6">
                 <div class="form-floating form-floating-outline">
-                    <input type="text" class="form-control" name="slug" id="slug" data-id="" placeholder="اتركه فارغاً ليُنشأ من العنوان" onkeyup="this.value = this.value.replace(/\s+/g, '-').replace(/[^a-zA-Z0-9\u0621-\u063A\u0641-\u064A\u0660-\u0669\u0671-\u06D3_-]/g, '')" required>
+                    <input type="text" class="form-control" name="slug" id="slug" data-id="" placeholder="اتركه فارغاً ليُنشأ من العنوان" onkeyup="this.value = this.value.replace(/\s+/g, '-').replace(/[^a-zA-Z0-9\u0621-\u063A\u0641-\u064A\u0660-\u0669\u0671-\u06D3_-]/g, '')">
                     <label>اسم الرابط slug</label>
                     <div id="message"></div>
                 </div>
@@ -83,3 +83,4 @@ if (isset($_POST['submit'])) {
 
 <script src="js/editor.js?v=3"></script>
 <script src="js/pages.js?v=2"></script>
+<script src="js/blog-tools.js?v=2"></script>

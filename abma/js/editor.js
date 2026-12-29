@@ -49,7 +49,7 @@
                     $note.summernote('restoreRange');
                     if ((item.mime || '').indexOf('image/') === 0) {
                         $note.summernote('insertImage', item.url, function ($img) {
-                            $img.attr('alt', (item.original_name || '').replace(/\.[^.]+$/, '')).css('max-width', '100%');
+                            $img.attr('alt', item.alt || (item.original_name || '').replace(/\.[^.]+$/, '')).css('max-width', '100%');
                         });
                     } else {
                         $note.summernote('createLink', { text: item.original_name || item.filename, url: item.url, isNewWindow: true });

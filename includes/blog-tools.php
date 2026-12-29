@@ -5,11 +5,9 @@
  *    (كل الاستعلامات العامة تشترط status = 'active')، و blogsPublishDue() تحوّله إلى active
  *    عند حلول موعده. الموعد الأقرب محفوظ في settings.blog_schedule_next فلا يكلّف أي طلب
  *    استعلاماً إضافياً قبل حلوله.
- *  - المراجعات: جدول blog_revisions — لقطة من المقال قبل كل تعديل يغيّر النص (آخر 25 لكل مقال).
+ *  - المراجعات: انتقلت لـ includes/content-tools.php (لكل أنواع المحتوى).
  *  - الحفظ التلقائي محلي في المتصفح (abma/js/blog-tools.js) ولا يحتاج خادماً.
  */
-
-define('BLOG_REVISIONS_KEEP', 25);
 
 /** يجهّز العمود والجدول مرة واحدة (علامة settings.blog_tools_schema). */
 function blogToolsEnsure()
@@ -25,20 +23,6 @@ function blogToolsEnsure()
 		} catch (Exception $e) {
 			if (stripos($e->getMessage(), 'duplicate column') === false) throw $e;
 		}
-		$con->exec("CREATE TABLE IF NOT EXISTS `blog_revisions` (
-			`id` int(11) NOT NULL AUTO_INCREMENT,
-			`blog_id` int(11) NOT NULL,
-			`admin_id` int(11) DEFAULT NULL,
-			`name` varchar(255) DEFAULT NULL,
-			`name_en` varchar(255) DEFAULT NULL,
-			`description` longtext DEFAULT NULL,
-			`description_en` longtext DEFAULT NULL,
-			`tags` text DEFAULT NULL,
-			`tags_en` varchar(255) DEFAULT NULL,
-			`created_at` datetime NOT NULL,
-			PRIMARY KEY (`id`),
-			KEY `blog_id` (`blog_id`)
-		) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
 		saveSetting('blog_tools_schema', '1');
 		$site['blog_tools_schema'] = '1';
 		return true;
@@ -113,7 +97,7 @@ function blogsPublishDue()
  */
 function blogsResolveSchedule($status, $publishAtRaw, $tzOffset = null)
 {
-	$status = in_array($status, ['active', 'disabled', 'scheduled'], true) ? $status : 'disabled';
+	$status = in_array($status, ['active', 'disabled', 'scheduled', 'pending'], true) ? $status : 'disabled';
 	if ($status !== 'scheduled') return [$status, null];
 	$raw = str_replace('T', ' ', trim((string) $publishAtRaw));
 	if (!preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/', $raw)) return ['active', null];
@@ -143,71 +127,6 @@ function blogsScheduleIn($datetime)
 	return $n == 1 ? 'غداً' : 'بعد ' . $w($n, 'يوم', 'يومين', 'أيام', 'يوماً');
 }
 
-/** يحفظ لقطة من المقال قبل تعديله إن تغيّر النص. */
-function blogRevisionSave(array $old, array $new)
-{
-	global $con;
-	if (!blogToolsEnsure()) return false;
-	$fields = ['name', 'name_en', 'description', 'description_en', 'tags', 'tags_en'];
-	$changed = false;
-	foreach ($fields as $f) {
-		if ((string) ($old[$f] ?? '') !== (string) ($new[$f] ?? '')) { $changed = true; break; }
-	}
-	if (!$changed) return false;
-	try {
-		$st = $con->prepare("INSERT INTO blog_revisions (blog_id, admin_id, name, name_en, description, description_en, tags, tags_en, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
-		$st->execute([
-			(int) $old['id'], isset($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : null,
-			$old['name'] ?? null, $old['name_en'] ?? null, $old['description'] ?? null, $old['description_en'] ?? null,
-			$old['tags'] ?? null, $old['tags_en'] ?? null, date('Y-m-d H:i:s'),
-		]);
-		$keep = $con->prepare("SELECT id FROM blog_revisions WHERE blog_id = ? ORDER BY id DESC LIMIT " . (int) BLOG_REVISIONS_KEEP . ", 1000");
-		$keep->execute([(int) $old['id']]);
-		$drop = $keep->fetchAll(PDO::FETCH_COLUMN);
-		if ($drop) {
-			$con->exec("DELETE FROM blog_revisions WHERE id IN (" . implode(',', array_map('intval', $drop)) . ")");
-		}
-		return true;
-	} catch (Exception $e) {
-		return false;
-	}
-}
-
-/** قائمة مراجعات مقال (بدون النص الكامل). */
-function blogRevisionsList($blogId)
-{
-	global $con;
-	if (!blogToolsEnsure()) return [];
-	try {
-		$st = $con->prepare("SELECT r.id, r.name, r.created_at, CHAR_LENGTH(r.description) AS len, a.username AS admin_name
-			FROM blog_revisions r LEFT JOIN admins a ON a.id = r.admin_id WHERE r.blog_id = ? ORDER BY r.id DESC LIMIT " . (int) BLOG_REVISIONS_KEEP);
-		$st->execute([(int) $blogId]);
-		return $st->fetchAll(PDO::FETCH_ASSOC);
-	} catch (Exception $e) {
-		return [];
-	}
-}
-
-function blogRevisionGet($revId)
-{
-	global $con;
-	if (!blogToolsEnsure()) return null;
-	try {
-		$st = $con->prepare("SELECT * FROM blog_revisions WHERE id = ? LIMIT 1");
-		$st->execute([(int) $revId]);
-		$r = $st->fetch(PDO::FETCH_ASSOC);
-		return $r ?: null;
-	} catch (Exception $e) {
-		return null;
-	}
-}
-
-/** حذف مراجعات مقال (عند حذفه). */
-function blogRevisionsDelete($blogId)
-{
-	global $con;
-	try {
-		$con->prepare("DELETE FROM blog_revisions WHERE blog_id = ?")->execute([(int) $blogId]);
-	} catch (Exception $e) {
-	}
-}
+/* المراجعات عامة لكل أنواع المحتوى الآن: includes/content-tools.php (contentRevision*) */
+function blogRevisionSave(array $old, array $new) { return contentRevisionSave('blogs', $old, $new); }
+function blogRevisionsDelete($blogId) { contentRevisionsDelete('blogs', $blogId); }

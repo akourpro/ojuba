@@ -1,5 +1,6 @@
 <?php
 defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/minimal.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
+if (function_exists('adminApiGuard')) adminApiGuard('blogs'); // صلاحيات المحرّر
 if (!login_check_admin()) {
   http_response_code(403);
   header('Content-Type: application/json; charset=utf-8');
@@ -72,45 +73,14 @@ if (!empty($action)) {
         die();
     }
 
-    if ($action === "revisions") {
-        $csrf->verify('ajax');
-        $out = [];
-        foreach (blogRevisionsList((int) ($data->id ?? 0)) as $r) {
-            $out[] = ['id' => (int) $r['id'], 'date' => $r['created_at'], 'ago' => ago($r['created_at']), 'by' => (string) ($r['admin_name'] ?? ''), 'len' => (int) $r['len'], 'name' => htmlspecialchars_decode((string) $r['name'], ENT_QUOTES)];
-        }
-        echo json_encode(['status' => true, 'revisions' => $out]);
-        die();
-    }
-
-    if ($action === "revision") {
-        $csrf->verify('ajax');
-        $r = blogRevisionGet((int) ($data->id ?? 0));
-        if (!$r || (int) $r['blog_id'] !== (int) ($data->blog ?? 0)) {
-            echo json_encode(['status' => false, 'message' => 'المراجعة غير موجودة']);
-            die();
-        }
-        $dec = function ($v) { return htmlspecialchars_decode((string) $v, ENT_QUOTES); };
-        echo json_encode(['status' => true, 'revision' => [
-            'name' => $dec($r['name']), 'name_en' => $dec($r['name_en']),
-            'description' => (string) $r['description'], 'description_en' => (string) $r['description_en'],
-            'tags' => $dec($r['tags']), 'tags_en' => $dec($r['tags_en']), 'date' => $r['created_at'],
-        ]]);
-        die();
-    }
-
     if ($action === "delete") {
         $csrf->verify('ajax');
         $id = safer($data->id);
         // Check msg Exist
         dbSelect("blogs", "id, image", "WHERE id=? LIMIT 1", [$id]);
         if ($countrows === 1) { // 
-            if (!empty($rows[0]['image']) && is_file("../../files/blogs/" . basename($rows[0]['image']))) {
-                @unlink("../../files/blogs/" . basename($rows[0]['image'])); // حذف الصورة
-            }
-            dbDelete("blogs", "WHERE id = ? LIMIT 1", [$id]);
-            blogRevisionsDelete((int) $id);
-            blogsScheduleRefresh();
-            echo json_encode(array('status' => true, "message" => "تم حذف المقالة بنجاح"));
+            contentTrash('blogs', (int) $id); // سلة المحذوفات (الصورة تُحذف عند الحذف النهائي)
+            echo json_encode(array('status' => true, "message" => "نُقلت المقالة إلى سلة المحذوفات"));
             die();
         } else {
             echo json_encode(array('status' => false, "message" => "المقالة غير موجودة"));

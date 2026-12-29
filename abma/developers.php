@@ -1140,6 +1140,16 @@ defined('OJUBA_BOOT') || require_once __DIR__ . '/autoload.php'; // بوتستر
                     <td>عند نشر مقال مجدول تلقائياً بحلول موعده — <code>do_action('ojuba_blog_published', $blogId)</code>. المقال المجدول حالته <code>scheduled</code> ولا يظهر في أي استعلام عام (كلها تشترط <code>status = 'active'</code>) (من الإصدار 1.6.3)</td>
                 </tr>
                 <tr>
+                    <td><code>ojuba_content_trashed</code> / <code>ojuba_content_deleted</code></td>
+                    <td>Action</td>
+                    <td>نقل عنصر للسلة ثم حذفه نهائياً — <code>do_action('ojuba_content_trashed', $table, $id)</code> حيث <code>$table</code> = blogs|pages|services|portfolio. المحذوف حالته <code>trash</code> فلا يظهر في أي استعلام عام (من الإصدار 1.6.3)</td>
+                </tr>
+                <tr>
+                    <td><code>ojuba_content_duplicated</code></td>
+                    <td>Action</td>
+                    <td>بعد تكرار عنصر — <code>do_action('ojuba_content_duplicated', $table, $sourceId, $newId)</code> (من الإصدار 1.6.3)</td>
+                </tr>
+                <tr>
                     <td><code>ojuba_blog_form_fields</code></td>
                     <td>Action</td>
                     <td>داخل نموذج إضافة/تعديل المقال قبل زر الحفظ مباشرة — <code>do_action('ojuba_blog_form_fields', $blogId)</code> (صفر في صفحة الإضافة). اطبع حقولك هنا واقرأها من <code>$_POST</code> في <code>ojuba_blog_saved</code> (من الإصدار 1.3.5)</td>

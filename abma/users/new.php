@@ -30,7 +30,11 @@ if (isset($_POST['submit'])) {
       $hashed = password_hash(hash('sha512', $password), PASSWORD_BCRYPT);
       $columns = "username, email, password, role, status, date";
       $values = [$username, $email, $hashed, $role, $status, date('Y-m-d H:i:s')];
-      dbInsert("admins", $columns, $values);
+      $__uid = dbInsert("admins", $columns, $values);
+      if (function_exists('adminPermsEnsure') && adminPermsEnsure()) {
+        $__perms = $role === 'editor' ? adminPermsSanitize($_POST['perm_sections'] ?? [], !empty($_POST['perm_review']), !empty($_POST['perm_all'])) : null;
+        dbUpdate("admins", "perms = ?", [$__perms ? json_encode($__perms) : null, $__uid], "WHERE id = ? LIMIT 1");
+      }
       logAction("user_create", "تم إنشاء حساب أدمن جديد: " . $username . " (" . $role . ")");
       sweet("success", "تم", "تمت إضافة الحساب بنجاح", "users");
       exit;
@@ -83,6 +87,34 @@ if (isset($_POST['submit'])) {
           </select><label>الحالة</label>
         </div>
       </div>
+
+      <div class="col-12" data-oj-perms>
+        <?php adminPermsEnsure(); $__p = ['sections' => null, 'review' => 0]; $__all = $__p['sections'] === null; ?>
+        <div class="oj-perms">
+          <h6 class="mb-2"><i class="mdi mdi-shield-account-outline"></i> صلاحيات المحرّر</h6>
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" name="perm_all" value="1" id="permAll" <?php if ($__all) echo 'checked'; ?>>
+            <label class="form-check-label" for="permAll">كل أقسام المحتوى</label>
+          </div>
+          <div class="oj-perms-list" data-perm-list>
+            <?php foreach (adminSections() as $__k => $__l): ?>
+            <label class="form-check"><input class="form-check-input" type="checkbox" name="perm_sections[]" value="<?php echo $__k; ?>" <?php if ($__all || in_array($__k, (array) $__p['sections'], true)) echo 'checked'; ?>> <span class="form-check-label"><?php echo $__l; ?></span></label>
+            <?php endforeach; ?>
+          </div>
+          <div class="form-check form-switch mt-3">
+            <input class="form-check-input" type="checkbox" name="perm_review" value="1" id="permReview" <?php if (!empty($__p['review'])) echo 'checked'; ?>>
+            <label class="form-check-label" for="permReview">مقالاته تحتاج موافقتي قبل النشر</label>
+          </div>
+          <small class="text-muted d-block mt-1">يكتب المحرّر المقال ويرسله للمراجعة، ويظهر لك بحالة «بانتظار المراجعة» لتنشره أنت. إن عدّل مقالاً منشوراً يعود للمراجعة.</small>
+        </div>
+      </div>
+      <script>
+      (function () {
+        var role = document.querySelector('select[name="role"]'), box = document.querySelector('[data-oj-perms]'), all = document.getElementById('permAll'), list = document.querySelector('[data-perm-list]');
+        function sync() { if (box && role) box.style.display = role.value === 'editor' ? '' : 'none'; if (list && all) list.style.opacity = all.checked ? '.5' : '1', list.querySelectorAll('input').forEach(function (i) { i.disabled = all.checked; }); }
+        if (role) role.addEventListener('change', sync); if (all) all.addEventListener('change', sync); sync();
+      })();
+      </script>
 
     </div>
     <div class="pt-4">

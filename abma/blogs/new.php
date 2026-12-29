@@ -26,6 +26,10 @@ if (isset($_POST['submit'])) {
     if (!empty($status) and $status != "") {
         $slug = blogUniqueSlug($slug, [$name, $name_en], 0);
         [$status, $publishAt] = blogsResolveSchedule($status, $_POST['publish_at'] ?? '', $_POST['publish_tz'] ?? null);
+        if (function_exists('adminNeedsReview') && adminNeedsReview() && in_array($status, ['active', 'scheduled'], true)) {
+            $status = 'pending'; // محرّر يحتاج موافقة: يُرسل للمراجعة بدل النشر
+            $publishAt = null;
+        }
         {
             $columns = "name, name_en, description, description_en, slug, tags, tags_en, status, category, date";
             $values = [$name, $name_en, $description, $description_en, $slug, $tags, $tags_en, $status, $category, $publishAt ?: date("Y-m-d H:i:s")];
@@ -71,7 +75,7 @@ if (isset($_POST['submit'])) {
                 do_action('ojuba_blog_saved', $id, true);
             }
 
-            sweet("success", "نجاح", $status === 'scheduled' ? ('تمت جدولة المقالة للنشر ' . blogsScheduleIn($publishAt)) : "تم انشاء المقالة بنجاح", "blogs");
+            sweet("success", "نجاح", $status === 'pending' ? 'أُرسلت المقالة للمراجعة، وستُنشر بعد موافقة المالك' : ($status === 'scheduled' ? ('تمت جدولة المقالة للنشر ' . blogsScheduleIn($publishAt)) : "تم انشاء المقالة بنجاح"), "blogs");
             die();
         }
     }
@@ -90,7 +94,7 @@ if (isset($_POST['submit'])) {
 <?php endif; ?>
 <div class="card mb-4">
     <h5 class="card-header">انشاء مقالة جديدة</h5>
-    <form class="card-body oj-post" method="post" enctype="multipart/form-data">
+    <form class="card-body oj-post" method="post" enctype="multipart/form-data" data-oj-content="blogs" data-oj-item="0">
         <div class="row g-4">
             <div class="col-lg-8 oj-post-main">
                 <div class="row g-4">
@@ -137,13 +141,16 @@ if (isset($_POST['submit'])) {
                     <div class="oj-pbox-h"><i class="mdi mdi-send-outline"></i> النشر</div>
                     <div class="form-floating form-floating-outline">
                         <select class="form-select" name="status" id="status">
-                            <option value="active" <?php if ($status == "active") echo "selected" ?>>منشور</option>
+                            <?php $__rev = function_exists('adminNeedsReview') && adminNeedsReview(); ?>
+                            <option value="active" <?php if ($status == "active") echo "selected" ?>><?php echo $__rev ? 'إرسال للمراجعة' : 'منشور'; ?></option>
+                            <?php if ($status == "pending"): ?><option value="pending" selected>بانتظار المراجعة</option><?php endif; ?>
                             <option value="disabled" <?php if ($status == "disabled") echo "selected" ?>>مسودة (مخفي)</option>
-                            <?php if (blogsPublishAtColumnExists()): ?><option value="scheduled" <?php if ($status == "scheduled") echo "selected" ?>>مجدول</option><?php endif; ?>
+                            <?php if (blogsPublishAtColumnExists() && !$__rev): ?><option value="scheduled" <?php if ($status == "scheduled") echo "selected" ?>>مجدول</option><?php endif; ?>
                         </select>
                         <label>الحالة</label>
                     </div>
-                    <?php if (blogsPublishAtColumnExists()): ?>
+                    <?php if ($__rev): ?><small class="form-text text-warning d-block mt-2"><i class="mdi mdi-account-clock-outline"></i> مقالاتك تُنشر بعد موافقة المالك. تعديل مقال منشور يعيده للمراجعة.</small><?php endif; ?>
+                    <?php if (blogsPublishAtColumnExists() && !$__rev): ?>
                     <div class="form-floating form-floating-outline mt-3 oj-schedule" data-oj-schedule>
                         <input type="datetime-local" class="form-control" name="publish_at" id="publishAt" value="<?php echo htmlspecialchars($_POST['publish_at'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
                         <input type="hidden" name="publish_tz" value="">
@@ -246,5 +253,5 @@ if (isset($_POST['submit'])) {
 <script src="js/editor.js?v=3"></script>
 <script src="js/blogs.js?v=2"></script>
 <script src="js/quick-category.js?v=1"></script>
-<script src="js/blog-tools.js?v=1"></script>
+<script src="js/blog-tools.js?v=2"></script>
 <script src="js/seo-box.js?v=1"></script>

@@ -1,13 +1,21 @@
 (function () {
-  var form = document.querySelector('form.oj-post');
+  var form = document.querySelector('form[data-oj-content]');
   if (!form || form.hasAttribute('data-oj-bt')) return;
   form.setAttribute('data-oj-bt', '');
 
   var $ = window.jQuery;
+  var cType = form.getAttribute('data-oj-content');
+  var itemId = parseInt(form.getAttribute('data-oj-item'), 10) || 0;
+  var KEY = 'oj-draft:' + cType + ':' + (itemId || 'new');
+  var FIELDS = ['name', 'name_en', 'description', 'description_en', 'tags', 'tags_en', 'slug'].filter(function (n) { return !!form.querySelector('[name="' + n + '"]'); });
   var revBox = document.getElementById('ojRevBox');
-  var blogId = revBox ? parseInt(revBox.getAttribute('data-blog'), 10) || 0 : 0;
-  var KEY = 'oj-draft:blog:' + (blogId || 'new');
-  var FIELDS = ['name', 'name_en', 'description', 'description_en', 'tags', 'tags_en', 'slug'];
+  if (!revBox && itemId) {
+    revBox = document.createElement('div');
+    revBox.id = 'ojRevBox';
+    revBox.className = 'oj-rev-inline mt-4';
+    revBox.innerHTML = '<h6><i class="mdi mdi-history"></i> المراجعات</h6><div class="oj-rev-list small text-muted">تُحفظ نسخة قبل كل تعديل يغيّر النص.</div>';
+    form.appendChild(revBox);
+  }
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
   function field(n) { return form.querySelector('[name="' + n + '"]'); }
@@ -58,8 +66,8 @@
 
   var bar = document.createElement('div');
   bar.className = 'oj-draft-status small text-muted mt-2';
-  var actions = form.querySelector('.oj-pbox-actions');
-  if (actions) actions.parentNode.insertBefore(bar, actions.nextSibling);
+  var actions = form.querySelector('.oj-pbox-actions') || (form.querySelector('button[name="submit"]') || {}).parentNode;
+  if (actions && actions.parentNode) actions.parentNode.insertBefore(bar, actions.nextSibling);
 
   var initial = null, timer = null, dirty = false;
   function store() {
@@ -107,15 +115,16 @@
     window.addEventListener('beforeunload', store);
   }, 900);
 
-  if (!revBox || !blogId || !$) return;
+  if (!revBox || !itemId || !$) return;
   var list = revBox.querySelector('.oj-rev-list');
   function api(payload) {
-    return $.ajax({ type: 'POST', url: 'api/blogs', headers: { '_csrf': $('meta[name="_csrf"]').attr('content') }, data: JSON.stringify(payload), dataType: 'json' });
+    payload.type = cType;
+    return $.ajax({ type: 'POST', url: 'api/content', headers: { '_csrf': $('meta[name="_csrf"]').attr('content') }, data: JSON.stringify(payload), dataType: 'json', contentType: 'application/json' });
   }
   function load() {
-    api({ action: 'revisions', id: blogId }).done(function (r) {
+    api({ action: 'revisions', id: itemId }).done(function (r) {
       var rows = (r && r.revisions) || [];
-      if (!rows.length) { list.innerHTML = 'لا توجد مراجعات بعد. تُحفظ نسخة من المقال قبل كل تعديل يغيّر النص.'; return; }
+      if (!rows.length) { list.innerHTML = 'لا توجد مراجعات بعد. تُحفظ نسخة قبل كل تعديل يغيّر النص.'; return; }
       list.innerHTML = '<ul class="oj-rev-items">' + rows.map(function (x) {
         return '<li><div><b>' + esc(x.ago) + '</b>' + (x.by ? ' · ' + esc(x.by) : '') + '<div class="text-muted" title="' + esc(x.date) + '">' + esc(x.name).slice(0, 60) + ' · ' + x.len + ' حرف</div></div>' +
           '<button type="button" class="btn btn-sm btn-outline-primary" data-rev="' + x.id + '">استعادة</button></li>';
@@ -126,16 +135,16 @@
     var b = e.target.closest('[data-rev]'); if (!b) return;
     var go = function () {
       b.disabled = true;
-      api({ action: 'revision', id: parseInt(b.getAttribute('data-rev'), 10), blog: blogId }).done(function (r) {
+      api({ action: 'revision', id: parseInt(b.getAttribute('data-rev'), 10), item: itemId }).done(function (r) {
         b.disabled = false;
         if (!r || !r.status) { window.Swal && Swal.fire({ icon: 'error', title: (r && r.message) || 'تعذّرت الاستعادة' }); return; }
-        ['name', 'name_en', 'description', 'description_en', 'tags', 'tags_en'].forEach(function (n) { setVal(n, r.revision[n]); });
+        ['name', 'name_en', 'description', 'description_en', 'tags', 'tags_en'].forEach(function (n) { if (field(n)) setVal(n, r.revision[n]); });
         dirty = true; store();
-        window.Swal && Swal.fire({ icon: 'success', title: 'استُعيدت المراجعة', text: 'راجع المحتوى ثم اضغط «تحديث المقالة» لحفظه. النسخة الحالية ستُحفظ كمراجعة أيضاً.' });
+        window.Swal && Swal.fire({ icon: 'success', title: 'استُعيدت المراجعة', text: 'راجع المحتوى ثم احفظ التعديلات. النسخة الحالية ستُحفظ كمراجعة أيضاً.' });
       }).fail(function () { b.disabled = false; });
     };
     if (window.Swal) {
-      Swal.fire({ icon: 'question', title: 'استعادة هذه المراجعة؟', text: 'سيُستبدل المحتوى الظاهر في المحرر (لن يُحفظ حتى تضغط تحديث).', showCancelButton: true, confirmButtonText: 'استعادة', cancelButtonText: 'إلغاء' })
+      Swal.fire({ icon: 'question', title: 'استعادة هذه المراجعة؟', text: 'سيُستبدل المحتوى الظاهر في المحرر (لن يُحفظ حتى تحفظ النموذج).', showCancelButton: true, confirmButtonText: 'استعادة', cancelButtonText: 'إلغاء' })
         .then(function (res) { if (res.isConfirmed) go(); });
     } else if (confirm('استعادة هذه المراجعة؟')) go();
   });

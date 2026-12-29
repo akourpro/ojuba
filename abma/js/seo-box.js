@@ -7,7 +7,7 @@
   var side = form.querySelector('.oj-post-side');
   if (!side) return;
   var revBox = document.getElementById('ojRevBox');
-  var blogId = revBox ? parseInt(revBox.getAttribute('data-blog'), 10) || 0 : 0;
+  var blogId = parseInt(form.getAttribute('data-oj-item'), 10) || 0;
   var modeEl = form.querySelector('[data-lang-mode]');
   var mode = modeEl ? modeEl.getAttribute('data-lang-mode') : 'both';
   var hasEn = mode === 'both' && !!form.querySelector('[name="name_en"]');

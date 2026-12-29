@@ -37,11 +37,13 @@ if (empty($_FILES) && empty($action)) {
 
 if ($action === 'list') {
     global $rows, $countrows;
+    mediaToolsEnsure();
     $search = safer($_GET['search'] ?? '');
     $conditions = [];
     $vars = [];
     if ($search !== '') {
-        $conditions[] = 'original_name LIKE ?';
+        $conditions[] = '(original_name LIKE ? OR alt LIKE ?)';
+        $vars[] = '%' . $search . '%';
         $vars[] = '%' . $search . '%';
     }
     // فلترة اختيارية حسب الامتداد، مثال: ext=html,htm لعرض قوالب البريد فقط
@@ -58,23 +60,68 @@ if ($action === 'list') {
         }
     }
     $where = !empty($conditions) ? 'WHERE ' . implode(' AND ', $conditions) : '';
-    dbSelect('media', 'COUNT(*) as cnt', $where, $vars);
-    $total = (int) ($rows[0]['cnt'] ?? 0);
-    $pagination = paginate($total, 24);
-
-    dbSelect(
-        'media',
-        'id, filename, original_name, mime_type, size, date',
-        $where . ' ORDER BY id DESC LIMIT ' . (int) $pagination['per_page'] . ' OFFSET ' . (int) $pagination['offset'],
-        $vars
-    );
     global $site;
+    $cols = 'id, filename, original_name, alt, mime_type, size, date';
+    if (($_GET['filter'] ?? '') === 'unused') {
+        // «غير المستخدمة»: فحص كل ملف (حتى 600 ملف) ثم ترقيم النتيجة
+        dbSelect('media', $cols, $where . ' ORDER BY id DESC LIMIT 600', $vars);
+        $all = [];
+        foreach ($rows as $row) if (!mediaFileUsed($row['filename'])) $all[] = $row;
+        $pagination = paginate(count($all), 24);
+        $slice = array_slice($all, (int) $pagination['offset'], (int) $pagination['per_page']);
+    } else {
+        dbSelect('media', 'COUNT(*) as cnt', $where, $vars);
+        $total = (int) ($rows[0]['cnt'] ?? 0);
+        $pagination = paginate($total, 24);
+        dbSelect('media', $cols, $where . ' ORDER BY id DESC LIMIT ' . (int) $pagination['per_page'] . ' OFFSET ' . (int) $pagination['offset'], $vars);
+        $slice = $rows;
+    }
     $items = [];
-    foreach ($rows as $row) {
+    foreach ($slice as $row) {
         $row['url'] = $site['site_url'] . MEDIA_DIR_REL . $row['filename'];
+        $row['alt'] = htmlspecialchars_decode((string) ($row['alt'] ?? ''), ENT_QUOTES);
         $items[] = $row;
     }
     echo json_encode(['status' => true, 'items' => $items, 'pagination' => $pagination]);
+    exit;
+}
+
+if ($action === 'alt') {
+    $csrf->verify('ajax');
+    if (function_exists('adminApiGuard')) adminApiGuard('media');
+    mediaToolsEnsure();
+    $id = numer($jsonBody['id'] ?? 0);
+    $alt = mb_substr(trim(strip_tags((string) ($jsonBody['alt'] ?? ''))), 0, 250);
+    dbUpdate('media', 'alt = ?', [$alt, $id], 'WHERE id = ? LIMIT 1');
+    echo json_encode(['status' => true]);
+    exit;
+}
+
+// تحويل الصور الحالية إلى WebP — للمالك فقط، على دفعات حتى لا تتجاوز مهلة الخادم
+if ($action === 'webp_scan' || $action === 'webp_step') {
+    $csrf->verify('ajax');
+    if (!isOwner()) { http_response_code(403); echo json_encode(['status' => false, 'message' => 'للمالك فقط']); exit; }
+    if (!function_exists('imagewebp')) { echo json_encode(['status' => false, 'message' => 'الاستضافة لا تدعم WebP في مكتبة GD.']); exit; }
+    @set_time_limit(120);
+    $list = mediaWebpCandidates();
+    if ($action === 'webp_scan') {
+        $bytes = 0;
+        foreach ($list as $c) $bytes += (int) @filesize(getpath() . 'files/' . $c['d'] . '/' . $c['f']);
+        echo json_encode(['status' => true, 'count' => count($list), 'bytes' => $bytes]);
+        exit;
+    }
+    // الخطوة: أول N مرشحين (المحوَّل يخرج من القائمة تلقائياً لأن اسمه صار .webp)؛ الفاشل يُتخطّى بإزاحة
+    $skip = max(0, (int) ($jsonBody['skip'] ?? 0));
+    $done = 0; $saved = 0; $failed = 0; $msgs = [];
+    foreach (array_slice($list, $skip, 12) as $c) {
+        [$ok, $sv, $m] = mediaWebpConvertOne($c);
+        if ($ok) { $done++; $saved += $sv; } else { $failed++; if ($m) $msgs[] = $c['f'] . ': ' . $m; }
+    }
+    if ($done) {
+        if (function_exists('clearTwigCache')) @clearTwigCache();
+        logAction('media_webp', 'تحويل ' . $done . ' صورة إلى WebP');
+    }
+    echo json_encode(['status' => true, 'done' => $done, 'failed' => $failed, 'saved' => $saved, 'remaining' => max(0, count($list) - $done - $skip - $failed), 'skip' => $skip + $failed, 'errors' => array_slice($msgs, 0, 5)]);
     exit;
 }
 
@@ -125,6 +172,7 @@ if ($action === 'upload') {
             'original_name' => $originalName,
             'mime_type' => $mime,
             'size' => $size,
+            'alt' => '',
             'url' => $site['site_url'] . MEDIA_DIR_REL . $filename,
         ],
     ]);
@@ -133,6 +181,7 @@ if ($action === 'upload') {
 
 if ($action === 'delete') {
     $csrf->verify('ajax');
+    if (function_exists('adminApiGuard')) adminApiGuard('media'); // الحذف لمن يملك قسم الوسائط
     $id = numer($_POST['id'] ?? ($jsonBody['id'] ?? 0));
 
     dbSelect('media', 'id, filename', 'WHERE id = ? LIMIT 1', [$id]);

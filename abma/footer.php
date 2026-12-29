@@ -31,9 +31,10 @@
 <script src="assets/vendor/libs/datatables-bs5/datatables-bootstrap5.js"></script>
 
 <script src="assets/js/main.js"></script>
-<script src="js/media-picker.js"></script>
+<script src="js/media-picker.js?v=2"></script>
 <script src="assets/js/ojuba-admin.js?v=9"></script>
 <script src="assets/js/ojuba-ui.js?v=10"></script>
+<script src="assets/js/content-bulk.js?v=1"></script>
 <?php if (function_exists('aiEnabled') && aiEnabled() && ($site['language_mode'] ?? 'both') === 'both'): ?>
 <script src="js/ai-translate.js?v=1"></script>
 <?php endif; ?>

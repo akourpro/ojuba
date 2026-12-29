@@ -40,7 +40,7 @@ if (isset($_POST['submit'])) {
 <script src="../js/summernote-ar-AR.min.js"></script>
 <div class="card mb-4">
   <h5 class="card-header">إضافة جديد</h5>
-  <form class="card-body" method="post" enctype="multipart/form-data">
+  <form class="card-body" method="post" enctype="multipart/form-data" data-oj-content="services" data-oj-item="0">
     <div class="row g-4">
       <div class="col-md-6">
         <div class="form-floating form-floating-outline">
@@ -106,3 +106,4 @@ if (isset($_POST['submit'])) {
 
 <script src="js/editor.js?v=3"></script>
 <script src="js/services.js?v=2"></script>
+<script src="js/blog-tools.js?v=2"></script>

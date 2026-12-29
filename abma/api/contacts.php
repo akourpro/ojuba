@@ -1,5 +1,6 @@
 <?php
 defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/minimal.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
+if (function_exists('adminApiGuard')) adminApiGuard('inbox'); // صلاحيات المحرّر
 header('Content-Type: application/json; charset=utf-8');
 
 // DB CONFIG & FUNCTIONS

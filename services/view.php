@@ -16,6 +16,7 @@ if (isset($_GET['slug'])) {
 
     // التأكد من أن الحالة "active" تنطبق على جميع الاحتمالات باستخدام الأقواس
     dbSelect("services", "*", "WHERE (slug = ? OR id = ?) AND status = ? LIMIT 1", [$slug, $slug, "active"]);
+    if ($countrows == 0) contentRedirectIfMoved('services', $slug);
 
     if ($countrows == 1) {
         $service = $rows[0];

@@ -12,7 +12,8 @@ if (isset($_GET['slug'])) {
     $slug = safer($_GET['slug']);
     $slug = preg_replace('/[^\p{Arabic}a-zA-Z0-9_-]+/u', '', $slug);
     $slug = strtolower($slug);
-    dbSelect("blogs", "*", "WHERE slug = ? OR id = ? AND status = ? LIMIT 1", [$slug, $slug, "active"]);
+    dbSelect("blogs", "*", "WHERE (slug = ? OR id = ?) AND status = ? LIMIT 1", [$slug, $slug, "active"]);
+    if ($countrows == 0) contentRedirectIfMoved('blogs', $slug);
     if ($countrows == 1) {
         $blog = $rows[0];
         dbUpdate("blogs", "views = ?", [$blog['views'] + 1, $blog['id']], "WHERE id = ? LIMIT 1");

@@ -1,5 +1,6 @@
 <?php
 defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/minimal.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
+if (function_exists('adminApiGuard')) adminApiGuard('inbox'); // صلاحيات المحرّر
 /**
  * صندوق الوارد الموحّد — كل الإجراءات (POST JSON + CSRF ajax، لأي حساب مسجَّل الدخول):
  * list | get | status | delete | reply | assign | note_add | note_delete | reply_save | reply_delete

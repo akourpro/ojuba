@@ -54,7 +54,7 @@ $ojMenu = [
     'content' => ['المحتوى', [
         ['mdi-book-open-page-variant-outline', 'الصفحات', 'pages', $ojCrud('pages'), $ojMod('pages')],
         ['mdi-post-outline', 'المقالات', null, [], $ojMod('blogs'), null, false, [
-            ['mdi-format-list-bulleted', 'كل المقالات', 'blogs', ['blogs_all', 'blogs_edit'], true],
+            ['mdi-format-list-bulleted', 'كل المقالات', 'blogs', ['blogs_all', 'blogs_edit'], true, ($ojOwner && function_exists('blogsPendingCount') && ($ojPend = blogsPendingCount())) ? (string) $ojPend : null],
             ['mdi-plus', 'مقالة جديدة', 'blogs/new', ['blogs_new'], true],
             ['mdi-shape-outline', 'التصنيفات', 'blog-categories', ['abma_blog_categories'], $ojMod('blog_categories')],
             ['mdi-rss', 'سحب المقالات (RSS)', 'feeds', $ojCrud('feeds'), $ojOwner && $ojMod('feeds')],
@@ -66,6 +66,7 @@ $ojMenu = [
             ['mdi-folder-outline', 'الفئات', 'categories', ['abma_categories'], $ojMod('categories')],
         ]],
         ['mdi-image-multiple-outline', 'مكتبة الوسائط', 'media', ['media_index'], true],
+        ['mdi-delete-restore', 'سلة المحذوفات', 'trash', ['abma_trash'], true, (function_exists('contentTrashCount') ? contentTrashCount() : 0) ?: null],
     ]],
     'sections' => ['أقسام الموقع', [
         ['mdi-account-group-outline', 'فريق العمل', 'team', $ojCrud('team'), $ojMod('team')],
@@ -106,6 +107,7 @@ $ojMenu = [
         ['mdi-account-key-outline', 'المستخدمون', 'users', $ojCrud('users'), $ojOwner],
         ['mdi-history', 'سجل النشاط', 'logs', ['logs_all'], $ojOwner],
         ['mdi-cloud-download-outline', 'النسخ الاحتياطي', 'backup', ['backup_index'], $ojOwner],
+        ['mdi-heart-pulse', 'صحة الموقع', 'health', ['abma_health'], $ojOwner],
         ['mdi-update', 'الإصدار والتحديثات', 'updates', ['updates_index'], $ojOwner, $ojUpdate ? 'جديد' : null],
         ['mdi-code-braces', 'دليل المصممين', 'developers', ['abma_developers'], $ojOwner],
     ]],
@@ -123,6 +125,22 @@ if ($ojPlugItems) {
     $ojMenu = array_slice($ojMenu, 0, $ojPos, true) + ['plugins' => ['الإضافات', $ojPlugItems]] + array_slice($ojMenu, $ojPos, null, true);
 }
 $ojMenu = apply_filters('ojuba_admin_menu', $ojMenu);
+
+// صلاحيات المحرّر: إخفاء الأقسام غير المسموحة من القائمة
+if (!$ojOwner && function_exists('adminCan')) {
+    $ojAllowed = function ($it) { return empty($it[2]) || adminCan(adminSectionForPath($it[2])); };
+    foreach ($ojMenu as $ojGk => $ojG) {
+        $ojItems = [];
+        foreach ($ojG[1] as $ojIt) {
+            if (!empty($ojIt[7]) && is_array($ojIt[7])) {
+                $ojIt[7] = array_values(array_filter($ojIt[7], $ojAllowed));
+                if (!$ojIt[7] || !adminCan(adminSectionForPath($ojIt[7][0][2] ?? ''))) continue;
+            } elseif (!$ojAllowed($ojIt)) continue;
+            $ojItems[] = $ojIt;
+        }
+        $ojMenu[$ojGk][1] = $ojItems;
+    }
+}
 
 /* رابط واحد بالقائمة */
 $ojLink = function ($it, $cls = '') use ($ojSelf) {
@@ -186,7 +204,7 @@ $ojSiteName = $site['name'] ?? 'أُعجوبة';
     <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png" />
     <link rel="icon" href="assets/img/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png" />
-    <link rel="stylesheet" href="assets/css/ojuba-admin.css?v=40" />
+    <link rel="stylesheet" href="assets/css/ojuba-admin.css?v=43" />
 
     <script src="assets/vendor/libs/jquery/jquery.js"></script>
     <script src="assets/js/ojuba-pjax-guard.js?v=1"></script>

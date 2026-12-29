@@ -19,6 +19,7 @@ if (isset($_GET['id']) or isset($_GET['slug'])) {
         $slug = preg_replace('/[^\p{Arabic}a-zA-Z0-9_-]+/u', '', $slug);
         $slug = strtolower($slug);
         dbSelect("portfolio", "*", "WHERE slug = ? AND status = ? LIMIT 1", [$slug, "active"]);
+        if ($countrows == 0) contentRedirectIfMoved('portfolio', $slug);
     }
     if ($countrows == 1) {
         $portfolio = $rows[0];

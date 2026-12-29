@@ -1,5 +1,6 @@
 <?php
 defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/minimal.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
+if (function_exists('adminApiGuard')) adminApiGuard('portfolio'); // صلاحيات المحرّر
 if (!login_check_admin()) {
     http_response_code(403);
     die("غير مصرح لك الوصول إلى هذه الصفحة");

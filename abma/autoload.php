@@ -37,10 +37,17 @@ if (!login_check_admin()) {
 require_once $__ojubaRoot . '/includes/csrf.php';
 $csrf = new CSRF_Protect("_csrf", "OJUBA-abma");
 
+// صلاحيات المحرّر: منع فتح الأقسام غير المسموحة (المالك غير متأثر)
+if (function_exists('adminPermsEnsure')) {
+	adminPermsEnsure();
+	adminGuardPage();
+}
+
 // إكمال آخر تحديث للسكربت (ترحيلات + تنظيف) في طلب جديد بكود الإصدار الجديد
 if (isOwner()) {
 	require_once $__ojubaRoot . '/includes/updater.php';
 	updaterFinalizeIfNeeded();
+	if (function_exists('contentTrashAutoPurge')) contentTrashAutoPurge(); // حذف ما مضى عليه 30 يوماً في السلة (مرة يومياً)
 }
 
 // الفوتر بدل auto_append_file: يُطبع بعد انتهاء الصفحة (مرة واحدة)

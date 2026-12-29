@@ -2,6 +2,8 @@
     var csrfToken = $('meta[name="_csrf"]').attr('content');
     var currentPage = 1;
     var currentSearch = '';
+    var currentFilter = '';
+    function escA(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
 
     function humanSize(bytes) {
         if (!bytes) return '';
@@ -20,7 +22,7 @@
         $.ajax({
             type: 'GET',
             url: 'api/media',
-            data: { action: 'list', page: currentPage, search: currentSearch },
+            data: { action: 'list', page: currentPage, search: currentSearch, filter: currentFilter },
             dataType: 'json',
         }).done(function (data) {
             if (!data.status) return;
@@ -52,6 +54,7 @@
             '<div class="card-body p-2">' +
             '<p class="mb-1 text-truncate small" title="' + (item.original_name || '') + '">' + (item.original_name || item.filename) + '</p>' +
             '<p class="mb-2 text-muted" style="font-size:11px">' + humanSize(item.size) + '</p>' +
+            (isImageMime(item.mime_type) ? '<input type="text" class="form-control form-control-sm mb-2 media-alt-input" data-id="' + item.id + '" value="' + escA(item.alt) + '" placeholder="النص البديل (alt)" aria-label="النص البديل" data-oj-raw>' : '') +
             '<button type="button" class="btn btn-sm btn-outline-danger w-100 media-delete-btn" data-id="' + item.id + '">حذف</button>' +
             '</div></div></div>'
         );
@@ -239,4 +242,47 @@
     if ($('#mediaGrid').length) {
         loadMedia(1);
     }
+
+    $(document).on('change', '.media-alt-input', function () {
+        var $i = $(this);
+        $.ajax({ type: 'POST', url: 'api/media', headers: { '_csrf': csrfToken }, data: JSON.stringify({ action: 'alt', id: $i.data('id'), alt: $i.val() }), dataType: 'json', contentType: 'application/json' })
+            .done(function () { $i.addClass('is-valid'); setTimeout(function () { $i.removeClass('is-valid'); }, 1200); });
+    });
+    $('#mediaFilter').on('change', function () {
+        currentFilter = this.value;
+        $('#mediaFilterNote').prop('hidden', currentFilter !== 'unused');
+        loadMedia(1);
+    });
+
+    $('#mediaWebpBtn').on('click', function () {
+        var $b = $(this);
+        function call(p) { return $.ajax({ type: 'POST', url: 'api/media', headers: { '_csrf': csrfToken }, data: JSON.stringify(p), dataType: 'json', contentType: 'application/json' }); }
+        call({ action: 'webp_scan' }).done(function (r) {
+            if (!r || !r.status) { Swal.fire({ icon: 'error', title: (r && r.message) || 'تعذّر الفحص' }); return; }
+            if (!r.count) { Swal.fire({ icon: 'success', title: 'لا توجد صور JPG أو PNG تحتاج تحويلاً' }); return; }
+            Swal.fire({
+                icon: 'question', title: 'تحويل ' + r.count + ' صورة إلى WebP؟',
+                html: 'الحجم الحالي ' + humanSize(r.bytes) + '. تُحدَّث روابط الصور في المحتوى تلقائياً، وتبقى الملفات الأصلية في مكانها احتياطاً. الصور التي لا تصغر بالتحويل تبقى كما هي.',
+                showCancelButton: true, confirmButtonText: 'ابدأ التحويل', cancelButtonText: 'إلغاء'
+            }).then(function (res) {
+                if (!res.isConfirmed) return;
+                $b.prop('disabled', true);
+                var total = r.count, done = 0, saved = 0, failed = 0;
+                Swal.fire({ title: 'جارٍ التحويل…', html: '<div id="webpProg">0 / ' + total + '</div>', allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } });
+                (function step(skip) {
+                    call({ action: 'webp_step', skip: skip }).done(function (s) {
+                        if (!s || !s.status) { Swal.fire({ icon: 'error', title: (s && s.message) || 'توقّف التحويل' }); $b.prop('disabled', false); return; }
+                        done += s.done; saved += s.saved; failed += s.failed;
+                        var el = document.getElementById('webpProg'); if (el) el.textContent = (done + failed) + ' / ' + total;
+                        if (s.remaining > 0 && (s.done + s.failed) > 0) step(s.skip);
+                        else {
+                            $b.prop('disabled', false);
+                            Swal.fire({ icon: 'success', title: 'اكتمل التحويل', html: 'حُوّلت ' + done + ' صورة ووُفّر ' + humanSize(saved) + (failed ? '<br>بقيت ' + failed + ' صورة كما هي.' : '') });
+                            loadMedia(currentPage);
+                        }
+                    }).fail(function () { Swal.fire({ icon: 'error', title: 'تعذّر الاتصال' }); $b.prop('disabled', false); });
+                })(0);
+            });
+        });
+    });
 })();

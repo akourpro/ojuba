@@ -10,7 +10,7 @@
 
 <div class="card mt-2">
   <div class="table-responsive">
-    <table class="table table-bordered table-striped align-middle orders_table">
+    <table data-oj-bulk="services" class="table table-bordered table-striped align-middle orders_table">
       <thead class="table-light">
         <tr>
           <th style="width:70px">#</th>
@@ -22,7 +22,7 @@
       </thead>
       <tbody>
         <?php
-        dbSelect("services", "id, name, slug, status", "ORDER BY id DESC");
+        dbSelect("services", "id, name, slug, status", "WHERE " . contentNotTrashSql() . " ORDER BY id DESC");
         if ($countrows >= 1) {
           $i = 1;
           foreach ($rows as $row) {

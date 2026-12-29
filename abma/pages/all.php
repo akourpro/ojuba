@@ -13,7 +13,7 @@
 </div>
 <div class="card mt-2">
     <div class="table-responsive">
-        <table width="100%" border="0" cellspacing="0" cellpadding="0" class="table table-bordered table-striped">
+        <table data-oj-bulk="pages" width="100%" border="0" cellspacing="0" cellpadding="0" class="table table-bordered table-striped">
             <thead class="table-light">
                 <tr>
                     <th>#</th>
@@ -25,7 +25,7 @@
             </thead>
             <tbody>
                 <?php
-                dbSelect("pages", "id, name, name_en, slug, status", "ORDER BY id DESC");
+                dbSelect("pages", "id, name, name_en, slug, status", "WHERE " . contentNotTrashSql() . " ORDER BY id DESC");
                 foreach ($rows as $row) {
 
                     echo '

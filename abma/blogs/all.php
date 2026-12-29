@@ -13,7 +13,7 @@
 </div>
 <div class="card mt-2">
     <div class="table-responsive">
-        <table width="100%" border="0" cellspacing="0" cellpadding="0" class="table table-bordered table-striped">
+        <table data-oj-bulk="blogs" width="100%" border="0" cellspacing="0" cellpadding="0" class="table table-bordered table-striped">
             <thead class="table-light">
                 <tr>
                     <th>#</th>
@@ -27,7 +27,7 @@
                 <?php
                 $featuredEnabled = blogsFeaturedColumnExists();
                 $__pa = blogsPublishAtColumnExists();
-                dbSelect("blogs", "id, name, name_en, slug, status" . ($featuredEnabled ? ", featured" : "") . ($__pa ? ", publish_at" : ""), "ORDER BY id DESC");
+                dbSelect("blogs", "id, name, name_en, slug, status" . ($featuredEnabled ? ", featured" : "") . ($__pa ? ", publish_at" : ""), "WHERE " . contentNotTrashSql() . " ORDER BY id DESC");
                 foreach ($rows as $row) {
                     $featuredBadge = ($featuredEnabled && !empty($row['featured'])) ? ' <span class="badge bg-label-danger">مميّز/عاجل</span>' : '';
 
