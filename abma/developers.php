@@ -1135,6 +1135,11 @@ defined('OJUBA_BOOT') || require_once __DIR__ . '/autoload.php'; // بوتستر
                     <td>بعد إنشاء/تعديل مقال — <code>do_action('ojuba_blog_saved', $blogId, $isNew)</code></td>
                 </tr>
                 <tr>
+                    <td><code>ojuba_blog_published</code></td>
+                    <td>Action</td>
+                    <td>عند نشر مقال مجدول تلقائياً بحلول موعده — <code>do_action('ojuba_blog_published', $blogId)</code>. المقال المجدول حالته <code>scheduled</code> ولا يظهر في أي استعلام عام (كلها تشترط <code>status = 'active'</code>) (من الإصدار 1.6.3)</td>
+                </tr>
+                <tr>
                     <td><code>ojuba_blog_form_fields</code></td>
                     <td>Action</td>
                     <td>داخل نموذج إضافة/تعديل المقال قبل زر الحفظ مباشرة — <code>do_action('ojuba_blog_form_fields', $blogId)</code> (صفر في صفحة الإضافة). اطبع حقولك هنا واقرأها من <code>$_POST</code> في <code>ojuba_blog_saved</code> (من الإصدار 1.3.5)</td>

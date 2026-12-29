@@ -95,6 +95,8 @@ if (isset($_POST['submit'])) {
             saveSetting('ai_api_key', trim((string) $_POST['ai_api_key']));
         }
 
+        saveSetting('images_webp', isset($_POST['images_webp']) ? '1' : '0');
+
         $pingBefore = (string) ($site['ojuba_ping'] ?? '0') === '1';
         $pingNow = isset($_POST['ojuba_ping']);
         saveSetting('ojuba_ping', $pingNow ? '1' : '0');
@@ -141,7 +143,7 @@ if (isset($_POST['submit'])) {
 ?>
 <div class="card mb-4">
     <h5 class="card-header">ضبط اعدادات الموقع الأساسية</h5>
-    <form class="card-body" method="post" enctype="multipart/form-data">
+    <form class="card-body oj-settings-form" method="post" enctype="multipart/form-data">
         <h6>1. الاعدادات الأساسية</h6>
         <div class="row g-4">
             <div class="col-md-4">
@@ -540,6 +542,15 @@ if (isset($_POST['submit'])) {
         })();
         </script>
 
+        <hr class="my-4 mx-n4">
+        <h6>10. الأداء وسرعة الموقع</h6>
+        <div class="form-check form-switch mt-2">
+            <input class="form-check-input" type="checkbox" role="switch" name="images_webp" id="imagesWebpSwitch" <?php if (!empty($site['images_webp'])) echo 'checked'; ?> <?php if (!function_exists('imagewebp')) echo 'disabled'; ?>>
+            <label class="form-check-label" for="imagesWebpSwitch">تحويل صور JPG وPNG المرفوعة إلى WebP تلقائياً</label>
+        </div>
+        <small class="form-text text-muted d-block mt-1"><?php echo function_exists('imagewebp') ? 'يقلّل حجم الصور غالباً بنسبة 25–50%، وتُحفظ بصيغة WebP فقط إن كانت أصغر. يشمل الصور الجديدة فقط، ولا يغيّر شعار الموقع وصوره الأساسية.' : 'غير متاح: الاستضافة لا تدعم WebP في مكتبة GD.'; ?></small>
+        <small class="form-text text-muted d-block mt-1">مفعّل تلقائياً دائماً: ضغط الصور الكبيرة، والتحميل الكسول لصور المحتوى، وضغط الملفات وتخزينها في متصفح الزائر (إن دعمتها الاستضافة).</small>
+
         <div class="pt-4">
             <?php $csrf->input(); ?>
             <button type="reset" class="btn btn-outline-secondary waves-effect">الغاء</button>
@@ -561,4 +572,37 @@ if (isset($_POST['submit'])) {
             tickerSection.style.display = relevantTypes.indexOf(this.value) !== -1 ? '' : 'none';
         });
     })();
+</script>
+<script>
+(function () {
+    var form = document.querySelector('form.oj-settings-form');
+    if (!form || form.querySelector('.oj-set-nav')) return;
+    var heads = [].slice.call(form.querySelectorAll('h6')).filter(function (h) { return /^\s*\d+\./.test(h.textContent); });
+    if (heads.length < 3) return;
+    var nav = document.createElement('nav');
+    nav.className = 'oj-set-nav';
+    heads.forEach(function (h) {
+        var m = h.textContent.trim().match(/^(\d+)\.\s*(.+)$/);
+        h.id = 'sec-' + m[1];
+        var a = document.createElement('a');
+        a.href = '#' + h.id; a.textContent = m[2].replace(/\s*\(.*?\)\s*/g, ' ').trim(); a.setAttribute('data-no-pjax', '');
+        a.addEventListener('click', function (e) { e.preventDefault(); go(h); history.replaceState(null, '', '#' + h.id); });
+        nav.appendChild(a);
+    });
+    form.insertBefore(nav, form.firstChild);
+    function off() { var t = document.querySelector('.oj-top'); return (t ? t.offsetHeight : 64) + nav.offsetHeight + 16; }
+    function go(h) { var p = h.closest('[style*="display:none"]'); if (p) p.style.display = ''; window.scrollTo({ top: h.getBoundingClientRect().top + window.pageYOffset - off(), behavior: 'smooth' }); }
+    var links = nav.querySelectorAll('a');
+    function spy() {
+        if (!nav.isConnected) { window.removeEventListener('scroll', spy); return; }
+        var cur = 0;
+        heads.forEach(function (h, i) { if (h.offsetParent !== null && h.getBoundingClientRect().top - off() < 40) cur = i; });
+        links.forEach(function (a, i) { a.classList.toggle('active', i === cur); a.style.display = heads[i].offsetParent === null ? 'none' : ''; });
+        var act = links[cur], nr = nav.getBoundingClientRect(), ar = act.getBoundingClientRect();
+        if (ar.left < nr.left + 8) nav.scrollBy({ left: ar.left - nr.left - 24 }); else if (ar.right > nr.right - 8) nav.scrollBy({ left: ar.right - nr.right + 24 });
+    }
+    window.addEventListener('scroll', spy, { passive: true });
+    spy();
+    if (location.hash && /^#sec-\d+$/.test(location.hash)) { var t = document.getElementById(location.hash.slice(1)); if (t) setTimeout(function () { go(t); }, 300); }
+})();
 </script>

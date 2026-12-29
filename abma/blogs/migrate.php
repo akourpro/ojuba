@@ -24,6 +24,11 @@ $alterQueries = [
   "ALTER TABLE `blogs` ADD COLUMN `related_match_id` int(11) DEFAULT NULL AFTER `featured`" => 'تم تجهيز خاصية "المباراة المرتبطة" بنجاح',
   "ALTER TABLE `blogs` ADD COLUMN `image_en` varchar(255) DEFAULT NULL AFTER `image`" => 'تم تجهيز خاصية "صورة المقال الإنجليزية" بنجاح',
 ];
+if (function_exists('blogToolsEnsure')) {
+  $results[] = blogToolsEnsure()
+    ? ['ok' => true, 'text' => 'جدولة النشر والمراجعات مجهّزة']
+    : ['ok' => false, 'text' => 'تعذّر تجهيز جدولة النشر والمراجعات'];
+}
 foreach ($alterQueries as $aq => $successText) {
   try {
     $con->exec($aq);

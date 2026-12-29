@@ -107,7 +107,7 @@
 
   var STATUS = {
     'active': ['مفعّل', 'ok'], 'enabled': ['مفعّل', 'ok'], 'published': ['منشور', 'ok'], 'مفعل': ['مفعّل', 'ok'], 'مفعّل': ['مفعّل', 'ok'], 'نشط': ['نشط', 'ok'], 'منشور': ['منشور', 'ok'],
-    'disabled': ['مخفي', 'off'], 'inactive': ['متوقف', 'off'], 'hidden': ['مخفي', 'off'], 'مخفي': ['مخفي', 'off'], 'معطل': ['معطّل', 'off'], 'معطّل': ['معطّل', 'off'], 'draft': ['مسودة', 'warn'], 'pending': ['بانتظار', 'warn'],
+    'disabled': ['مخفي', 'off'], 'inactive': ['متوقف', 'off'], 'hidden': ['مخفي', 'off'], 'مخفي': ['مخفي', 'off'], 'معطل': ['معطّل', 'off'], 'معطّل': ['معطّل', 'off'], 'draft': ['مسودة', 'warn'], 'scheduled': ['مجدول', 'warn'], 'pending': ['بانتظار', 'warn'],
     'owner': ['مالك', 'brand'], 'editor': ['محرّر', 'info'],
     'upcoming': ['قادمة', 'info'], 'live': ['مباشر', 'live'], 'finished': ['انتهت', 'off'],
     'sent': ['أُرسلت', 'ok'], 'sending': ['قيد الإرسال', 'warn'], 'failed': ['فشل', 'bad']

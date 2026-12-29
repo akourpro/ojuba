@@ -149,6 +149,9 @@ function safeRender($template, array $vars = [])
             if (isset($vars[$__k]['description']) && is_string($vars[$__k]['description'])) {
                 $vars[$__k]['description'] = formsShortcodes($vars[$__k]['description']);
             }
+            if (isset($vars[$__k]['description']) && is_string($vars[$__k]['description']) && function_exists('ojubaLazyImages')) {
+                $vars[$__k]['description'] = ojubaLazyImages($vars[$__k]['description']);
+            }
         }
     }
 

@@ -6,6 +6,7 @@ include_once __DIR__ . '/landing.php'; // باني صفحات الهبوط (دو
 include_once __DIR__ . '/themes.php'; // فحص/تثبيت القوالب + متجر القوالب (دوال فقط)
 include_once __DIR__ . '/customize.php'; // محرّر ألوان وخطوط القوالب (دوال فقط)
 include_once __DIR__ . '/ai.php'; // ترجمة المحتوى بالذكاء الاصطناعي (دوال فقط)
+include_once __DIR__ . '/blog-tools.php'; // جدولة المقالات + المراجعات (دوال فقط)
 include_once __DIR__ . '/remember.php'; // «تذكرني» للوحة التحكم: دخول دائم 30 يوماً (دوال فقط)
 include_once __DIR__ . '/plugins.php'; // الإضافات البرمجية + متجر الإضافات (دوال فقط؛ التحميل في آخر الملف)
 if (is_file(__DIR__ . '/store-server.php')) {
@@ -2996,6 +2997,47 @@ function compressUploadedImage($filepath, $maxDimension = 1920, $quality = 82)
 	imagedestroy($resized);
 }
 
+/**
+ * تحويل صورة JPG/PNG إلى WebP إن كان الإعداد images_webp مفعّلاً والناتج أصغر.
+ * يحذف الأصل ويُعيد مسار الملف الجديد، أو false إن لم يُحوَّل (فيبقى الأصل كما هو).
+ */
+function convertImageToWebp($filepath, $quality = 80)
+{
+	global $site;
+	if (empty($site['images_webp']) || !function_exists('imagewebp')) return false;
+	$ext = strtolower(pathinfo($filepath, PATHINFO_EXTENSION));
+	if (!in_array($ext, ['jpg', 'jpeg', 'png'], true) || !is_file($filepath)) return false;
+	$img = $ext === 'png' ? @imagecreatefrompng($filepath) : @imagecreatefromjpeg($filepath);
+	if (!$img) return false;
+	if ($ext === 'png') {
+		if (function_exists('imagepalettetotruecolor')) @imagepalettetotruecolor($img);
+		imagealphablending($img, true);
+		imagesavealpha($img, true);
+	}
+	$target = preg_replace('/\.(jpe?g|png)$/i', '.webp', $filepath);
+	if ($target === $filepath || is_file($target)) { imagedestroy($img); return false; }
+	$ok = @imagewebp($img, $target, $quality);
+	imagedestroy($img);
+	if (!$ok || !is_file($target) || filesize($target) === 0 || filesize($target) >= filesize($filepath)) {
+		@unlink($target);
+		return false;
+	}
+	@unlink($filepath);
+	return $target;
+}
+
+/** يضيف loading="lazy" وdecoding="async" لصور المحتوى (عدا التي تحدد loading بنفسها). */
+function ojubaLazyImages($html)
+{
+	if (!is_string($html) || stripos($html, '<img') === false) return $html;
+	return preg_replace_callback('/<img\b[^>]*>/i', function ($m) {
+		$tag = $m[0];
+		if (preg_match('/\sloading\s*=/i', $tag)) return $tag;
+		$add = ' loading="lazy"' . (preg_match('/\sdecoding\s*=/i', $tag) ? '' : ' decoding="async"');
+		return preg_replace('/\s*\/?>$/', $add . (substr($tag, -2) === '/>' ? ' />' : '>'), $tag, 1);
+	}, $html);
+}
+
 /***
  * $input = اسم حقل input file
  * $max_size = الحجم الأقصى بالميجا
@@ -3110,6 +3152,14 @@ function up($name, $input, $dir, $max_size)
 		// move file
 		if (move_uploaded_file($file_path, $newFilepath)) {
 			compressUploadedImage($newFilepath); // تصغير وضغط الصورة تلقائياً إن لزم
+			// تحويل JPG/PNG إلى WebP (إعداد images_webp) — فقط حين يحدد السكربت الامتداد بنفسه،
+			// لأن الاسم المرسَل بامتداد صريح (مثل logo.png) قد يُستخدم حرفياً في مكان آخر.
+			if (empty($check_filename) && basename(rtrim($dir, '/')) !== 'images') { // شعار الموقع وصوره الأساسية تبقى بصيغتها (البريد وبعض المنصات)
+				$webp = convertImageToWebp($newFilepath);
+				if ($webp) {
+					$filename = basename($webp);
+				}
+			}
 			return "uploaded_done"; // success
 		} else {
 			return "خطأ، فشل في رفع الملف، اعد المحاولة"; // فشل في رفع الملف
@@ -3644,4 +3694,5 @@ function generateShortDescription($fullDescription, $maxLength = 300)
 }
 
 // تحميل الإضافات البرمجية المفعّلة (بعد تعريف كل الدوال وتحميل إعدادات الموقع)
+blogsPublishDue(); // نشر المقالات المجدولة التي حلّ موعدها (بلا تكلفة قبل الموعد)
 ojubaLoadPlugins();

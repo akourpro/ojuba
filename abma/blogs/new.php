@@ -1,6 +1,7 @@
 <?php defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/autoload.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini) ?>
 <title>انشاء مقالة جديدة</title>
 <?php
+blogToolsEnsure();
 $status = '';
 if (isset($_POST['submit'])) {
     $csrf->verify();
@@ -24,9 +25,14 @@ if (isset($_POST['submit'])) {
     }
     if (!empty($status) and $status != "") {
         $slug = blogUniqueSlug($slug, [$name, $name_en], 0);
+        [$status, $publishAt] = blogsResolveSchedule($status, $_POST['publish_at'] ?? '', $_POST['publish_tz'] ?? null);
         {
             $columns = "name, name_en, description, description_en, slug, tags, tags_en, status, category, date";
-            $values = [$name, $name_en, $description, $description_en, $slug, $tags, $tags_en, $status, $category, date("Y-m-d H:i:s")];
+            $values = [$name, $name_en, $description, $description_en, $slug, $tags, $tags_en, $status, $category, $publishAt ?: date("Y-m-d H:i:s")];
+            if (blogsPublishAtColumnExists()) {
+                $columns .= ", publish_at";
+                $values[] = $publishAt;
+            }
             if (blogsFeaturedColumnExists()) {
                 $featured = isset($_POST['featured']) ? 1 : 0;
                 $columns .= ", featured";
@@ -60,11 +66,12 @@ if (isset($_POST['submit'])) {
                     dbUpdate("blogs", "image_en = ?", [$filename, $id], "WHERE id = ? LIMIT 1");
                 }
             }
+            blogsScheduleRefresh();
             if (function_exists('do_action')) {
                 do_action('ojuba_blog_saved', $id, true);
             }
 
-            sweet("success", "نجاح", "تم انشاء المقالة بنجاح", "blogs");
+            sweet("success", "نجاح", $status === 'scheduled' ? ('تمت جدولة المقالة للنشر ' . blogsScheduleIn($publishAt)) : "تم انشاء المقالة بنجاح", "blogs");
             die();
         }
     }
@@ -130,11 +137,19 @@ if (isset($_POST['submit'])) {
                     <div class="oj-pbox-h"><i class="mdi mdi-send-outline"></i> النشر</div>
                     <div class="form-floating form-floating-outline">
                         <select class="form-select" name="status" id="status">
-                            <option value="active" <?php if ($status == "active") echo "selected" ?>>مفعل</option>
-                            <option value="disabled" <?php if ($status == "disabled") echo "selected" ?>>مخفي</option>
+                            <option value="active" <?php if ($status == "active") echo "selected" ?>>منشور</option>
+                            <option value="disabled" <?php if ($status == "disabled") echo "selected" ?>>مسودة (مخفي)</option>
+                            <?php if (blogsPublishAtColumnExists()): ?><option value="scheduled" <?php if ($status == "scheduled") echo "selected" ?>>مجدول</option><?php endif; ?>
                         </select>
                         <label>الحالة</label>
                     </div>
+                    <?php if (blogsPublishAtColumnExists()): ?>
+                    <div class="form-floating form-floating-outline mt-3 oj-schedule" data-oj-schedule>
+                        <input type="datetime-local" class="form-control" name="publish_at" id="publishAt" value="<?php echo htmlspecialchars($_POST['publish_at'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                        <input type="hidden" name="publish_tz" value="">
+                        <label>موعد النشر</label>
+                    </div>
+                    <?php endif; ?>
                     <?php if (blogsFeaturedColumnExists()): ?>
                     <div class="form-check form-switch mt-3 mb-0">
                         <input class="form-check-input" type="checkbox" role="switch" name="featured" id="featuredSwitch">
@@ -231,3 +246,5 @@ if (isset($_POST['submit'])) {
 <script src="js/editor.js?v=3"></script>
 <script src="js/blogs.js?v=2"></script>
 <script src="js/quick-category.js?v=1"></script>
+<script src="js/blog-tools.js?v=1"></script>
+<script src="js/seo-box.js?v=1"></script>

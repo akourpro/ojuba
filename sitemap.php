@@ -21,7 +21,7 @@ $urls = [
 // بدء بناء ملف sitemap.xml
 header('Content-Type: application/xml; charset=utf-8');
 echo '<?xml version="1.0" encoding="UTF-8"?>';
-echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">';
+echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:xhtml="http://www.w3.org/1999/xhtml">';
 
 // صفحات الهبوط المنشورة (عدا المخفية من محركات البحث)
 if (moduleEnabled('landing') && landingTableExists()) {
@@ -35,7 +35,7 @@ if (moduleEnabled('landing') && landingTableExists()) {
             'changefreq' => 'weekly',
             'priority' => '0.7',
             'title' => unescapeSafe($row['title']),
-            'image' => $ls['og_image'] ?: $site['site_url'] . "files/images/banner.png",
+            'image' => $ls['og_image'] ?: (is_file(getpath() . "files/images/banner.png") ? $site['site_url'] . "files/images/banner.png" : ''),
             'image_title' => unescapeSafe($row['title']),
         ];
     }
@@ -58,7 +58,7 @@ if (moduleEnabled('pages')) {
                 'changefreq' => 'weekly',
                 'priority' => '0.8',
                 'title' => $title,
-                'image' => $site['site_url'] . "files/images/banner.png",
+                'image' => (is_file(getpath() . "files/images/banner.png") ? $site['site_url'] . "files/images/banner.png" : ''),
                 'image_title' => $title,
             ];
         }
@@ -67,17 +67,17 @@ if (moduleEnabled('pages')) {
 
 // المقالات
 if (moduleEnabled('blogs')) {
-    dbSelect("blogs", "slug, name, name_en, image, date", "WHERE status = ?", ["active"]);
+    dbSelect("blogs", "slug, name, name_en, image, date, last_update", "WHERE status = ? ORDER BY id DESC", ["active"]);
     if ($countrows >= 1) {
         foreach ($rows as $row) {
             $slug = str_replace(" ", "-", $row['slug']);
             $slug = preg_replace('/[^\p{Arabic}a-zA-Z0-9_-]+/u', '', $slug);
             $loc = routeUrl('blog', $slug);
-            $lastmod = date("Y-m-d", strtotime($row['date']));
+            $lastmod = date("Y-m-d", strtotime(!empty($row['last_update']) && strtotime($row['last_update']) > strtotime((string) $row['date']) ? $row['last_update'] : $row['date']));
             $title = unescapeSafe((@$_COOKIE['lang'] == "ar") ? $row['name'] : ($row['name_en'] ?? $row['name']));
             $image = !empty($row['image'])
                 ? $site['site_url'] . "files/blogs/" . $row['image']
-                : $site['site_url'] . "files/images/banner.png";
+                : (is_file(getpath() . "files/images/banner.png") ? $site['site_url'] . "files/images/banner.png" : '');
 
             $urls[] = [
                 'loc' => $loc,
@@ -104,7 +104,7 @@ if (moduleEnabled('services')) {
             $title = unescapeSafe((@$_COOKIE['lang'] == "ar") ? $row['name'] : ($row['name_en'] ?? $row['name']));
             $image = !empty($row['image'])
                 ? $site['site_url'] . "files/services/" . $row['image']
-                : $site['site_url'] . "files/images/banner.png";
+                : (is_file(getpath() . "files/images/banner.png") ? $site['site_url'] . "files/images/banner.png" : '');
 
             $urls[] = [
                 'loc' => $loc,
@@ -131,7 +131,7 @@ if (moduleEnabled('portfolio')) {
             $title = unescapeSafe((@$_COOKIE['lang'] == "ar") ? $row['name'] : ($row['name_en'] ?? $row['name']));
             $image = !empty($row['image'])
                 ? $site['site_url'] . "files/portfolio/" . $row['image']
-                : $site['site_url'] . "files/images/banner.png";
+                : (is_file(getpath() . "files/images/banner.png") ? $site['site_url'] . "files/images/banner.png" : '');
 
             $urls[] = [
                 'loc' => $loc,
@@ -194,21 +194,29 @@ if (is_dir($landingDir)) {
     }
 }
 
+// كل رابط بنسختيه (الإنجليزية بلا معامل، والعربية ?lang=ar — نفس قاعدة canonical بالقوالب)
+// مع وسوم hreflang البديلة، فقط حين يكون الموقع بلغتين.
+$bilingual = (($site['language_mode'] ?? 'both') === 'both');
+$xml = function ($v) { return htmlspecialchars((string) $v, ENT_XML1 | ENT_QUOTES, 'UTF-8'); };
+$withLang = function ($u, $l) { return $l === 'ar' ? $u . (strpos($u, '?') === false ? '?' : '&') . 'lang=ar' : $u; };
 foreach ($urls as $url) {
-    echo '<url>';
-    echo '<loc>' . htmlspecialchars($url['loc']) . '</loc>';
-    echo '<lastmod>' . $url['lastmod'] . '</lastmod>';
-    echo '<changefreq>' . $url['changefreq'] . '</changefreq>';
-    echo '<priority>' . $url['priority'] . '</priority>';
-
-    if (!empty($url['image'])) {
-        echo '<image:image>';
-        echo '<image:loc>' . htmlspecialchars($url['image']) . '</image:loc>';
-        echo '<image:title>' . htmlspecialchars($url['image_title']) . '</image:title>';
-        echo '</image:image>';
+    $variants = $bilingual ? ['en', 'ar'] : [''];
+    foreach ($variants as $variant) {
+        echo '<url>';
+        echo '<loc>' . $xml($variant === '' ? $url['loc'] : $withLang($url['loc'], $variant)) . '</loc>';
+        if ($bilingual) {
+            echo '<xhtml:link rel="alternate" hreflang="en" href="' . $xml($url['loc']) . '"/>';
+            echo '<xhtml:link rel="alternate" hreflang="ar" href="' . $xml($withLang($url['loc'], 'ar')) . '"/>';
+            echo '<xhtml:link rel="alternate" hreflang="x-default" href="' . $xml($url['loc']) . '"/>';
+        }
+        echo '<lastmod>' . $xml($url['lastmod']) . '</lastmod>';
+        echo '<changefreq>' . $xml($url['changefreq']) . '</changefreq>';
+        echo '<priority>' . $xml($url['priority']) . '</priority>';
+        if (!empty($url['image'])) {
+            echo '<image:image><image:loc>' . $xml($url['image']) . '</image:loc></image:image>';
+        }
+        echo '</url>';
     }
-
-    echo '</url>';
 }
 
 echo '</urlset>';

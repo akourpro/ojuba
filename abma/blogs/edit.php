@@ -1,6 +1,7 @@
 <?php
 defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/autoload.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
 $id = numer($_GET['id']);
+blogToolsEnsure();
 dbSelect("blogs", "*", "WHERE id = ? LIMIT 1", [$id]);
 if ($countrows == 0) {
     sweet("error", "خطأ", "المقالة غير موجودة", "blogs");
@@ -30,9 +31,20 @@ if (isset($_POST['submit'])) {
     }
     if (!empty($status) and $status != "") {
         $slug = blogUniqueSlug($slug, [$name, $name_en], $id);
+        [$status, $publishAt] = blogsResolveSchedule($status, $_POST['publish_at'] ?? '', $_POST['publish_tz'] ?? null);
+        blogRevisionSave($page, ['name' => $name, 'name_en' => $name_en, 'description' => $description, 'description_en' => $description_en, 'tags' => $tags, 'tags_en' => $tags_en]);
         {
-            $columns = "name = ?, name_en = ?, description = ?, description_en = ?, slug = ?, status = ?, tags = ?, tags_en = ?, category = ?";
-            $values = [$name, $name_en, $description, $description_en, $slug, $status, $tags, $tags_en, $category];
+            $columns = "name = ?, name_en = ?, description = ?, description_en = ?, slug = ?, status = ?, tags = ?, tags_en = ?, category = ?, last_update = ?";
+            $values = [$name, $name_en, $description, $description_en, $slug, $status, $tags, $tags_en, $category, date('Y-m-d H:i:s')];
+            if (blogsPublishAtColumnExists()) {
+                $columns .= ", publish_at = ?";
+                $values[] = $publishAt;
+                // نشر مقال كان مجدولاً يدوياً قبل موعده: تاريخه = الآن
+                if ($status === 'active' && ($page['status'] ?? '') === 'scheduled') {
+                    $columns .= ", date = ?";
+                    $values[] = date('Y-m-d H:i:s');
+                }
+            }
             if (blogsFeaturedColumnExists()) {
                 $featured = isset($_POST['featured']) ? 1 : 0;
                 $columns .= ", featured = ?";
@@ -75,10 +87,11 @@ if (isset($_POST['submit'])) {
                     dbUpdate("blogs", "image_en = ?", [null, $id], "WHERE id = ? LIMIT 1");
                 }
             }
+            blogsScheduleRefresh();
             if (function_exists('do_action')) {
                 do_action('ojuba_blog_saved', $id, false);
             }
-            sweet("success", "نجاح", "تم تعديل المقالة بنجاح", "blogs");
+            sweet("success", "نجاح", $status === 'scheduled' ? ('تمت جدولة المقالة للنشر ' . blogsScheduleIn($publishAt)) : "تم تعديل المقالة بنجاح", "blogs");
             die();
         }
     }
@@ -145,11 +158,19 @@ if (isset($_POST['submit'])) {
                     <div class="oj-pbox-h"><i class="mdi mdi-send-outline"></i> النشر</div>
                     <div class="form-floating form-floating-outline">
                         <select class="form-select" name="status" id="status">
-                            <option value="active" <?php if ($page['status'] == "active") echo "selected" ?>>مفعل</option>
-                            <option value="disabled" <?php if ($page['status'] == "disabled") echo "selected" ?>>مخفي</option>
+                            <option value="active" <?php if ($page['status'] == "active") echo "selected" ?>>منشور</option>
+                            <option value="disabled" <?php if ($page['status'] == "disabled") echo "selected" ?>>مسودة (مخفي)</option>
+                            <?php if (blogsPublishAtColumnExists()): ?><option value="scheduled" <?php if ($page['status'] == "scheduled") echo "selected" ?>>مجدول</option><?php endif; ?>
                         </select>
                         <label>الحالة</label>
                     </div>
+                    <?php if (blogsPublishAtColumnExists()): ?>
+                    <div class="form-floating form-floating-outline mt-3 oj-schedule" data-oj-schedule>
+                        <input type="datetime-local" class="form-control" name="publish_at" id="publishAt" value="" data-ts="<?php echo !empty($page['publish_at']) ? (int) strtotime($page['publish_at']) : '' ?>">
+                        <input type="hidden" name="publish_tz" value="">
+                        <label>موعد النشر</label>
+                    </div>
+                    <?php endif; ?>
                     <?php if (blogsFeaturedColumnExists()): ?>
                     <div class="form-check form-switch mt-3 mb-0">
                         <input class="form-check-input" type="checkbox" role="switch" name="featured" id="featuredSwitch" <?php if (!empty($page['featured'])) echo 'checked'; ?>>
@@ -162,6 +183,10 @@ if (isset($_POST['submit'])) {
                         <button type="submit" name="preview" class="btn btn-outline-secondary" formaction="../preview-post" formtarget="_blank" formnovalidate><i class="mdi mdi-eye-outline"></i> معاينة</button>
                         <button type="submit" name="submit" class="btn btn-primary waves-effect waves-light"><i class="mdi mdi-content-save-outline"></i> تحديث المقالة</button>
                     </div>
+                </div>
+                <div class="oj-pbox" id="ojRevBox" data-blog="<?php echo (int) $id ?>">
+                    <div class="oj-pbox-h"><i class="mdi mdi-history"></i> المراجعات</div>
+                    <div class="oj-rev-list small text-muted">تُحفظ نسخة من المقال قبل كل تعديل.</div>
                 </div>
                 <div class="oj-pbox">
                     <div class="oj-pbox-h"><i class="mdi mdi-shape-outline"></i> التصنيف</div>
@@ -258,3 +283,5 @@ if (isset($_POST['submit'])) {
 <script src="js/editor.js?v=3"></script>
 <script src="js/blogs.js?v=2"></script>
 <script src="js/quick-category.js?v=1"></script>
+<script src="js/blog-tools.js?v=1"></script>
+<script src="js/seo-box.js?v=1"></script>

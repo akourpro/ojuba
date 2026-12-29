@@ -26,7 +26,8 @@
             <tbody>
                 <?php
                 $featuredEnabled = blogsFeaturedColumnExists();
-                dbSelect("blogs", "id, name, name_en, slug, status" . ($featuredEnabled ? ", featured" : ""), "ORDER BY id DESC");
+                $__pa = blogsPublishAtColumnExists();
+                dbSelect("blogs", "id, name, name_en, slug, status" . ($featuredEnabled ? ", featured" : "") . ($__pa ? ", publish_at" : ""), "ORDER BY id DESC");
                 foreach ($rows as $row) {
                     $featuredBadge = ($featuredEnabled && !empty($row['featured'])) ? ' <span class="badge bg-label-danger">مميّز/عاجل</span>' : '';
 
@@ -35,7 +36,7 @@
                         <td>' . $row['id'] . '</td>
                         <td>' . $row['name'] . '<br>' . $row['name_en'] . $featuredBadge . '</td>
                         <td>' . $row['slug'] . '</td>
-                        <td>' . $row['status'] . '</td>
+                        <td>' . $row['status'] . (($row['status'] === 'scheduled' && !empty($row['publish_at'])) ? '<br>' . blogsScheduleIn($row['publish_at']) : '') . '</td>
                         <td>
                             <div class="dropdown">
                                 <button class="btn btn-sm btn-primary dropdown-toggle" type="button" id="dropdownMenuButton" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">اجراء</button>

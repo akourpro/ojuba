@@ -201,6 +201,61 @@ $ojKpis = [
     </div>
 </section>
 
+<?php
+// ===== قائمة «ابدأ هنا» للمالك: خطوات الإعداد الأساسية، تختفي حين تكتمل أو عند إخفائها =====
+if (isOwner()) {
+    if (isset($_GET['setup_dismiss'])) { saveSetting('setup_dismissed', '1'); $site['setup_dismissed'] = '1'; }
+    if (isset($_GET['setup_show'])) { saveSetting('setup_dismissed', '0'); $site['setup_dismissed'] = '0'; }
+}
+if (isOwner() && (string) ($site['setup_dismissed'] ?? '0') !== '1'):
+    $imgDir = getpath() . 'files/images/';
+    $hasLogo = !empty($site['logo']) && $site['logo'] !== 'ojuba-logo.png' && is_file($imgDir . $site['logo']);
+    dbSelect("pages", "id", "LIMIT 1"); $hasPages = $countrows > 0;
+    $hasContent = $totalBlogs > 0 || $totalServices > 0 || $totalPortfolio > 0 || $hasPages;
+    $hasSocial = false;
+    foreach (['facebook', 'twitter', 'instagram', 'linkedin', 'youtube', 'snapchat', 'tiktok', 'whatsapp_number'] as $__s) { if (!empty($site[$__s])) { $hasSocial = true; break; } }
+    $me2fa = false;
+    if (adminsTotpColumnsExist() && !empty($_SESSION['user_id'])) { dbSelect("admins", "totp_enabled", "WHERE id = ? LIMIT 1", [(int) $_SESSION['user_id']]); $me2fa = !empty($rows[0]['totp_enabled']); }
+    $setupSteps = [
+        ['mdi-card-text-outline', 'اسم الموقع ووصفه', 'يظهران في نتائج البحث وعند مشاركة الروابط.', 'settings#sec-1', trim(strip_tags((string) ($site['description'] ?? $site['description_en'] ?? ''))) !== ''],
+        ['mdi-image-filter-center-focus', 'شعار الموقع', 'ارفع شعارك بدل شعار أُعجوبة الافتراضي.', 'settings#sec-5', $hasLogo],
+        ['mdi-palette-swatch-outline', 'قالب يناسب نشاطك', 'اختر من القوالب المثبّتة أو من متجر القوالب، وعاينه على محتواك.', 'templates', ($site['theme'] ?? 'default') !== 'default' || !empty($site['theme_custom_default'])],
+        ['mdi-file-document-edit-outline', 'أول محتوى', 'أضف صفحة «من نحن» أو مقالاً أو خدمة.', moduleEnabled('blogs') ? 'blogs/new' : 'pages/new', $hasContent],
+        ['mdi-image-outline', 'صورة المشاركة الافتراضية', 'تظهر عند مشاركة الصفحات التي لا تملك صورة.', 'settings#sec-4', is_file($imgDir . 'banner.png')],
+        ['mdi-share-variant-outline', 'حسابات التواصل', 'أضف واتساب وحسابات التواصل لتظهر في الموقع.', 'settings#sec-2', $hasSocial],
+        ['mdi-email-fast-outline', 'بريد الموقع (SMTP)', 'لإرسال رسائل النماذج والنشرة البريدية بثقة.', 'settings#sec-3', trim((string) ($site['smtp_host'] ?? '')) !== ''],
+        ['mdi-shield-key-outline', 'التحقق بخطوتين', 'حماية إضافية لحسابك في لوحة التحكم.', 'account', $me2fa],
+    ];
+    $setupDone = count(array_filter($setupSteps, function ($x) { return $x[4]; }));
+    $setupTotal = count($setupSteps);
+    if ($setupDone < $setupTotal):
+        $setupPct = (int) round($setupDone / $setupTotal * 100);
+?>
+<section class="card oj-setup mb-4" data-oj-raw>
+    <div class="card-body">
+        <div class="oj-setup-head">
+            <div>
+                <h5 class="mb-1"><i class="mdi mdi-rocket-launch-outline"></i> ابدأ هنا: جهّز موقعك</h5>
+                <p class="text-muted mb-0">أكملت <?php echo $setupDone; ?> من <?php echo $setupTotal; ?> خطوات.</p>
+            </div>
+            <div class="oj-setup-meter"><span style="width:<?php echo $setupPct; ?>%"></span></div>
+            <a class="btn btn-sm btn-outline-secondary" href="?setup_dismiss=1"><i class="mdi mdi-eye-off-outline"></i> إخفاء</a>
+        </div>
+        <ul class="oj-setup-list">
+            <?php foreach ($setupSteps as $st): ?>
+            <li class="<?php echo $st[4] ? 'is-done' : ''; ?>">
+                <a href="<?php echo h($st[3]); ?>">
+                    <span class="oj-setup-ic"><i class="mdi <?php echo $st[4] ? 'mdi-check' : h($st[0]); ?>"></i></span>
+                    <span class="oj-setup-tx"><b><?php echo h($st[1]); ?></b><small><?php echo h($st[2]); ?></small></span>
+                    <?php if (!$st[4]): ?><i class="mdi mdi-chevron-left oj-setup-go"></i><?php endif; ?>
+                </a>
+            </li>
+            <?php endforeach; ?>
+        </ul>
+    </div>
+</section>
+<?php endif; endif; ?>
+
 <div class="oj-stats mb-4">
     <?php foreach ($ojKpis as $k): if (!$k[6]) continue; ?>
     <a class="oj-stat oj-c-<?php echo $k[5]; ?>" href="<?php echo $k[3]; ?>">
