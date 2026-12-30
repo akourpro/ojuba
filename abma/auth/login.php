@@ -1,5 +1,11 @@
 <?php
 defined('OJUBA_BOOT') || require_once dirname(__DIR__) . '/minimal.php'; // بوتستراب صريح (لا يعتمد على .htaccess/.user.ini)
+if (function_exists('adminI18nStart')) {
+    adminLangHandleSwitch(0);
+    adminI18nStart();
+}
+$ojEn = function_exists('adminLang') && adminLang() === 'en';
+$ojCss = $ojEn ? '../assets/vendor/css/' : '../assets/vendor/css/rtl/';
 if (login_check_admin()) {
     echo "<meta http-equiv='Refresh' content='0 url=../dashboard'>";
     exit;
@@ -49,7 +55,7 @@ if (isset($_POST['verify_2fa']) && $pending2faId) {
 ?>
 <!DOCTYPE html>
 
-<html lang="ar" class="light-style" dir="rtl" data-theme="theme-default" data-assets-path="../assets/">
+<html lang="<?php echo $ojEn ? 'en' : 'ar'; ?>" class="light-style" dir="<?php echo $ojEn ? 'ltr' : 'rtl'; ?>" data-theme="theme-default" data-assets-path="../assets/">
 
 <head>
     <meta charset="utf-8" />
@@ -73,12 +79,12 @@ if (isset($_POST['verify_2fa']) && $pending2faId) {
 
     <link rel="stylesheet" href="../assets/vendor/libs/node-waves/node-waves.css" />
 
-    <link rel="stylesheet" href="../assets/vendor/css/rtl/core.css" class="template-customizer-core-css" />
-    <link rel="stylesheet" href="../assets/vendor/css/rtl/theme-ojuba.css" class="template-customizer-theme-css" />
+    <link rel="stylesheet" href="<?php echo $ojCss; ?>core.css" class="template-customizer-core-css" />
+    <link rel="stylesheet" href="<?php echo $ojCss; ?>theme-ojuba.css" class="template-customizer-theme-css" />
     <script>
         if (window.__ojTheme === 'dark') {
-            document.querySelector('.template-customizer-core-css').href = '../assets/vendor/css/rtl/core-dark.css';
-            document.querySelector('.template-customizer-theme-css').href = '../assets/vendor/css/rtl/theme-ojuba-dark.css';
+            document.querySelector('.template-customizer-core-css').href = '<?php echo $ojCss; ?>core-dark.css';
+            document.querySelector('.template-customizer-theme-css').href = '<?php echo $ojCss; ?>theme-ojuba-dark.css';
         }
     </script>
     <link rel="stylesheet" href="../assets/css/demo.css" />
@@ -87,11 +93,14 @@ if (isset($_POST['verify_2fa']) && $pending2faId) {
     <link rel="stylesheet" href="../assets/vendor/libs/typeahead-js/typeahead.css" />
     <link rel="stylesheet" href="../assets/vendor/libs/bootstrap-maxlength/bootstrap-maxlength.css" />
 
+    <?php if ($ojEn): ?><script src="../assets/js/i18n-en.js?v=<?php echo @filemtime(dirname(__DIR__) . '/assets/js/i18n-en.js'); ?>"></script>
+    <?php if ($ojX = adminI18nExtra()): ?><script data-oj-noi18n>Object.assign(window.OJ_I18N, <?php echo json_encode($ojX, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG); ?>);</script><?php endif; ?>
+    <script src="../assets/js/ojuba-i18n.js?v=4"></script><?php endif; ?>
     <script src="../assets/vendor/libs/jquery/jquery.js"></script>
     <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon-32.png" />
     <link rel="icon" href="../assets/img/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png" />
-    <link rel="stylesheet" href="../assets/css/ojuba-admin.css?v=43" />
+    <link rel="stylesheet" href="../assets/css/ojuba-admin.css?v=44" />
 
     <script src="../assets/vendor/js/helpers.js"></script>
     <script src="../assets/js/config.js"></script>
@@ -121,6 +130,7 @@ if (isset($_POST['verify_2fa']) && $pending2faId) {
 
         <section class="oj-auth-main">
             <div class="oj-auth-card">
+                <a class="oj-auth-lang" href="<?php echo htmlspecialchars(adminLangSwitchUrl($ojEn ? 'ar' : 'en'), ENT_QUOTES, 'UTF-8'); ?>" data-oj-noi18n><i class="mdi mdi-translate"></i><span data-oj-noi18n> <?php echo $ojEn ? 'العربية' : 'English'; ?></span></a>
                 <a class="oj-auth-logo" href="../../">
                     <?php if (!empty($site['logo'])): ?><img src="../../files/images/<?php echo $site['logo']; ?>" alt="<?php echo htmlspecialchars($site['name'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"><?php endif; ?>
                 </a>

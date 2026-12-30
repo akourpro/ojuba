@@ -988,3 +988,11 @@ html[data-theme=dark] .oj-serp-url,html[data-theme=dark] .oj-serp-d,.dark-style 
 .oj-perms-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:.35rem .8rem}
 .oj-perms-list .form-check{margin:0}
 .oj-health-sum span{font-size:.82rem;color:var(--bs-body-color);opacity:.75}
+
+.oj-auth-card { position: relative; }
+.oj-auth-lang { position: absolute; inset-block-start: 16px; inset-inline-end: 18px; display: inline-flex; align-items: center; gap: 4px; font-size: .82rem; font-weight: 600; color: var(--oj-muted, #6b6785); text-decoration: none; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--oj-line); }
+.oj-auth-lang:hover { color: var(--oj-primary, #603cf7); border-color: currentColor; }
+.oj-lang-btn b { font-size: .78rem; font-weight: 800; letter-spacing: .02em; line-height: 1; }
+html[lang="en"] body.oj-body { font-family: "Tajawal", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+[dir="ltr"] .oj-drop-all i.mdi-arrow-left,
+[dir="ltr"] .oj-ph-back i.mdi-arrow-right { transform: scaleX(-1); }

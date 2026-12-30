@@ -6,7 +6,7 @@
   function setTopTitle() {
     var el = document.getElementById('ojTitle');
     if (!el) return;
-    var t = (document.title || '').replace(/\s*·\s*لوحة التحكم\s*$/, '').trim();
+    var t = (document.title || '').replace(/\s*·\s*(لوحة التحكم|Dashboard)\s*$/, '').trim();
     if (!t) { var a = document.querySelector('#ojNav a.active span'); t = a ? a.textContent : 'لوحة التحكم'; }
     el.textContent = t;
     document.title = t + ' · لوحة التحكم';
@@ -54,8 +54,8 @@
     html.setAttribute('data-oj-theme', theme);
     var core = document.querySelector('.template-customizer-core-css');
     var th = document.querySelector('.template-customizer-theme-css');
-    if (core) core.href = 'assets/vendor/css/rtl/' + (dark ? 'core-dark.css' : 'core.css');
-    if (th) th.href = 'assets/vendor/css/rtl/' + (dark ? 'theme-ojuba-dark.css' : 'theme-ojuba.css');
+    if (core) core.href = 'assets/vendor/css/' + (document.documentElement.dir === 'ltr' ? '' : 'rtl/') + (dark ? 'core-dark.css' : 'core.css');
+    if (th) th.href = 'assets/vendor/css/' + (document.documentElement.dir === 'ltr' ? '' : 'rtl/') + (dark ? 'theme-ojuba-dark.css' : 'theme-ojuba.css');
     try { localStorage.setItem('theme', theme); } catch (e) {}
     document.dispatchEvent(new CustomEvent('oj:theme', { detail: { theme: theme } }));
   }

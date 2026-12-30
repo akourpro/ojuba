@@ -160,7 +160,8 @@ $ojSiteName = $site['name'] ?? 'أُعجوبة';
 ?>
 <!DOCTYPE html>
 
-<html lang="ar" class="light-style" dir="rtl" data-theme="theme-default" data-assets-path="assets/">
+<?php $ojEn = function_exists('adminLang') && adminLang() === 'en'; $ojCss = $ojEn ? 'assets/vendor/css/' : 'assets/vendor/css/rtl/'; ?>
+<html lang="<?php echo $ojEn ? 'en' : 'ar'; ?>" class="light-style" dir="<?php echo $ojEn ? 'ltr' : 'rtl'; ?>" data-theme="theme-default" data-assets-path="assets/">
 
 <head>
     <meta charset="utf-8" />
@@ -186,12 +187,12 @@ $ojSiteName = $site['name'] ?? 'أُعجوبة';
     <link rel="stylesheet" href="assets/vendor/fonts/flag-icons.css" />
     <link rel="stylesheet" href="assets/vendor/libs/node-waves/node-waves.css" />
 
-    <link rel="stylesheet" href="assets/vendor/css/rtl/core.css" class="template-customizer-core-css" />
-    <link rel="stylesheet" href="assets/vendor/css/rtl/theme-ojuba.css" class="template-customizer-theme-css" />
+    <link rel="stylesheet" href="<?php echo $ojCss; ?>core.css" class="template-customizer-core-css" />
+    <link rel="stylesheet" href="<?php echo $ojCss; ?>theme-ojuba.css" class="template-customizer-theme-css" />
     <script>
         if (window.__ojTheme === 'dark') {
-            document.querySelector('.template-customizer-core-css').href = 'assets/vendor/css/rtl/core-dark.css';
-            document.querySelector('.template-customizer-theme-css').href = 'assets/vendor/css/rtl/theme-ojuba-dark.css';
+            document.querySelector('.template-customizer-core-css').href = '<?php echo $ojCss; ?>core-dark.css';
+            document.querySelector('.template-customizer-theme-css').href = '<?php echo $ojCss; ?>theme-ojuba-dark.css';
         }
     </script>
 
@@ -204,8 +205,11 @@ $ojSiteName = $site['name'] ?? 'أُعجوبة';
     <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png" />
     <link rel="icon" href="assets/img/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png" />
-    <link rel="stylesheet" href="assets/css/ojuba-admin.css?v=43" />
+    <link rel="stylesheet" href="assets/css/ojuba-admin.css?v=44" />
 
+    <?php if ($ojEn): ?><script src="assets/js/i18n-en.js?v=<?php echo @filemtime(__DIR__ . '/assets/js/i18n-en.js'); ?>"></script>
+    <?php if ($ojX = adminI18nExtra()): ?><script data-oj-noi18n>Object.assign(window.OJ_I18N, <?php echo json_encode($ojX, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG); ?>);</script><?php endif; ?>
+    <script src="assets/js/ojuba-i18n.js?v=4"></script><?php endif; ?>
     <script src="assets/vendor/libs/jquery/jquery.js"></script>
     <script src="assets/js/ojuba-pjax-guard.js?v=1"></script>
     <script src="js/csrf-header.js"></script>
@@ -305,6 +309,7 @@ $ojSiteName = $site['name'] ?? 'أُعجوبة';
                 <div class="oj-top-actions">
                     <button class="oj-icon-btn d-none d-md-grid" type="button" data-oj-palette title="بحث سريع (Ctrl K)" aria-label="بحث سريع"><i class="mdi mdi-magnify"></i></button>
                     <a class="oj-icon-btn" href="../" target="_blank" rel="noopener" title="عرض الموقع" aria-label="عرض الموقع"><i class="mdi mdi-open-in-new"></i></a>
+                    <a class="oj-icon-btn oj-lang-btn" href="<?php echo htmlspecialchars(adminLangSwitchUrl($ojEn ? 'ar' : 'en'), ENT_QUOTES, 'UTF-8'); ?>" data-no-pjax data-oj-noi18n title="<?php echo $ojEn ? 'العربية' : 'English'; ?>" aria-label="<?php echo $ojEn ? 'العربية' : 'English'; ?>"><b><?php echo $ojEn ? 'ع' : 'EN'; ?></b></a>
                     <button class="oj-icon-btn oj-theme-btn" type="button" id="theme-toggle" title="الوضع الفاتح / الداكن" aria-label="تبديل المظهر"><i class="mdi mdi-weather-night"></i><i class="mdi mdi-white-balance-sunny"></i></button>
 
                     <div class="dropdown">
@@ -338,6 +343,7 @@ $ojSiteName = $site['name'] ?? 'أُعجوبة';
                         </button>
                         <div class="dropdown-menu dropdown-menu-end oj-drop">
                             <a class="dropdown-item" href="account"><i class="mdi mdi-account-outline"></i> حسابي</a>
+                            <a class="dropdown-item" href="<?php echo htmlspecialchars(adminLangSwitchUrl($ojEn ? 'ar' : 'en'), ENT_QUOTES, 'UTF-8'); ?>" data-no-pjax data-oj-noi18n><i class="mdi mdi-translate"></i><span data-oj-noi18n> <?php echo $ojEn ? 'العربية' : 'English'; ?></span></a>
                             <?php if ($ojOwner): ?><a class="dropdown-item" href="settings"><i class="mdi mdi-cog-outline"></i> إعدادات الموقع</a><?php endif; ?>
                             <div class="dropdown-divider"></div>
                             <a class="dropdown-item text-danger" href="auth/logout"><i class="mdi mdi-logout"></i> تسجيل الخروج</a>

@@ -7,6 +7,7 @@ include_once __DIR__ . '/themes.php'; // فحص/تثبيت القوالب + مت
 include_once __DIR__ . '/customize.php'; // محرّر ألوان وخطوط القوالب (دوال فقط)
 include_once __DIR__ . '/ai.php'; // ترجمة المحتوى بالذكاء الاصطناعي (دوال فقط)
 include_once __DIR__ . '/admin-perms.php'; // صلاحيات المحرّر والموافقة قبل النشر (دوال فقط)
+include_once __DIR__ . '/admin-i18n.php'; // لغة واجهة لوحة التحكم عربي/English (دوال فقط)
 include_once __DIR__ . '/content-tools.php'; // التحويلات والمراجعات والسلة والتكرار لكل المحتوى (دوال فقط)
 include_once __DIR__ . '/media-tools.php'; // النص البديل وغير المستخدم وتحويل WebP لمكتبة الوسائط (دوال فقط)
 include_once __DIR__ . '/blog-tools.php'; // جدولة المقالات + المراجعات (دوال فقط)

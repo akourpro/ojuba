@@ -49,7 +49,7 @@
         var cl = h4.cloneNode(true); var s2 = $q('span', cl); if (s2) s2.remove();
         sub = txt(cl);
 
-        if (!sub || /^(عرض الكل|الكل|القائمة|عرض|جميع العناصر)$/.test(sub)) { title = crumb; sub = ''; }
+        if (!sub || /^(عرض الكل|الكل|القائمة|عرض|جميع العناصر|view all|all|list|view|all items)$/i.test(sub)) { title = crumb; sub = ''; }
         else { title = sub; sub = ''; }
       } else { title = txt(h4); }
 
@@ -71,7 +71,7 @@
       title = txt(ch);
       crumb = nav ? nav.label : '';
 
-      if (nav && /^(إضافة جديد|اضافة جديد|إضافة|تعديل|انشاء|إنشاء)$/.test(title)) title = title + ' · ' + nav.label;
+      if (nav && /^(إضافة جديد|اضافة جديد|إضافة|تعديل|انشاء|إنشاء|add new|add|edit|create)$/i.test(title)) title = title + ' · ' + nav.label;
       var ci = title.indexOf(':');
       if (ci > 2 && ci < title.length - 1) { desc = title.slice(ci + 1).trim(); title = title.slice(0, ci).trim(); }
       if (crumb === title) crumb = '';
@@ -121,7 +121,7 @@
       var heads = $qa('thead th', tb).map(txt);
       var statusCols = [], idCol = -1, actCol = -1;
       heads.forEach(function (h, i) {
-        if (/^(الحالة|الحاله|status|الدور|الصلاحية|حالة المباراة)$/i.test(h)) statusCols.push(i);
+        if (/^(الحالة|الحاله|status|الدور|الصلاحية|حالة المباراة|role|match status)$/i.test(h)) statusCols.push(i);
         if (h === '#' || /^id$/i.test(h)) idCol = i;
         if (/^(اجراء|إجراء|الإجراءات|اجراءات|إجراءات|actions?)$/i.test(h)) actCol = i;
       });
@@ -260,9 +260,9 @@
       if (s.classList.contains('oj-tag')) return;
       var t = txt(s).replace(/[()]/g, '').trim();
       s.classList.add('oj-tag');
-      if (/^(عربي|عربى|ar)$/i.test(t)) s.classList.add('is-ar');
-      else if (/^(انجليزي|إنجليزي|انكليزي|en)$/i.test(t)) s.classList.add('is-en');
-      else if (/اختياري/.test(t)) s.classList.add('is-opt');
+      if (/^(عربي|عربى|ar|\(?arabic\)?)$/i.test(t)) s.classList.add('is-ar');
+      else if (/^(انجليزي|إنجليزي|انكليزي|en|\(?english\)?)$/i.test(t)) s.classList.add('is-en');
+      else if (/اختياري|optional/i.test(t)) s.classList.add('is-opt');
       else s.classList.add('is-note');
     });
   }

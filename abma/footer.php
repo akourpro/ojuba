@@ -3,7 +3,7 @@
                 <script>if (window.OJ) OJ.ctx = false; /* نهاية سكربتات الصفحة — ما بعدها غلاف ثابت */</script>
 
                 <footer class="oj-foot">
-                    <span>© <?php echo date('Y'); ?> أُعجوبة — لوحة تحكم <?php echo htmlspecialchars($site['name'] ?? '', ENT_QUOTES, 'UTF-8'); ?></span>
+                    <span>© <?php echo date('Y'); ?> أُعجوبة — <span>لوحة تحكم</span> <bdi data-oj-noi18n><?php echo htmlspecialchars($site['name'] ?? '', ENT_QUOTES, 'UTF-8'); ?></bdi></span>
                     <span>صنع بكل <i class="mdi mdi-heart text-danger"></i> بواسطة <a href="https://akour.sy" target="_blank" rel="noopener">محمد عكور</a></span>
                 </footer>
             </main>
@@ -32,8 +32,8 @@
 
 <script src="assets/js/main.js"></script>
 <script src="js/media-picker.js?v=2"></script>
-<script src="assets/js/ojuba-admin.js?v=9"></script>
-<script src="assets/js/ojuba-ui.js?v=10"></script>
+<script src="assets/js/ojuba-admin.js?v=10"></script>
+<script src="assets/js/ojuba-ui.js?v=11"></script>
 <script src="assets/js/content-bulk.js?v=1"></script>
 <?php if (function_exists('aiEnabled') && aiEnabled() && ($site['language_mode'] ?? 'both') === 'both'): ?>
 <script src="js/ai-translate.js?v=1"></script>

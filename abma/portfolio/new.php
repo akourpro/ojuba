@@ -181,7 +181,7 @@ if (isset($_POST['submit'])) {
 <script>
   $('.select2').select2();
 </script>
-<script src="js/editor.js?v=3"></script>
+<script src="js/editor.js?v=4"></script>
 <script src="js/portfolio.js?v=2"></script>
 <script>
   (function () {

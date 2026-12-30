@@ -9,7 +9,7 @@ $(document).ready(function () {
       if ($c.length === 1 && cols > 1) $(this).remove();
     });
     $t.DataTable({
-      language: {
+      language: document.documentElement.lang === "en" ? {} : {
         url: "../js/ar.json",
       },
     });

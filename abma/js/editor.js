@@ -96,7 +96,7 @@
         }
 
         $el.summernote({
-            lang: 'ar-AR',
+            lang: document.documentElement.lang === 'en' ? 'en-US' : 'ar-AR',
             placeholder: $el.attr('placeholder') || 'اكتب المحتوى هنا…',
             minHeight: 260,
             maxHeight: null,

@@ -176,7 +176,7 @@ if (isset($_POST['submit'])) {
   </form>
 </div>
 
-<script src="js/editor.js?v=3"></script>
+<script src="js/editor.js?v=4"></script>
 <script src="js/team.js"></script>
 <script>
   function previewSelectedImage(event) {

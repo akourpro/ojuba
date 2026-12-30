@@ -34,6 +34,12 @@ if (!login_check_admin()) {
     exit;
 }
 
+// لغة واجهة لوحة التحكم (عربي/English) — ?oj_lang= يبدّلها ويحفظها للحساب
+if (function_exists('adminI18nStart')) {
+	adminLangHandleSwitch((int) ($_SESSION['user_id'] ?? 0));
+	adminI18nStart();
+}
+
 require_once $__ojubaRoot . '/includes/csrf.php';
 $csrf = new CSRF_Protect("_csrf", "OJUBA-abma");
 
