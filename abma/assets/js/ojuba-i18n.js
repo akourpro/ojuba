@@ -9,13 +9,13 @@
   var NUM = /\d+(?:[.,:]\d+)*/g;
   Object.keys(D).forEach(function (k) { var n = norm(k); dict[n] = D[k]; if (n.indexOf('#') > -1) tpl[n] = D[k]; });
 
+  var SLOT = /«([^»]{1,80})»|\d+(?:[.,:]\d+)*/g;
   function byTpl(core) {
-    if (!NUM.test(core)) return null;
-    NUM.lastIndex = 0;
-    var nums = core.match(NUM), k = core.replace(NUM, '#');
-    if (tpl[k] == null) return null;
+    var vals = [];
+    var k = core.replace(SLOT, function (m0, q) { vals.push(q != null ? (dict[norm(q)] != null ? dict[norm(q)] : q) : m0); return q != null ? '«#»' : '#'; });
+    if (!vals.length || tpl[k] == null) return null;
     var i = 0;
-    return tpl[k].replace(/#/g, function () { return nums[i++] || ''; });
+    return tpl[k].replace(/#/g, function () { return vals[i++] || ''; });
   }
 
   var RUN = /[\u0621-\u064A\u064B-\u065F\u0640\u0670-\u06D3][\u0621-\u064A\u064B-\u065F\u0640\u0670-\u06D3\s\/]*[\u0621-\u064A\u064B-\u065F\u0640\u0670-\u06D3]|[\u0621-\u064A\u064B-\u065F\u0640\u0670-\u06D3]/g;

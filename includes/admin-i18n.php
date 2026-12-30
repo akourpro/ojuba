@@ -126,6 +126,25 @@ function adminI18nExtra()
 			}
 		}
 	}
+	// قاموس كل إضافة مثبّتة: plugins/{slug}/i18n/en.json + اسمها ووصفها من plugin.json (name_en/description_en)
+	$pdir = dirname(__DIR__) . '/plugins/';
+	foreach ((glob($pdir . '*', GLOB_ONLYDIR) ?: []) as $d) {
+		$f = $d . '/i18n/en.json';
+		if (is_file($f)) {
+			$j = json_decode((string) file_get_contents($f), true);
+			if (is_array($j)) {
+				foreach ($j as $k => $v) {
+					if (is_string($k) && is_string($v) && $v !== '' && !isset($x[$k])) $x[$k] = $v;
+				}
+			}
+		}
+		$m = is_file($d . '/plugin.json') ? json_decode((string) file_get_contents($d . '/plugin.json'), true) : null;
+		if (is_array($m)) {
+			foreach (['name', 'description'] as $fk) {
+				if (!empty($m[$fk]) && !empty($m[$fk . '_en']) && is_string($m[$fk]) && is_string($m[$fk . '_en'])) $x[$m[$fk]] = $m[$fk . '_en'];
+			}
+		}
+	}
 	return $x;
 }
 
@@ -171,14 +190,17 @@ function adminI18nText($text)
 	if (preg_match('/^([\s\-–—|·•:,،*]*)(.*?)([\s\-–—|·•:,،*]*)$/su', $core, $p) && $p[2] !== '' && isset($d[$p[2]])) {
 		return $m[1] . $p[1] . $d[$p[2]] . $p[3] . $m[3];
 	}
-	// قالب بأرقام: المفتاح يكتب # مكان كل رقم (مثال: «تم تحديث #»)
-	if (preg_match_all('/\d+(?:[.,:]\d+)*/', $core, $nm)) {
-		$tk = preg_replace('/\d+(?:[.,:]\d+)*/', '#', $core);
-		if (isset($d[$tk])) {
-			$i = 0;
-			$nums = $nm[0];
-			return $m[1] . preg_replace_callback('/#/', function () use (&$i, $nums) { return $nums[$i++] ?? ''; }, $d[$tk]) . $m[3];
-		}
+	// قالب بفراغات: «#» مكان أي نص بين «» و# مكان كل رقم (مثال: «تم حذف «#»» أو «تم تحديث #»)
+	$vals = [];
+	$GLOBALS['__ojI18nD'] = $d;
+	$tk = preg_replace_callback('/«([^»]{1,80})»|\d+(?:[.,:]\d+)*/u', function ($mm) use (&$vals) {
+		if (isset($mm[1]) && $mm[1] !== '') { $q = adminI18nNorm($mm[1]); $vals[] = $GLOBALS['__ojI18nD'][$q] ?? $mm[1]; return '«#»'; }
+		$vals[] = $mm[0];
+		return '#';
+	}, $core);
+	if ($vals && isset($d[$tk])) {
+		$i = 0;
+		return $m[1] . preg_replace_callback('/#/', function () use (&$i, $vals) { return $vals[$i++] ?? ''; }, $d[$tk]) . $m[3];
 	}
 	// أجزاء مفصولة بـ « — » تُترجم كل منها على حدة
 	if (preg_match('/ [—·|] /u', $core)) {

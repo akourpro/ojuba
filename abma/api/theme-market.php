@@ -38,8 +38,8 @@ if ($action === 'catalog') {
     $state = !$installed ? 'install' : (($iv === '' || version_compare((string) $t['version'], $iv, '>')) ? 'update' : 'installed');
     $list[] = [
       'slug' => $slug,
-      'name' => (string) ($t['name'] ?? $slug),
-      'description' => (string) ($t['description'] ?? ''),
+      'name' => (string) ((($ojEnL = function_exists('adminLang') && adminLang() === 'en') && !empty($t['name_en'])) ? $t['name_en'] : ($t['name'] ?? $slug)),
+      'description' => (string) (($ojEnL && !empty($t['description_en'])) ? $t['description_en'] : ($t['description'] ?? '')),
       'version' => (string) ($t['version'] ?? ''),
       'author' => (string) ($t['author'] ?? ''),
       'author_url' => (string) ($t['author_url'] ?? ''),
@@ -49,7 +49,7 @@ if ($action === 'catalog') {
       'screenshot' => preg_match('#^https?://#i', (string) ($t['screenshot'] ?? '')) ? $t['screenshot'] : '',
       'screenshots' => array_values(array_filter(array_map(function ($sh) {
         $u = is_array($sh) ? (string) ($sh['url'] ?? '') : '';
-        return preg_match('#^https://#i', $u) ? ['url' => $u, 'caption' => mb_substr((string) ($sh['caption'] ?? ''), 0, 160)] : null;
+        return preg_match('#^https://#i', $u) ? ['url' => $u, 'caption' => mb_substr((string) ((function_exists('adminLang') && adminLang() === 'en' && !empty($sh['caption_en'])) ? $sh['caption_en'] : ($sh['caption'] ?? '')), 0, 160)] : null;
       }, array_slice((array) ($t['screenshots'] ?? []), 0, 12)))),
       'size' => (int) ($t['size'] ?? 0),
       'downloads' => (int) ($t['downloads'] ?? 0),

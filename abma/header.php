@@ -102,7 +102,7 @@ $ojMenu = [
     ]],
     'system' => ['الإعدادات والنظام', [
         ['mdi-cog-outline', 'إعدادات الموقع', 'settings', ['settings_settings'], $ojOwner],
-        ['mdi-puzzle-outline', 'الإضافات', 'addons', ['addons_index'], $ojOwner],
+        ['mdi-puzzle-outline', (function_exists('adminLang') && adminLang() === 'en') ? 'Modules' : 'الإضافات', 'addons', ['addons_index'], $ojOwner],
         ['mdi-power-plug-outline', 'الإضافات البرمجية', 'plugins', ['abma_plugins'], $ojOwner, ($ojOwner && ($ojPlugUpd = count(pluginMarketUpdatesCached()))) ? (string) $ojPlugUpd : null],
         ['mdi-account-key-outline', 'المستخدمون', 'users', $ojCrud('users'), $ojOwner],
         ['mdi-history', 'سجل النشاط', 'logs', ['logs_all'], $ojOwner],
@@ -209,7 +209,7 @@ $ojSiteName = $site['name'] ?? 'أُعجوبة';
 
     <?php if ($ojEn): ?><script src="assets/js/i18n-en.js?v=<?php echo @filemtime(__DIR__ . '/assets/js/i18n-en.js'); ?>"></script>
     <?php if ($ojX = adminI18nExtra()): ?><script data-oj-noi18n>Object.assign(window.OJ_I18N, <?php echo json_encode($ojX, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG); ?>);</script><?php endif; ?>
-    <script src="assets/js/ojuba-i18n.js?v=4"></script><?php endif; ?>
+    <script src="assets/js/ojuba-i18n.js?v=6"></script><?php endif; ?>
     <script src="assets/vendor/libs/jquery/jquery.js"></script>
     <script src="assets/js/ojuba-pjax-guard.js?v=1"></script>
     <script src="js/csrf-header.js"></script>

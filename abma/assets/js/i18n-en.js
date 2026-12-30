@@ -400,6 +400,8 @@ window.OJ_I18N = {
 "ابحث بالاسم أو البريد أو النص…": "Search by name, email or text…",
 "ابحث بالبريد الإلكتروني في جميع القوائم...": "Search by email across all lists...",
 "ابحث بالبريد الإلكتروني...": "Search by email...",
+"ابحث في الإضافات…": "Search plugins…",
+"ابحث في القوالب…": "Search themes…",
 "ابدأ التحويل": "Start conversion",
 "ابدأ تجربة مجانية": "Start a free trial",
 "ابدأ من قالب": "Start from a template",

@@ -95,7 +95,7 @@ if (isset($_POST['verify_2fa']) && $pending2faId) {
 
     <?php if ($ojEn): ?><script src="../assets/js/i18n-en.js?v=<?php echo @filemtime(dirname(__DIR__) . '/assets/js/i18n-en.js'); ?>"></script>
     <?php if ($ojX = adminI18nExtra()): ?><script data-oj-noi18n>Object.assign(window.OJ_I18N, <?php echo json_encode($ojX, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG); ?>);</script><?php endif; ?>
-    <script src="../assets/js/ojuba-i18n.js?v=4"></script><?php endif; ?>
+    <script src="../assets/js/ojuba-i18n.js?v=6"></script><?php endif; ?>
     <script src="../assets/vendor/libs/jquery/jquery.js"></script>
     <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon-32.png" />
     <link rel="icon" href="../assets/img/favicon.ico" sizes="any" />
