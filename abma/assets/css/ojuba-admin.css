@@ -894,7 +894,10 @@ html.dark-style .oj-mk-badge.is-success { color: #4ade80; } html.dark-style .oj-
 .oj-mk-card { height: 100%; display: flex; flex-direction: column; border: 1px solid var(--oj-line); border-radius: var(--oj-radius); background: var(--oj-surface); overflow: hidden; transition: box-shadow .2s, transform .2s; }
 .oj-mk-card:hover { box-shadow: var(--oj-shadow); transform: translateY(-2px); }
 .oj-mk-shot { position: relative; aspect-ratio: 16 / 10; background: var(--oj-surface-2) center top / cover no-repeat; border-bottom: 1px solid var(--oj-line); cursor: pointer; }
-.oj-mk-shot .oj-mk-badge { position: absolute; top: 10px; inset-inline-start: 10px; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); backdrop-filter: blur(6px); }
+.oj-mk-shot .oj-mk-badge { position: absolute; top: 10px; inset-inline-start: 10px; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
+.oj-mk-shot .oj-mk-badge { color: #fff; border: 1px solid rgba(255, 255, 255, .35); box-shadow: 0 2px 10px rgba(0, 0, 0, .28); }
+.oj-mk-shot .oj-mk-badge.is-success { background: #15803d; } .oj-mk-shot .oj-mk-badge.is-warning { background: #b45309; } .oj-mk-shot .oj-mk-badge.is-danger { background: #b91c1c; } .oj-mk-shot .oj-mk-badge.is-info { background: var(--oj-primary); } .oj-mk-shot .oj-mk-badge.is-secondary { background: #334155; }
+html.dark-style .oj-mk-shot .oj-mk-badge { color: #fff; }
 .oj-mk-body { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 10px; flex: 1 1 auto; }
 .oj-mk-head { display: flex; align-items: flex-start; gap: 12px; }
 .oj-mk-icon { width: 48px; height: 48px; border-radius: 13px; object-fit: cover; flex: none; background: var(--oj-chip); display: inline-flex; align-items: center; justify-content: center; font-size: 24px; color: var(--oj-primary); }
@@ -996,3 +999,4 @@ html[data-theme=dark] .oj-serp-url,html[data-theme=dark] .oj-serp-d,.dark-style 
 html[lang="en"] body.oj-body { font-family: "Tajawal", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 [dir="ltr"] .oj-drop-all i.mdi-arrow-left,
 [dir="ltr"] .oj-ph-back i.mdi-arrow-right { transform: scaleX(-1); }
+.oj-foot-ver { display: inline-block; margin-inline-start: 6px; padding: 1px 8px; border-radius: 999px; background: var(--oj-chip); color: var(--oj-text-2); font-size: 11px; font-weight: 700; }

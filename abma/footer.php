@@ -3,7 +3,7 @@
                 <script>if (window.OJ) OJ.ctx = false; /* نهاية سكربتات الصفحة — ما بعدها غلاف ثابت */</script>
 
                 <footer class="oj-foot">
-                    <span>© <?php echo date('Y'); ?> أُعجوبة — <span>لوحة تحكم</span> <bdi data-oj-noi18n><?php echo htmlspecialchars($site['name'] ?? '', ENT_QUOTES, 'UTF-8'); ?></bdi></span>
+                    <span>© <?php echo date('Y'); ?> أُعجوبة — <span>لوحة تحكم</span> <bdi data-oj-noi18n><?php echo htmlspecialchars($site['name'] ?? '', ENT_QUOTES, 'UTF-8'); ?></bdi></span> <span class="oj-foot-ver" dir="ltr" data-oj-noi18n>v<?php echo htmlspecialchars(function_exists('installedVersion') ? installedVersion() : '', ENT_QUOTES, 'UTF-8'); ?></span>
                     <span>صنع بكل <i class="mdi mdi-heart text-danger"></i> بواسطة <a href="https://akour.sy" target="_blank" rel="noopener">محمد عكور</a></span>
                 </footer>
             </main>
