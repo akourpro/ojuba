@@ -91,6 +91,7 @@ function pluginRead($slug)
 		'version' => preg_replace('/[^0-9a-zA-Z.-]/', '', (string) ($j['version'] ?? '1.0.0')) ?: '1.0.0',
 		'requires' => preg_replace('/[^0-9.]/', '', (string) ($j['requires'] ?? '')),
 		'requires_php' => preg_replace('/[^0-9.]/', '', (string) ($j['requires_php'] ?? '')),
+		'depends' => pluginDependsList($j['depends'] ?? []),
 		'author' => (string) ($j['author'] ?? ''),
 		'author_url' => (string) ($j['author_url'] ?? ''),
 		'icon' => (string) ($j['icon'] ?? 'mdi-puzzle-outline'),
@@ -100,6 +101,63 @@ function pluginRead($slug)
 		'from_store' => is_array($store) && !empty($store['source']),
 		'json' => $j,
 	];
+}
+
+/** قائمة الإضافات المطلوبة (depends) بعد التنظيف */
+function pluginDependsList($v)
+{
+	if (is_string($v)) {
+		$v = preg_split('/[\s,]+/', $v);
+	}
+	return is_array($v) ? array_values(array_unique(array_filter(array_map('strval', $v), 'pluginSlugValid'))) : [];
+}
+
+/** اسم إضافة للعرض (المثبّتة أو من الفهرس المخزَّن) */
+function pluginDisplayName($slug)
+{
+	$p = pluginRead($slug);
+	if ($p) {
+		return (function_exists('adminLang') && adminLang() === 'en') ? $p['name_en'] : $p['name'];
+	}
+	return $slug;
+}
+
+/** الإضافات المطلوبة غير المفعّلة لإضافة ما */
+function pluginMissingDepends(array $p)
+{
+	$out = [];
+	foreach (pluginDependsList($p['depends'] ?? []) as $d) {
+		if ($d !== ($p['slug'] ?? '') && !pluginIsActive($d)) {
+			$out[] = $d;
+		}
+	}
+	return $out;
+}
+
+/** نص «تتطلب إضافة …» أو '' */
+function pluginDependsReason(array $p)
+{
+	$miss = pluginMissingDepends($p);
+	if (!$miss) {
+		return '';
+	}
+	$names = array_map(function ($d) {
+		return '«' . pluginDisplayName($d) . '»' . (pluginRead($d) ? '' : ' (غير مثبّتة)');
+	}, $miss);
+	return 'تتطلب تفعيل إضافة ' . implode('، ', $names) . ' أولاً';
+}
+
+/** الإضافات المفعّلة التي تعتمد على إضافة ما */
+function pluginActiveDependents($slug)
+{
+	$out = [];
+	foreach (pluginsActive() as $s) {
+		$p = pluginRead($s);
+		if ($p && in_array($slug, $p['depends'], true)) {
+			$out[] = $s;
+		}
+	}
+	return $out;
 }
 
 /** كل الإضافات المثبّتة (مرتّبة بالاسم) */
@@ -162,6 +220,9 @@ function pluginFail($slug, $message)
 		return;
 	}
 	try {
+		foreach (pluginActiveDependents($slug) as $dep) {
+			pluginFail($dep, 'عُطّلت لأن الإضافة المطلوبة «' . $slug . '» عُطّلت');
+		}
 		pluginsSetActive(array_diff(pluginsActive(), [$slug]));
 		saveSetting('plugin_error_' . $slug, date('Y-m-d H:i') . ' — ' . mb_substr((string) $message, 0, 600));
 	} catch (\Throwable $e) {
@@ -225,6 +286,26 @@ function pluginLoad($slug)
 	if (($why = pluginIncompatibleReason($p)) !== '') {
 		return ['ok' => false, 'error' => $why];
 	}
+	static $loading = [];
+	if (isset($loading[$slug])) {
+		return ['ok' => false, 'error' => 'اعتماد دائري بين الإضافات'];
+	}
+	$loading[$slug] = true;
+	foreach ($p['depends'] as $d) {
+		if ($d === $slug) {
+			continue;
+		}
+		if (!pluginIsActive($d)) {
+			unset($loading[$slug]);
+			return ['ok' => false, 'error' => pluginDependsReason($p)];
+		}
+		$rd = pluginLoad($d);
+		if (!$rd['ok']) {
+			unset($loading[$slug]);
+			return ['ok' => false, 'error' => 'تعذّر تشغيل الإضافة المطلوبة «' . $d . '»: ' . $rd['error']];
+		}
+	}
+	unset($loading[$slug]);
 	$GLOBALS['ojuba_plugins_loaded'][$slug] = $p;
 	$r = pluginIncludeFile($slug, $p['main']);
 	if (!$r['ok']) {
@@ -266,6 +347,9 @@ function pluginActivate($slug)
 	if (($why = pluginIncompatibleReason($p)) !== '') {
 		return ['ok' => false, 'error' => $why];
 	}
+	if (($why = pluginDependsReason($p)) !== '') {
+		return ['ok' => false, 'error' => $why, 'depends' => pluginMissingDepends($p)];
+	}
 	$r = pluginLoad($slug);
 	if (!$r['ok']) {
 		return ['ok' => false, 'error' => 'تعذّر تشغيل الإضافة: ' . $r['error']];
@@ -287,10 +371,18 @@ function pluginDeactivate($slug)
 	if (!pluginIsActive($slug)) {
 		return ['ok' => true];
 	}
+	$also = [];
+	foreach (pluginActiveDependents($slug) as $dep) {
+		$r = pluginDeactivate($dep);
+		$also[] = $dep;
+		foreach (($r['also'] ?? []) as $x) {
+			$also[] = $x;
+		}
+	}
 	do_action('ojuba_plugin_deactivated', $slug);
 	pluginsSetActive(array_diff(pluginsActive(), [$slug]));
-	logAction('plugin_deactivate', 'تعطيل إضافة: ' . $slug);
-	return ['ok' => true];
+	logAction('plugin_deactivate', 'تعطيل إضافة: ' . $slug . ($also ? ' (ومعها: ' . implode(', ', $also) . ')' : ''));
+	return ['ok' => true, 'also' => array_values(array_unique($also))];
 }
 
 /** حذف إضافة معطّلة: يشغّل uninstall.php ثم يحذف ملفاتها وإعداداتها plugin_{slug}_* */

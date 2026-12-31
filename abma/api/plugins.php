@@ -27,8 +27,9 @@ if ($action === 'activate') {
   $out($r['ok'] ? ['status' => true, 'message' => 'تم تفعيل الإضافة'] : ['status' => false, 'message' => $r['error']]);
 }
 if ($action === 'deactivate') {
-  pluginDeactivate($slug);
-  $out(['status' => true, 'message' => 'تم تعطيل الإضافة']);
+  $r = pluginDeactivate($slug);
+  $also = array_map('pluginDisplayName', $r['also'] ?? []);
+  $out(['status' => true, 'message' => 'تم تعطيل الإضافة' . ($also ? ' — وعُطّلت معها الإضافات المعتمدة عليها: ' . implode('، ', $also) : '')]);
 }
 if ($action === 'delete') {
   $r = pluginDelete($slug);
@@ -102,6 +103,9 @@ if ($action === 'catalog') {
       'state' => $state,
       'installed_version' => $inst['version'] ?? '',
       'active' => $inst ? pluginIsActive($s) : false,
+      'depends' => array_map(function ($d) {
+        return ['slug' => $d, 'installed' => (bool) pluginRead($d), 'active' => pluginIsActive($d)];
+      }, pluginDependsList($p['depends'] ?? [])),
       'blocking' => pluginIncompatibleReason(['requires' => $p['min_script'] ?? '', 'requires_php' => $p['min_php'] ?? '']),
     ];
   }

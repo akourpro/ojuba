@@ -60,6 +60,9 @@ $disabled = defined('OJUBA_NO_PLUGINS') && OJUBA_NO_PLUGINS;
       $on = in_array($p['slug'], $active, true);
       $err = (string) ($site['plugin_error_' . $p['slug']] ?? '');
       $why = pluginIncompatibleReason($p);
+      $dwhy = $on ? '' : pluginDependsReason($p);
+      $deps = $p['depends'];
+      $dependents = $on ? pluginActiveDependents($p['slug']) : [];
       $icon = preg_match('/^mdi-[a-z0-9-]+$/', $p['icon']) ? $p['icon'] : 'mdi-puzzle-outline';
       $iconImg = (!preg_match('/^mdi-/', $p['icon']) && preg_match('/^[a-zA-Z0-9_\/.-]+\.(png|svg|webp|jpg)$/', $p['icon']) && is_file($p['dir'] . '/' . $p['icon'])) ? plugin_url($p['slug'], $p['icon']) : '';
     ?>
@@ -82,15 +85,18 @@ $disabled = defined('OJUBA_NO_PLUGINS') && OJUBA_NO_PLUGINS;
           <?php if ($p['description']): ?><p class="small mb-0"><?php echo $h($p['description']) ?></p><?php endif; ?>
           <?php if ($err !== '' && !$on): ?><div class="alert alert-danger small mb-0 py-2"><i class="mdi mdi-alert-octagon-outline"></i> عُطّلت تلقائياً بسبب خطأ: <span dir="ltr" class="d-block text-break"><?php echo $h($err) ?></span></div><?php endif; ?>
           <?php if ($why !== ''): ?><div class="alert alert-warning small mb-0 py-2"><i class="mdi mdi-alert-outline"></i> <?php echo $h($why) ?></div><?php endif; ?>
+          <?php if ($dwhy !== ''): ?><div class="alert alert-warning small mb-0 py-2"><i class="mdi mdi-link-variant"></i> <?php echo $h($dwhy) ?></div>
+          <?php elseif ($deps): ?><div class="small text-muted"><i class="mdi mdi-link-variant"></i> تعمل مع: <?php echo $h(implode('، ', array_map('pluginDisplayName', $deps))) ?></div><?php endif; ?>
+          <?php if ($dependents): ?><div class="small text-muted"><i class="mdi mdi-puzzle-outline"></i> تعتمد عليها: <?php echo $h(implode('، ', array_map('pluginDisplayName', $dependents))) ?></div><?php endif; ?>
           <?php if ($on && !empty($pages[$p['slug']])): ?>
           <div class="d-flex flex-wrap gap-1"><?php foreach ($pages[$p['slug']] as $pg): ?><a class="btn btn-sm btn-outline-primary" href="<?php echo $h($pg['url']) ?>"><i class="mdi <?php echo $h($pg['icon']) ?>"></i> <?php echo $h($pg['title']) ?></a><?php endforeach; ?></div>
           <?php endif; ?>
         </div>
         <div class="card-footer d-flex flex-wrap gap-2">
           <?php if ($on): ?>
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-pl="deactivate" data-slug="<?php echo $h($p['slug']) ?>"><i class="mdi mdi-power"></i> تعطيل</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-pl="deactivate" data-slug="<?php echo $h($p['slug']) ?>"<?php if ($dependents): ?> data-dependents="<?php echo $h(implode('، ', array_map('pluginDisplayName', $dependents))) ?>"<?php endif; ?>><i class="mdi mdi-power"></i> تعطيل</button>
           <?php else: ?>
-            <button type="button" class="btn btn-sm btn-primary" data-pl="activate" data-slug="<?php echo $h($p['slug']) ?>" <?php echo ($why !== '' || $disabled) ? 'disabled' : '' ?>><i class="mdi mdi-power"></i> تفعيل</button>
+            <button type="button" class="btn btn-sm btn-primary" data-pl="activate" data-slug="<?php echo $h($p['slug']) ?>" <?php echo ($why !== '' || $dwhy !== '' || $disabled) ? 'disabled' : '' ?>><i class="mdi mdi-power"></i> تفعيل</button>
             <button type="button" class="btn btn-sm btn-outline-danger" data-pl="delete" data-slug="<?php echo $h($p['slug']) ?>" data-name="<?php echo $h($p['name']) ?>"><i class="mdi mdi-delete-outline"></i> حذف</button>
           <?php endif; ?>
           <?php $hp = (string) ($p['json']['homepage'] ?? ''); if (preg_match('#^https?://#', $hp)): ?><a class="btn btn-sm btn-outline-secondary" href="<?php echo $h($hp) ?>" target="_blank" rel="noopener"><i class="mdi mdi-open-in-new"></i> الصفحة</a><?php endif; ?>
@@ -104,4 +110,4 @@ $disabled = defined('OJUBA_NO_PLUGINS') && OJUBA_NO_PLUGINS;
 </div>
 
 <script src="js/market-ui.js?v=3"></script>
-<script src="js/plugins.js?v=10"></script>
+<script src="js/plugins.js?v=11"></script>

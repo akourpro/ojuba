@@ -56,7 +56,12 @@
   $(document).on('click', '[data-pl-tab]', function () { showTab(this.getAttribute('data-pl-tab')); if (data) render(); });
 
   $(document).on('click', '[data-pl="activate"], [data-pl="deactivate"]', function () {
-    var act = this.getAttribute('data-pl'), slug = this.getAttribute('data-slug'), btn = this;
+    var act = this.getAttribute('data-pl'), slug = this.getAttribute('data-slug'), btn = this, deps = this.getAttribute('data-dependents');
+    if (act === 'deactivate' && deps && !btn.hasAttribute('data-ok')) {
+      Swal.fire({ title: 'تعطيل الإضافة؟', html: 'ستُعطَّل معها الإضافات التي تعتمد عليها: <b>' + esc(deps) + '</b>', icon: 'warning', showCancelButton: true, confirmButtonText: 'تعطيل', cancelButtonText: 'إلغاء' })
+        .then(function (r) { if (r.isConfirmed) { btn.setAttribute('data-ok', '1'); btn.click(); btn.removeAttribute('data-ok'); } });
+      return;
+    }
     btn.disabled = true;
     api({ action: act, slug: slug }).done(function (res) {
       if (res.status) { toast('success', res.message); reload(); }
@@ -253,6 +258,9 @@
       title: esc(p.name) + ' <small class="text-muted" dir="ltr">v' + esc(p.version) + '</small>', width: 680,
       html: '<div class="text-start" dir="rtl">' + (p.description ? '<p>' + esc(p.description) + '</p>' : '') +
         (p.blocking ? '<div class="alert alert-danger small">' + esc(p.blocking) + '</div>' : '') +
+        (p.depends && p.depends.length ? '<div class="alert alert-info small"><i class="mdi mdi-link-variant"></i> يتطلب: ' + p.depends.map(function (d) {
+          var x = find(d.slug); return esc(x ? x.name : d.slug) + (d.active ? ' ✓' : (d.installed ? ' (معطّلة)' : ' (غير مثبّتة)'));
+        }).join('، ') + '</div>' : '') +
         (p.screenshots && p.screenshots.length ? '<div class="d-flex gap-2 mb-3 pb-2" style="overflow-x:auto;scroll-snap-type:x mandatory">' + p.screenshots.map(function (s) {
           return '<a href="' + esc(s.url) + '" target="_blank" rel="noopener" style="flex:0 0 82%;scroll-snap-align:start;text-decoration:none"><img src="' + esc(s.url) + '" alt="' + esc(s.caption || '') + '" loading="lazy" style="width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px;border:1px solid rgba(127,127,127,.25)">' +
             (s.caption ? '<span class="d-block small text-muted mt-1">' + esc(s.caption) + '</span>' : '') + '</a>';

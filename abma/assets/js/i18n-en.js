@@ -2993,5 +2993,15 @@ window.OJ_I18N = {
 "🇸🇦 تعديل الصفحة العربية": "🇸🇦 Edit the Arabic page",
 "💾 حفظ التعديلات": "💾 Save changes",
 "📄 معاينة مباشرة": "📄 Live preview",
-"🔙 العودة": "🔙 Back"
+"🔙 العودة": "🔙 Back",
+"تعطيل الإضافة؟": "Deactivate the plugin?",
+"ستُعطَّل معها الإضافات التي تعتمد عليها:": "Plugins that depend on it will be deactivated too:",
+"تعمل مع:": "Works with:",
+"تعتمد عليها:": "Required by:",
+"يتطلب:": "Requires:",
+"(معطّلة)": "(inactive)",
+"(غير مثبّتة)": "(not installed)",
+"تتطلب تفعيل إضافة": "Requires activating the plugin",
+"أولاً": "first",
+"وعُطّلت معها الإضافات المعتمدة عليها:": "Plugins depending on it were deactivated too:"
 };

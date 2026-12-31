@@ -1317,8 +1317,10 @@ add_filter('ojuba_render_vars', function ($vars, $template) {
   "author": "...", "author_url": "https://...", "homepage": "https://...",
   "icon": "mdi-star-outline",     // أيقونة mdi أو مسار صورة داخل الإضافة (assets/icon.png)
   "category": "seo",              // seo, marketing, content, forms, ecommerce, integrations, security, analytics, design, tools, other
-  "main": "plugin.php"
+  "main": "plugin.php",
+  "depends": ["shop"]             // اختياري: إضافات يجب أن تكون مفعّلة قبلها (من 1.6.5)
 }</code></pre>
+        <div class="alert alert-info small"><strong>الاعتماد على إضافة أخرى (<code>depends</code>):</strong> لا تُفعَّل الإضافة حتى تُفعَّل الإضافات المذكورة، وتُحمَّل دائماً بعدها (فدوالها متاحة مباشرة عند تحميل ملفك)، وتعطيل الإضافة الأساسية أو تعطّلها بخطأ يعطّل معها كل ما يعتمد عليها. يظهر «يتطلب» في بطاقة الإضافة وفي متجر الإضافات. مثال: بوابات الدفع وشركات الشحن والفوترة الإلكترونية تعتمد على <code>shop</code> وتسجّل نفسها بـ<code>shop_register_gateway()</code>/<code>shop_register_carrier()</code> وتضيف تبويب إعداداتها بالفلتر <code>shop_settings_tabs</code>.</div>
         <div class="alert alert-warning small"><strong>إلزامي:</strong> كل ملف PHP داخل الإضافة يبدأ بالسطر <code>defined('OJUBA_BOOT') || exit;</code> — يمنع تشغيل الملف بطلبه مباشرة من المتصفح، وأي أرشيف يخالفه يُرفض عند الرفع والنشر. ممنوع أيضاً: الملفات المخفية (<code>.htaccess</code>…) والامتدادات التنفيذية الأخرى (<code>phtml</code>, <code>phar</code>…).</div>
         <p class="mb-1"><strong>الواجهة المتاحة للإضافة:</strong></p>
         <table class="table table-bordered table-sm">
