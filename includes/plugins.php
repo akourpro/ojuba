@@ -720,20 +720,21 @@ function pluginCategoryDefs()
 		'content' => ['المحتوى والنشر', 'Content & publishing', 'mdi-text-box-multiple-outline'],
 		'marketing' => ['التسويق والظهور', 'Marketing & visibility', 'mdi-bullhorn-outline'],
 		'forms' => ['النماذج والتواصل', 'Forms & engagement', 'mdi-message-text-outline'],
-		'business' => ['الأعضاء والتعليم والبيع', 'Members, courses & sales', 'mdi-storefront-outline'],
+		'ecommerce' => ['التجارة الإلكترونية', 'E-commerce', 'mdi-cart-outline'],
+		'business' => ['الأعضاء والتعليم والأعمال', 'Members, courses & business', 'mdi-briefcase-outline'],
 		'security' => ['الأمان والنسخ الاحتياطي', 'Security & backups', 'mdi-shield-check-outline'],
 		'tools' => ['الأدوات والانتقال', 'Tools & migration', 'mdi-wrench-outline'],
 	];
 }
 
-/** يحوّل أي مفتاح تصنيف (قديم أو جديد) إلى أحد التصنيفات الستة */
+/** يحوّل أي مفتاح تصنيف (قديم أو جديد) إلى أحد التصنيفات الحالية */
 function pluginCategoryKey($key)
 {
 	$key = (string) $key;
 	if (isset(pluginCategoryDefs()[$key])) {
 		return $key;
 	}
-	$legacy = ['seo' => 'marketing', 'analytics' => 'marketing', 'design' => 'content', 'ecommerce' => 'business',
+	$legacy = ['seo' => 'marketing', 'analytics' => 'marketing', 'design' => 'content',
 		'integrations' => 'tools', 'other' => 'tools'];
 	return $legacy[$key] ?? 'tools';
 }

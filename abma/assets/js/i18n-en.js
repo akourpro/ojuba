@@ -632,6 +632,8 @@ window.OJ_I18N = {
 "الأصلي => البديل": "original => replacement",
 "الأعضاء": "Members",
 "الأعضاء والتعليم والبيع": "Members, education & sales",
+"الأعضاء والتعليم والأعمال": "Members, courses & business",
+"التجارة الإلكترونية": "E-commerce",
 "الأعمال": "Portfolio",
 "الأفراد والمستقلون لعرض سيرهم الذاتية وأعمالهم.": "Individuals and freelancers showcasing their resumes and work.",
 "الأقدم": "Oldest",
