@@ -458,6 +458,68 @@ function themeMarketModuleLabels()
 }
 
 /**
+ * تصنيفات المتجر كما يرسلها الفهرس الموقّع (مفتاح categories)، وإلا القائمة المضمّنة بالنواة.
+ * يعيد [مفتاح => ['label' => ..., 'label_en' => ..., 'icon' => mdi-..., 'subs' => [مفتاح => [عربي، إنجليزي]]]]
+ * فيظهر أي تصنيف جديد يضيفه مالك المتجر في لوحات تحكم كل المواقع دون تحديث السكربت.
+ */
+function marketCatalogCategories($raw, array $defaults, array $subDefaults = [])
+{
+	$clean = function ($v) {
+		return mb_substr(trim(strip_tags((string) $v)), 0, 120);
+	};
+	$out = [];
+	if (is_array($raw)) {
+		foreach (array_slice($raw, 0, 60) as $c) {
+			$k = is_array($c) ? (string) ($c['key'] ?? '') : '';
+			if (!preg_match('/^[a-z0-9_]{1,40}$/', $k) || isset($out[$k])) {
+				continue;
+			}
+			$label = $clean($c['label'] ?? '');
+			if ($label === '') {
+				continue;
+			}
+			$icon = (string) ($c['icon'] ?? '');
+			$subs = [];
+			foreach (array_slice((array) ($c['subs'] ?? []), 0, 60) as $sc) {
+				$sk = is_array($sc) ? (string) ($sc['key'] ?? '') : '';
+				$sl = is_array($sc) ? $clean($sc['label'] ?? '') : '';
+				if (preg_match('/^[a-z0-9_]{1,40}$/', $sk) && $sl !== '') {
+					$subs[$sk] = [$sl, $clean($sc['label_en'] ?? '') ?: $sl];
+				}
+			}
+			$out[$k] = ['label' => $label, 'label_en' => $clean($c['label_en'] ?? '') ?: $label,
+				'icon' => preg_match('/^mdi-[a-z0-9-]{1,60}$/', $icon) ? $icon : ($defaults[$k][2] ?? 'mdi-shape-outline'), 'subs' => $subs];
+		}
+	}
+	if ($out) {
+		return $out;
+	}
+	foreach ($defaults as $k => $v) {
+		$subs = [];
+		foreach ($subDefaults[$k] ?? [] as $sk => $sv) {
+			$subs[$sk] = [$sv[0], $sv[1] ?? $sv[0]];
+		}
+		$out[$k] = ['label' => $v[0], 'label_en' => $v[1] ?? $v[0], 'icon' => $v[2] ?? 'mdi-shape-outline', 'subs' => $subs];
+	}
+	return $out;
+}
+
+/** قائمة التصنيفات للواجهة (بلغة لوحة التحكم) */
+function marketCategoryList(array $defs)
+{
+	$en = function_exists('adminLang') && adminLang() === 'en';
+	$list = [];
+	foreach ($defs as $k => $v) {
+		$subs = [];
+		foreach ($v['subs'] as $sk => $sv) {
+			$subs[] = ['key' => $sk, 'label' => $sv[$en ? 1 : 0]];
+		}
+		$list[] = ['key' => $k, 'label' => $en ? $v['label_en'] : $v['label'], 'icon' => $v['icon'], 'subs' => $subs];
+	}
+	return $list;
+}
+
+/**
  * تصنيفات القوالب حسب نوع النشاط — [عربي, إنجليزي, أيقونة mdi, وصف].
  * نسخة مطابقة في includes/store-server.php (storeCategoryDefs) لخادم المتجر — أبقِهما متطابقتين.
  */

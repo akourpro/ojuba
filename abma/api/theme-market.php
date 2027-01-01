@@ -28,6 +28,7 @@ if ($action === 'catalog') {
     $out(['status' => false, 'message' => $cat['error'], 'code' => $cat['code'] ?? ''] + $base);
   }
   $list = [];
+  $tdefs = marketCatalogCategories($cat['catalog']['categories'] ?? null, themeActivityDefs());
   foreach ($cat['catalog']['themes'] as $t) {
     $slug = themeSlugify($t['slug'] ?? '');
     if ($slug === '') {
@@ -43,7 +44,8 @@ if ($action === 'catalog') {
       'version' => (string) ($t['version'] ?? ''),
       'author' => (string) ($t['author'] ?? ''),
       'author_url' => (string) ($t['author_url'] ?? ''),
-      'activity_type' => isset(themeActivityDefs()[(string) ($t['activity_type'] ?? '')]) ? (string) $t['activity_type'] : 'other',
+      'activity_type' => $tc = (isset($tdefs[(string) ($t['activity_type'] ?? '')]) ? (string) $t['activity_type'] : (isset($tdefs['other']) ? 'other' : (string) array_key_first($tdefs))),
+      'subcategory' => isset($tdefs[$tc]['subs'][(string) ($t['subcategory'] ?? '')]) ? (string) $t['subcategory'] : '',
       'languages' => $t['languages'] ?? [],
       'demo_url' => preg_match('#^https?://#i', (string) ($t['demo_url'] ?? '')) ? $t['demo_url'] : '',
       'screenshot' => preg_match('#^https?://#i', (string) ($t['screenshot'] ?? '')) ? $t['screenshot'] : '',
@@ -70,10 +72,7 @@ if ($action === 'catalog') {
   usort($list, function ($a, $b) {
     return [$b['compat']['recommended'], $b['featured']] <=> [$a['compat']['recommended'], $a['featured']];
   });
-  $cats = [];
-  foreach (themeActivityDefs() as $k => $v) {
-    $cats[] = ['key' => $k, 'label' => $v[0], 'icon' => $v[2]];
-  }
+  $cats = marketCategoryList($tdefs);
   $out(['status' => true, 'store' => (string) ($cat['catalog']['store'] ?? ''), 'cached_at' => date('Y-m-d H:i', $cat['cached_at']), 'themes' => $list, 'categories' => $cats] + $base);
 }
 

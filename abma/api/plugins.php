@@ -67,9 +67,19 @@ if ($action === 'catalog') {
   if (!$cat['ok']) {
     $out(['status' => false, 'message' => $cat['error'], 'code' => $cat['code'] ?? ''] + $base);
   }
-  $cats = pluginCategories();
+  $cdefs = marketCatalogCategories($cat['catalog']['categories'] ?? null, pluginCategoryDefs(), pluginSubcategoryDefs());
+  $catOf = function ($raw) use ($cdefs) {
+    $raw = (string) $raw;
+    if (isset($cdefs[$raw])) {
+      return $raw;
+    }
+    $k = pluginCategoryKey($raw);
+    return isset($cdefs[$k]) ? $k : (string) array_key_first($cdefs);
+  };
+  $ojEnC = function_exists('adminLang') && adminLang() === 'en';
   $list = [];
   foreach ($cat['catalog']['plugins'] as $p) {
+    $pc = $catOf($p['category'] ?? '');
     $s = (string) ($p['slug'] ?? '');
     if (!pluginSlugValid($s)) {
       continue;
@@ -84,9 +94,9 @@ if ($action === 'catalog') {
       'author' => (string) ($p['author'] ?? ''),
       'author_url' => preg_match('#^https?://#i', (string) ($p['author_url'] ?? '')) ? $p['author_url'] : '',
       'homepage' => preg_match('#^https?://#i', (string) ($p['homepage'] ?? '')) ? $p['homepage'] : '',
-      'category' => pluginCategoryKey($p['category'] ?? ''),
-      'category_label' => $cats[pluginCategoryKey($p['category'] ?? '')] ?? '',
-      'subcategory' => pluginSubcategoryKey(pluginCategoryKey($p['category'] ?? ''), $p['subcategory'] ?? ''),
+      'category' => $pc,
+      'category_label' => $cdefs[$pc][$ojEnC ? 'label_en' : 'label'] ?? '',
+      'subcategory' => isset($cdefs[$pc]['subs'][(string) ($p['subcategory'] ?? '')]) ? (string) $p['subcategory'] : '',
       'icon' => preg_match('#^https?://#i', (string) ($p['icon'] ?? '')) ? $p['icon'] : '',
       'size' => (int) ($p['size'] ?? 0),
       'downloads' => (int) ($p['downloads'] ?? 0),
@@ -110,14 +120,7 @@ if ($action === 'catalog') {
       'blocking' => pluginIncompatibleReason(['requires' => $p['min_script'] ?? '', 'requires_php' => $p['min_php'] ?? '']),
     ];
   }
-  $catList = [];
-  foreach (pluginCategoryDefs() as $k => $v) {
-    $subs = [];
-    foreach (pluginSubcategoryDefs()[$k] ?? [] as $sk => $sv) {
-      $subs[] = ['key' => $sk, 'label' => $sv[0]];
-    }
-    $catList[] = ['key' => $k, 'label' => $v[0], 'icon' => $v[2], 'subs' => $subs];
-  }
+  $catList = marketCategoryList($cdefs);
   $out(['status' => true, 'store' => (string) ($cat['catalog']['store'] ?? ''), 'cached_at' => date('Y-m-d H:i', $cat['cached_at']), 'plugins' => $list, 'categories' => $catList] + $base);
 }
 

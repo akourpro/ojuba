@@ -14,7 +14,7 @@
   var catOf = function (t) { return t.activity_type || 'other'; };
   var catInfo = function (k) { return ((data && data.categories) || []).filter(function (c) { return c.key === k; })[0] || { label: '', icon: 'mdi-shape-outline' }; };
   var LANG = { ar: 'عربي', en: 'إنجليزي' };
-  var data = null, filter = '', q = '', cat = '', loading = false;
+  var data = null, filter = '', q = '', cat = '', sub = '', loading = false;
 
   var money = function (n, cur) { var s = (Math.round(n * 100) / 100).toString(); var sym = { USD: '$', EUR: '€' }[cur]; return sym ? sym + s : s + ' ' + ({ SAR: 'ر.س', AED: 'د.إ', JOD: 'د.أ' }[cur] || cur); };
   var priceFrom = function (x) { return x.prices && x.prices.options && x.prices.options.length ? money(x.prices.options[0].price, x.prices.currency) : ''; };
@@ -137,7 +137,7 @@
     var all = data.themes || [];
     var rec = all.filter(function (t) { return t.compat.recommended; });
     root.innerHTML = M.view({
-      p: 'tm', items: all, cats: data.categories || [], catOf: catOf, st: { cat: cat, f: filter, q: q },
+      p: 'tm', items: all, cats: data.categories || [], catOf: catOf, st: { cat: cat, sub: sub, f: filter, q: q },
       noun: ['قالب', 'القوالب'],
       filters: [['', 'الكل'], ['new', 'غير مثبّت', function (t) { return t.state === 'install'; }], ['installed', 'مثبّت', function (t) { return t.state !== 'install'; }], ['update', 'تحديثات', function (t) { return t.state === 'update'; }]],
       shelves: [
@@ -154,8 +154,9 @@
   var find = function (slug) { return (data.themes || []).filter(function (t) { return t.slug === slug; })[0]; };
 
   $(document).on('click', '[data-tm-f]', function () { filter = this.getAttribute('data-tm-f'); render(); });
-  $(document).on('click', '[data-tm-cat]', function () { cat = this.getAttribute('data-tm-cat'); render(); });
-  $(document).on('click', '[data-tm-clear]', function () { cat = ''; filter = ''; q = ''; render(); });
+  $(document).on('click', '[data-tm-cat]', function () { cat = this.getAttribute('data-tm-cat'); sub = ''; render(); });
+  $(document).on('click', '[data-tm-sub]', function () { var s2 = this.getAttribute('data-tm-sub'); sub = sub === s2 ? '' : s2; render(); });
+  $(document).on('click', '[data-tm-clear]', function () { cat = ''; sub = ''; filter = ''; q = ''; render(); });
   $(document).on('input', '#tmQ', function () { q = this.value; render(); });
   $(document).on('click', '[data-tm="refresh"]', function () { load(true); });
 
