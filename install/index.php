@@ -31,6 +31,24 @@ if (is_file($configPath)) {
 	}
 }
 
+// ===== لغة المعالج: تُختار في الشاشة الأولى (?lang=ar|en) وتُحفظ بالجلسة =====
+if (isset($_GET['lang']) && in_array($_GET['lang'], ['ar', 'en'], true)) {
+	$_SESSION['install_lang'] = $_GET['lang'];
+}
+$installLang = $_SESSION['install_lang'] ?? '';
+$needLangChoice = $installLang === '' && !$installedAlready;
+if ($installLang === '') {
+	$al = strtolower((string) ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''));
+	$installLang = strpos($al, 'en') === 0 ? 'en' : 'ar';
+}
+define('INSTALL_LANG', $installLang);
+
+/** نص المعالج باللغة المختارة */
+function tr($ar, $en)
+{
+	return INSTALL_LANG === 'en' ? $en : $ar;
+}
+
 $step = max(1, min(6, (int) ($_GET['step'] ?? 1)));
 $errors = [];
 $dbFormValues = ['host' => 'localhost', 'user' => 'root', 'pass' => '', 'name' => 'ojuba'];
@@ -99,18 +117,18 @@ function installerUpdateUserIni($rootDir)
 function installerBusinessTypeOptions()
 {
 	return [
-		'organization'             => 'مؤسسة / شركة عامة',
-		'local_business'           => 'نشاط تجاري له فرع أو موقع فعلي (محل، صالون، ورشة...)',
-		'professional_service'     => 'شركة استشارات / خدمات مهنية (محاماة، محاسبة، تسويق...)',
-		'restaurant'               => 'مطعم / مقهى',
-		'store'                    => 'متجر / تجارة تجزئة',
-		'medical_business'         => 'عيادة / مركز طبي',
-		'educational_organization' => 'مؤسسة تعليمية / أكاديمية / مركز تدريب',
-		'news_site'                => 'موقع إخباري',
-		'sports_site'              => 'موقع / نادي رياضي',
-		'blog_site'                => 'موقع مقالات / مدونة',
-		'person'                   => 'معرض أعمال شخصي / فريلانسر',
-		'other'                    => 'أخرى',
+		'organization'             => tr('مؤسسة / شركة عامة', 'Organization / company'),
+		'local_business'           => tr('نشاط تجاري له فرع أو موقع فعلي (محل، صالون، ورشة...)', 'Local business with a physical location (shop, salon, workshop...)'),
+		'professional_service'     => tr('شركة استشارات / خدمات مهنية (محاماة، محاسبة، تسويق...)', 'Consulting / professional services (law, accounting, marketing...)'),
+		'restaurant'               => tr('مطعم / مقهى', 'Restaurant / café'),
+		'store'                    => tr('متجر / تجارة تجزئة', 'Store / retail'),
+		'medical_business'         => tr('عيادة / مركز طبي', 'Clinic / medical center'),
+		'educational_organization' => tr('مؤسسة تعليمية / أكاديمية / مركز تدريب', 'Educational institution / academy / training center'),
+		'news_site'                => tr('موقع إخباري', 'News site'),
+		'sports_site'              => tr('موقع / نادي رياضي', 'Sports site / club'),
+		'blog_site'                => tr('موقع مقالات / مدونة', 'Articles site / blog'),
+		'person'                   => tr('معرض أعمال شخصي / فريلانسر', 'Personal portfolio / freelancer'),
+		'other'                    => tr('أخرى', 'Other'),
 	];
 }
 
@@ -122,7 +140,7 @@ if ($step === 2 && isset($_POST['db_submit'])) {
 	$dbFormValues['name'] = trim($_POST['db_name'] ?? '');
 
 	if ($dbFormValues['name'] === '') {
-		$errors[] = 'اسم قاعدة البيانات مطلوب';
+		$errors[] = tr('اسم قاعدة البيانات مطلوب', 'Database name is required');
 	} else {
 		try {
 			$testCon = new PDO(
@@ -163,13 +181,13 @@ if ($step === 2 && isset($_POST['db_submit'])) {
 				@mkdir($rootDir . 'includes', 0755, true);
 			}
 			if (@file_put_contents($configPath, $configContents) === false) {
-				$errors[] = 'تعذّر الكتابة إلى includes/config.php — تأكد من صلاحيات الكتابة على المجلد';
+				$errors[] = tr('تعذّر الكتابة إلى includes/config.php — تأكد من صلاحيات الكتابة على المجلد', 'Could not write includes/config.php — check the folder write permissions');
 			} else {
 				header('Location: ?step=3');
 				exit;
 			}
 		} catch (\Throwable $e) {
-			$errors[] = 'فشل الاتصال بقاعدة البيانات: ' . $e->getMessage();
+			$errors[] = tr('فشل الاتصال بقاعدة البيانات: ', 'Database connection failed: ') . $e->getMessage();
 		}
 	}
 }
@@ -178,7 +196,7 @@ if ($step === 2 && isset($_POST['db_submit'])) {
 $siteInfoDefaults = [
 	'site_url' => installerDetectSiteUrl(),
 	'language_mode' => 'both',
-	'default_language' => 'ar',
+	'default_language' => INSTALL_LANG,
 	'name' => '',
 	'name_en' => '',
 	'description' => '',
@@ -211,13 +229,13 @@ if ($step === 3 && isset($_POST['site_submit'])) {
 	$needsEn = in_array($siteInfoValues['language_mode'], ['both', 'en'], true);
 
 	if ($siteInfoValues['site_url'] === '' || !preg_match('#^https?://#i', $siteInfoValues['site_url'])) {
-		$errors[] = 'رابط الموقع مطلوب، ويجب أن يبدأ بـ http:// أو https://';
+		$errors[] = tr('رابط الموقع مطلوب، ويجب أن يبدأ بـ http:// أو https://', 'Site URL is required and must start with http:// or https://');
 	}
 	if ($needsAr && ($siteInfoValues['name'] === '' || $siteInfoValues['description'] === '' || $siteInfoValues['site_metaTags'] === '')) {
-		$errors[] = 'اسم الموقع ووصفه وكلماته الدلالية بالعربية مطلوبة (اخترت لغة عربية)';
+		$errors[] = tr('اسم الموقع ووصفه وكلماته الدلالية بالعربية مطلوبة (اخترت لغة عربية)', 'The Arabic site name, description and keywords are required (you chose Arabic)');
 	}
 	if ($needsEn && ($siteInfoValues['name_en'] === '' || $siteInfoValues['description_en'] === '' || $siteInfoValues['site_metaTags_en'] === '')) {
-		$errors[] = 'اسم الموقع ووصفه وكلماته الدلالية بالإنجليزية مطلوبة (اخترت لغة إنجليزية)';
+		$errors[] = tr('اسم الموقع ووصفه وكلماته الدلالية بالإنجليزية مطلوبة (اخترت لغة إنجليزية)', 'The English site name, description and keywords are required (you chose English)');
 	}
 
 	if (empty($errors)) {
@@ -258,7 +276,7 @@ if ($step === 4) {
 		if (!$alreadyInstalled) {
 			$sqlDump = @file_get_contents($installDir . 'db.sql');
 			if ($sqlDump === false) {
-				$errors[] = 'تعذّر قراءة ملف db.sql داخل مجلد install/';
+				$errors[] = tr('تعذّر قراءة ملف db.sql داخل مجلد install/', 'Could not read db.sql inside the install/ folder');
 			} else {
 				$statements = installerExtractSchemaStatements($sqlDump);
 				$schemaResults = ['ok' => 0, 'fail' => 0, 'errors' => []];
@@ -349,7 +367,7 @@ if ($step === 4) {
 			}
 		}
 	} catch (\Throwable $e) {
-		$errors[] = 'تعذّر الاتصال بقاعدة البيانات ببيانات config.php الحالية: ' . $e->getMessage();
+		$errors[] = tr('تعذّر الاتصال بقاعدة البيانات ببيانات config.php الحالية: ', 'Could not connect with the current config.php details: ') . $e->getMessage();
 	}
 }
 
@@ -360,15 +378,15 @@ function installerFinishHtml($justInstalled)
 	?>
 	<div class="done">
 		<div class="done-ic">✓</div>
-		<p class="done-lead"><?php echo $justInstalled ? 'تم تثبيت أُعجوبة بنجاح، وأصبح موقعك جاهزاً.' : 'أُعجوبة مثبّت بالفعل على هذا الموقع.'; ?></p>
-		<p class="done-thanks">الحمدلله الذي سخّر لنا هذا، شكراً لاستخدامكم أُعجوبة.</p>
-		<div class="warn"><b>مهم:</b> احذف مجلد <code>install/</code> بالكامل من الاستضافة الآن لأسباب أمنية.</div>
-		<a class="btn" href="../abma/auth/login">الدخول إلى لوحة التحكم</a>
-		<a class="btn btn-ghost" href="../">عرض الموقع</a>
+		<p class="done-lead"><?php echo $justInstalled ? tr('تم تثبيت أُعجوبة بنجاح، وأصبح موقعك جاهزاً.', 'Ojuba was installed successfully — your site is ready.') : tr('أُعجوبة مثبّت بالفعل على هذا الموقع.', 'Ojuba is already installed on this site.'); ?></p>
+		<p class="done-thanks"><?php echo tr('الحمدلله الذي سخّر لنا هذا، شكراً لاستخدامكم أُعجوبة.', 'Thank you for using Ojuba.'); ?></p>
+		<div class="warn"><?php echo tr('<b>مهم:</b> احذف مجلد <code>install/</code> بالكامل من الاستضافة الآن لأسباب أمنية.', '<b>Important:</b> delete the whole <code>install/</code> folder from your hosting now for security reasons.'); ?></div>
+		<a class="btn" href="../abma/auth/login"><?php echo tr('الدخول إلى لوحة التحكم', 'Go to the control panel'); ?></a>
+		<a class="btn btn-ghost" href="../<?php echo INSTALL_LANG === 'en' ? '?lang=en' : ''; ?>"><?php echo tr('عرض الموقع', 'View site'); ?></a>
 		<div class="links">
-			<a href="https://ojuba.net" target="_blank" rel="noopener"><b>الموقع الرسمي</b><span>الأخبار والدروس والدعم</span></a>
-			<a href="https://styles.ojuba.net" target="_blank" rel="noopener"><b>متجر القوالب</b><span>قوالب جاهزة لكل نشاط</span></a>
-			<a href="https://plugins.ojuba.net" target="_blank" rel="noopener"><b>متجر الإضافات</b><span>مزايا إضافية لموقعك</span></a>
+			<a href="https://ojuba.net" target="_blank" rel="noopener"><b><?php echo tr('الموقع الرسمي', 'Official website'); ?></b><span><?php echo tr('الأخبار والدروس والدعم', 'News, tutorials and support'); ?></span></a>
+			<a href="https://styles.ojuba.net" target="_blank" rel="noopener"><b><?php echo tr('متجر القوالب', 'Theme store'); ?></b><span><?php echo tr('قوالب جاهزة لكل نشاط', 'Ready themes for every business'); ?></span></a>
+			<a href="https://plugins.ojuba.net" target="_blank" rel="noopener"><b><?php echo tr('متجر الإضافات', 'Plugin store'); ?></b><span><?php echo tr('مزايا إضافية لموقعك', 'Extra features for your site'); ?></span></a>
 		</div>
 	</div>
 	<?php
@@ -404,13 +422,13 @@ if ($step === 5 && isset($_POST['owner_submit'])) {
 	$confirm = (string) ($_POST['owner_confirm'] ?? '');
 
 	if ($username === '' || $email === '') {
-		$errors[] = 'اسم المستخدم والبريد الإلكتروني مطلوبان';
+		$errors[] = tr('اسم المستخدم والبريد الإلكتروني مطلوبان', 'Username and email are required');
 	} elseif (check($email, "email")) {
-		$errors[] = 'صيغة البريد الإلكتروني غير صحيحة';
+		$errors[] = tr('صيغة البريد الإلكتروني غير صحيحة', 'Invalid email address');
 	} elseif (!isPasswordStrong($password)) {
-		$errors[] = 'كلمة المرور يجب ألا تقل عن 8 حروف وتحتوي على حرف ورقم على الأقل';
+		$errors[] = tr('كلمة المرور يجب ألا تقل عن 8 حروف وتحتوي على حرف ورقم على الأقل', 'Password must be at least 8 characters with at least one letter and one number');
 	} elseif ($password !== $confirm) {
-		$errors[] = 'كلمتا المرور غير متطابقتين';
+		$errors[] = tr('كلمتا المرور غير متطابقتين', 'Passwords do not match');
 	} else {
 		global $con;
 		$existing = (int) $con->query("SELECT COUNT(*) FROM admins")->fetchColumn();
@@ -422,6 +440,17 @@ if ($step === 5 && isset($_POST['owner_submit'])) {
 		}
 		$hashed = password_hash(hash('sha512', $password), PASSWORD_BCRYPT);
 		dbInsert("admins", "username, email, password, role, status, date", [safer($username), safer($email), $hashed, 'owner', 'active', date('Y-m-d H:i:s')]);
+		// لغة لوحة التحكم للمالك = لغة التثبيت
+		if (INSTALL_LANG === 'en' && function_exists('adminLangEnsure')) {
+			try {
+				adminLangEnsure();
+				$con->prepare("UPDATE admins SET lang = 'en' WHERE email = ?")->execute([safer($email)]);
+				if (function_exists('adminLangSetCookie')) {
+					adminLangSetCookie('en');
+				}
+			} catch (\Throwable $e) {
+			}
+		}
 		$allowPing = !empty($_POST['ojuba_ping']);
 		if (function_exists('saveSetting')) {
 			saveSetting('ojuba_ping', $allowPing ? '1' : '0');
@@ -438,14 +467,14 @@ if ($step === 5 && isset($_POST['owner_submit'])) {
 
 // ===== فحوصات المتطلبات (الخطوة 1) =====
 $requirements = [
-	['label' => 'إصدار PHP 8.1 أو أحدث', 'ok' => version_compare(PHP_VERSION, '8.1.0', '>=')],
-	['label' => 'امتداد PDO MySQL', 'ok' => extension_loaded('pdo_mysql')],
-	['label' => 'امتداد mbstring', 'ok' => extension_loaded('mbstring')],
-	['label' => 'امتداد cURL', 'ok' => extension_loaded('curl')],
-	['label' => 'امتداد ZipArchive', 'ok' => class_exists('ZipArchive')],
-	['label' => 'امتداد GD (معالجة الصور)', 'ok' => extension_loaded('gd')],
-	['label' => 'إمكانية الكتابة على includes/', 'ok' => is_writable($rootDir . 'includes') || !is_dir($rootDir . 'includes')],
-	['label' => 'إمكانية الكتابة على files/', 'ok' => is_dir($rootDir . 'files') ? is_writable($rootDir . 'files') : true],
+	['label' => tr('إصدار PHP 8.1 أو أحدث', 'PHP 8.1 or newer'), 'ok' => version_compare(PHP_VERSION, '8.1.0', '>=')],
+	['label' => tr('امتداد PDO MySQL', 'PDO MySQL extension'), 'ok' => extension_loaded('pdo_mysql')],
+	['label' => tr('امتداد mbstring', 'mbstring extension'), 'ok' => extension_loaded('mbstring')],
+	['label' => tr('امتداد cURL', 'cURL extension'), 'ok' => extension_loaded('curl')],
+	['label' => tr('امتداد ZipArchive', 'ZipArchive extension'), 'ok' => class_exists('ZipArchive')],
+	['label' => tr('امتداد GD (معالجة الصور)', 'GD extension (image processing)'), 'ok' => extension_loaded('gd')],
+	['label' => tr('إمكانية الكتابة على includes/', 'includes/ is writable'), 'ok' => is_writable($rootDir . 'includes') || !is_dir($rootDir . 'includes')],
+	['label' => tr('إمكانية الكتابة على files/', 'files/ is writable'), 'ok' => is_dir($rootDir . 'files') ? is_writable($rootDir . 'files') : true],
 ];
 $hardFail = false;
 foreach ($requirements as $r) {
@@ -456,16 +485,16 @@ foreach ($requirements as $r) {
 
 function installerLayout($step, $title, $bodyHtml, $errors = [], $extraHead = '')
 {
-	$steps = ['1' => 'المتطلبات', '2' => 'قاعدة البيانات', '3' => 'معلومات الموقع', '4' => 'استيراد البنية', '5' => 'حساب المالك'];
+	$steps = ['1' => tr('المتطلبات', 'Requirements'), '2' => tr('قاعدة البيانات', 'Database'), '3' => tr('معلومات الموقع', 'Site information'), '4' => tr('استيراد البنية', 'Import schema'), '5' => tr('حساب المالك', 'Owner account')];
 	ob_start();
 ?>
 	<!doctype html>
-	<html lang="ar" dir="rtl">
+	<html lang="<?php echo INSTALL_LANG; ?>" dir="<?php echo INSTALL_LANG === 'en' ? 'ltr' : 'rtl'; ?>">
 
 	<head>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
-		<title>تثبيت أُعجوبة — <?php echo htmlspecialchars($title, ENT_QUOTES, 'UTF-8'); ?></title>
+		<title><?php echo tr('تثبيت أُعجوبة', 'Install Ojuba'); ?> — <?php echo htmlspecialchars($title, ENT_QUOTES, 'UTF-8'); ?></title>
 		<link rel="preconnect" href="https://fonts.googleapis.com">
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 		<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@200;300;400;500;700;800;900&display=swap" rel="stylesheet">
@@ -647,6 +676,15 @@ function installerLayout($step, $title, $bodyHtml, $errors = [], $extraHead = ''
 			label.check small{display:block;font-weight:400;color:#847f9c;font-size:12px;margin-top:4px;line-height:1.7}
 			@media (max-width:560px){.links{grid-template-columns:1fr}}
 
+			.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+			.lang-sw{font-size:13px;color:#5b3df6;text-decoration:none;border:1px solid #e2e0f0;border-radius:999px;padding:5px 12px;white-space:nowrap}
+			.lang-sw:hover{background:#f1effc}
+			html[dir=ltr] .warn{text-align:left}
+			.langs{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+			.langs a{display:block;text-align:center;border:1px solid #e9e6f7;border-radius:14px;padding:26px 12px;text-decoration:none;color:#1d1a2e;transition:.15s}
+			.langs a:hover{border-color:#5b3df6;box-shadow:0 6px 18px rgba(91,61,246,.12);transform:translateY(-1px)}
+			.langs b{display:block;font-size:20px;color:#5b3df6}
+			.langs span{display:block;font-size:13px;color:#847f9c;margin-top:6px}
 			.select2-container {
 				margin-top: 2px
 			}
@@ -657,9 +695,9 @@ function installerLayout($step, $title, $bodyHtml, $errors = [], $extraHead = ''
 	<body>
 		<div class="wrap">
 			<div class="card">
-				<h1>تثبيت أُعجوبة</h1>
+				<div class="top"><h1><?php echo (int) $step === 0 ? 'تثبيت أُعجوبة · Install Ojuba' : tr('تثبيت أُعجوبة', 'Install Ojuba'); ?></h1><?php if ($step >= 1 && $step <= 5): ?><a class="lang-sw" href="?step=<?php echo (int) $step; ?>&amp;lang=<?php echo INSTALL_LANG === 'en' ? 'ar' : 'en'; ?>"><?php echo INSTALL_LANG === 'en' ? 'العربية' : 'English'; ?></a><?php endif; ?></div>
 				<p class="sub"><?php echo htmlspecialchars($title, ENT_QUOTES, 'UTF-8'); ?></p>
-				<div class="steps">
+				<div class="steps"<?php echo (int) $step === 0 ? ' style="display:none"' : ''; ?>>
 					<?php foreach ($steps as $n => $label): ?>
 						<span class="<?php echo ((int) $n === (int) $step) ? 'active' : ''; ?>"><?php echo $n; ?>. <?php echo $label; ?></span>
 					<?php endforeach; ?>
@@ -680,92 +718,103 @@ function installerLayout($step, $title, $bodyHtml, $errors = [], $extraHead = ''
 // ===== عرض الخطوة الحالية =====
 if ($installedAlready) {
 	http_response_code(403);
-	echo installerLayout(6, 'أُعجوبة مثبّت', installerFinishHtml(false), []);
+	echo installerLayout(6, tr('أُعجوبة مثبّت', 'Ojuba is installed'), installerFinishHtml(false), []);
+	exit;
+}
+if ($needLangChoice && $step === 1) {
+	ob_start();
+?>
+	<div class="langs">
+		<a href="?step=1&amp;lang=ar" lang="ar" dir="rtl"><b>العربية</b><span>ثبّت أُعجوبة بالعربية</span></a>
+		<a href="?step=1&amp;lang=en" lang="en" dir="ltr"><b>English</b><span>Install Ojuba in English</span></a>
+	</div>
+<?php
+	echo installerLayout(0, 'اختر لغة التثبيت — Choose the installation language', ob_get_clean(), []);
 	exit;
 }
 if ($step === 1) {
 	ob_start();
 ?>
 	<?php foreach ($requirements as $r): ?>
-		<div class="req"><span><?php echo htmlspecialchars($r['label'], ENT_QUOTES, 'UTF-8'); ?></span><span class="<?php echo $r['ok'] ? 'ok' : 'bad'; ?>"><?php echo $r['ok'] ? 'جاهز ✓' : 'غير متوفر ✗'; ?></span></div>
+		<div class="req"><span><?php echo htmlspecialchars($r['label'], ENT_QUOTES, 'UTF-8'); ?></span><span class="<?php echo $r['ok'] ? 'ok' : 'bad'; ?>"><?php echo $r['ok'] ? tr('جاهز ✓', 'Ready ✓') : tr('غير متوفر ✗', 'Missing ✗'); ?></span></div>
 	<?php endforeach; ?>
 	<?php if ($hardFail): ?>
-		<p style="color:#c92a2a;margin-top:16px">يجب توفير المتطلبات الناقصة أعلاه قبل المتابعة.</p>
+		<p style="color:#c92a2a;margin-top:16px"><?php echo tr('يجب توفير المتطلبات الناقصة أعلاه قبل المتابعة.', 'Please provide the missing requirements above before continuing.'); ?></p>
 	<?php else: ?>
-		<a class="btn" href="?step=2">متابعة</a>
+		<a class="btn" href="?step=2"><?php echo tr('متابعة', 'Continue'); ?></a>
 	<?php endif; ?>
 <?php
-	echo installerLayout(1, 'فحص متطلبات السيرفر', ob_get_clean(), $errors);
+	echo installerLayout(1, tr('فحص متطلبات السيرفر', 'Server requirements check'), ob_get_clean(), $errors);
 } elseif ($step === 2) {
 	ob_start();
 ?>
 	<form method="post" action="?step=2">
-		<label>عنوان سيرفر قاعدة البيانات (Host)</label>
+		<label><?php echo tr('عنوان سيرفر قاعدة البيانات (Host)', 'Database server (Host)'); ?></label>
 		<input type="text" name="db_host" value="<?php echo htmlspecialchars($dbFormValues['host'], ENT_QUOTES, 'UTF-8'); ?>" required>
-		<label>اسم المستخدم</label>
+		<label><?php echo tr('اسم المستخدم', 'Username'); ?></label>
 		<input type="text" name="db_user" value="<?php echo htmlspecialchars($dbFormValues['user'], ENT_QUOTES, 'UTF-8'); ?>" required>
-		<label>كلمة المرور</label>
+		<label><?php echo tr('كلمة المرور', 'Password'); ?></label>
 		<input type="password" name="db_pass" value="">
-		<label>اسم قاعدة البيانات</label>
+		<label><?php echo tr('اسم قاعدة البيانات', 'Database name'); ?></label>
 		<input type="text" name="db_name" value="<?php echo htmlspecialchars($dbFormValues['name'], ENT_QUOTES, 'UTF-8'); ?>" required>
-		<button type="submit" name="db_submit">اختبار الاتصال والمتابعة</button>
+		<button type="submit" name="db_submit"><?php echo tr('اختبار الاتصال والمتابعة', 'Test connection and continue'); ?></button>
 	</form>
 <?php
-	echo installerLayout(2, 'بيانات الاتصال بقاعدة البيانات', ob_get_clean(), $errors);
+	echo installerLayout(2, tr('بيانات الاتصال بقاعدة البيانات', 'Database connection details'), ob_get_clean(), $errors);
 } elseif ($step === 3) {
 	$biz = installerBusinessTypeOptions();
 	ob_start();
 ?>
 	<form method="post" action="?step=3" id="siteInfoForm">
-		<label>رابط الموقع الكامل</label>
+		<label><?php echo tr('رابط الموقع الكامل', 'Full site URL'); ?></label>
 		<input type="text" name="site_url" dir="ltr" value="<?php echo htmlspecialchars($siteInfoValues['site_url'], ENT_QUOTES, 'UTF-8'); ?>" required>
-		<p class="hint">مثال: https://example.com/ — إن كان السكربت داخل مجلد فرعي أضِفه هنا (مثل https://example.com/site/)، وسيُشتَق اسم المجلد الفرعي تلقائياً من هذا الرابط.</p>
+		<p class="hint"><?php echo tr('مثال: https://example.com/ — إن كان السكربت داخل مجلد فرعي أضِفه هنا (مثل https://example.com/site/)، وسيُشتَق اسم المجلد الفرعي تلقائياً من هذا الرابط.', 'Example: https://example.com/ — if the script is in a subfolder include it (e.g. https://example.com/site/); the subfolder is detected from this URL automatically.'); ?></p>
 
-		<label>لغة الموقع</label>
+		<label><?php echo tr('لغة الموقع', 'Site language'); ?></label>
 		<select name="language_mode" id="language_mode_select">
-			<option value="both" <?php echo $siteInfoValues['language_mode'] === 'both' ? 'selected' : ''; ?>>العربية والإنجليزية معاً</option>
-			<option value="ar" <?php echo $siteInfoValues['language_mode'] === 'ar' ? 'selected' : ''; ?>>العربية فقط</option>
-			<option value="en" <?php echo $siteInfoValues['language_mode'] === 'en' ? 'selected' : ''; ?>>الإنجليزية فقط</option>
+			<option value="both" <?php echo $siteInfoValues['language_mode'] === 'both' ? 'selected' : ''; ?>><?php echo tr('العربية والإنجليزية معاً', 'Arabic and English'); ?></option>
+			<option value="ar" <?php echo $siteInfoValues['language_mode'] === 'ar' ? 'selected' : ''; ?>><?php echo tr('العربية فقط', 'Arabic only'); ?></option>
+			<option value="en" <?php echo $siteInfoValues['language_mode'] === 'en' ? 'selected' : ''; ?>><?php echo tr('الإنجليزية فقط', 'English only'); ?></option>
 		</select>
 
 		<div id="default_language_box">
-			<label>اللغة الافتراضية للزوار</label>
+			<label><?php echo tr('اللغة الافتراضية للزوار', 'Default language for visitors'); ?></label>
 			<select name="default_language">
-				<option value="ar" <?php echo ($siteInfoValues['default_language'] ?? 'ar') === 'ar' ? 'selected' : ''; ?>>العربية</option>
-				<option value="en" <?php echo ($siteInfoValues['default_language'] ?? 'ar') === 'en' ? 'selected' : ''; ?>>English — الإنجليزية</option>
+				<option value="ar" <?php echo ($siteInfoValues['default_language'] ?? 'ar') === 'ar' ? 'selected' : ''; ?>><?php echo tr('العربية', 'Arabic — العربية'); ?></option>
+				<option value="en" <?php echo ($siteInfoValues['default_language'] ?? 'ar') === 'en' ? 'selected' : ''; ?>><?php echo tr('English — الإنجليزية', 'English'); ?></option>
 			</select>
-			<p class="hint">اللغة التي يُفتح بها الموقع للزائر الجديد، ويمكنه التبديل للأخرى. يمكن تغييرها لاحقاً من إعدادات الموقع.</p>
+			<p class="hint"><?php echo tr('اللغة التي يُفتح بها الموقع للزائر الجديد، ويمكنه التبديل للأخرى. يمكن تغييرها لاحقاً من إعدادات الموقع.', 'The language new visitors see first; they can switch to the other. You can change it later in the site settings.'); ?></p>
 		</div>
 
 		<fieldset class="lang-field lang-ar">
-			<legend>بيانات الموقع بالعربية</legend>
-			<label>اسم الموقع</label>
+			<legend><?php echo tr('بيانات الموقع بالعربية', 'Site info in Arabic'); ?></legend>
+			<label><?php echo tr('اسم الموقع', 'Site name (Arabic)'); ?></label>
 			<input type="text" name="name" value="<?php echo htmlspecialchars($siteInfoValues['name'], ENT_QUOTES, 'UTF-8'); ?>">
-			<label>وصف الموقع</label>
+			<label><?php echo tr('وصف الموقع', 'Site description (Arabic)'); ?></label>
 			<textarea name="description"><?php echo htmlspecialchars($siteInfoValues['description'], ENT_QUOTES, 'UTF-8'); ?></textarea>
-			<label>الكلمات الدلالية (مفصولة بفاصلة)</label>
+			<label><?php echo tr('الكلمات الدلالية (مفصولة بفاصلة)', 'Meta keywords in Arabic (comma separated)'); ?></label>
 			<input type="text" name="site_metaTags" value="<?php echo htmlspecialchars($siteInfoValues['site_metaTags'], ENT_QUOTES, 'UTF-8'); ?>">
 		</fieldset>
 
 		<fieldset class="lang-field lang-en">
-			<legend>Site info in English</legend>
-			<label>Site name</label>
+			<legend><?php echo tr('بيانات الموقع بالإنجليزية', 'Site info in English'); ?></legend>
+			<label><?php echo tr('اسم الموقع بالإنجليزية', 'Site name'); ?></label>
 			<input type="text" name="name_en" dir="ltr" value="<?php echo htmlspecialchars($siteInfoValues['name_en'], ENT_QUOTES, 'UTF-8'); ?>">
-			<label>Site description</label>
+			<label><?php echo tr('وصف الموقع بالإنجليزية', 'Site description'); ?></label>
 			<textarea name="description_en" dir="ltr"><?php echo htmlspecialchars($siteInfoValues['description_en'], ENT_QUOTES, 'UTF-8'); ?></textarea>
-			<label>Meta keywords (comma separated)</label>
+			<label><?php echo tr('الكلمات الدلالية بالإنجليزية (مفصولة بفاصلة)', 'Meta keywords (comma separated)'); ?></label>
 			<input type="text" name="site_metaTags_en" dir="ltr" value="<?php echo htmlspecialchars($siteInfoValues['site_metaTags_en'], ENT_QUOTES, 'UTF-8'); ?>">
 		</fieldset>
 
-		<label>نوع الموقع / النشاط</label>
+		<label><?php echo tr('نوع الموقع / النشاط', 'Site / business type'); ?></label>
 		<select name="business_type" id="business_type_select">
 			<?php foreach ($biz as $key => $label): ?>
 				<option value="<?php echo htmlspecialchars($key, ENT_QUOTES, 'UTF-8'); ?>" <?php echo $siteInfoValues['business_type'] === $key ? 'selected' : ''; ?>><?php echo htmlspecialchars($label, ENT_QUOTES, 'UTF-8'); ?></option>
 			<?php endforeach; ?>
 		</select>
-		<p class="hint">يُستخدم لتوليد بيانات Schema.org المناسبة لنوع نشاطك تلقائياً بكل صفحات الموقع.</p>
+		<p class="hint"><?php echo tr('يُستخدم لتوليد بيانات Schema.org المناسبة لنوع نشاطك تلقائياً بكل صفحات الموقع.', 'Used to generate the right Schema.org data for your business on every page automatically.'); ?></p>
 
-		<button type="submit" name="site_submit">متابعة لاستيراد بنية قاعدة البيانات</button>
+		<button type="submit" name="site_submit"><?php echo tr('متابعة لاستيراد بنية قاعدة البيانات', 'Continue to import the database schema'); ?></button>
 	</form>
 	<script>
 		function ojubaUpdateLangFields() {
@@ -792,7 +841,7 @@ if ($step === 1) {
 		if (window.jQuery) {
 			jQuery('#business_type_select').select2({
 				width: '100%',
-				dir: 'rtl'
+				dir: '<?php echo INSTALL_LANG === 'en' ? 'ltr' : 'rtl'; ?>'
 			});
 		}
 	</script>
@@ -800,37 +849,37 @@ if ($step === 1) {
 	$extraHead = '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css">'
 		. '<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>'
 		. '<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>';
-	echo installerLayout(3, 'معلومات الموقع', ob_get_clean(), $errors, $extraHead);
+	echo installerLayout(3, tr('معلومات الموقع', 'Site information'), ob_get_clean(), $errors, $extraHead);
 } elseif ($step === 4) {
 	ob_start();
 	if (!empty($errors)) {
-		echo '<p>حدث خطأ أثناء استيراد بنية قاعدة البيانات — راجع الرسالة أعلاه، ثم أعد المحاولة.</p>';
-		echo '<a class="btn" href="?step=4">إعادة المحاولة</a>';
+		echo '<p>' . tr('حدث خطأ أثناء استيراد بنية قاعدة البيانات — راجع الرسالة أعلاه، ثم أعد المحاولة.', 'An error occurred while importing the database schema — check the message above, then try again.') . '</p>';
+		echo '<a class="btn" href="?step=4">' . tr('إعادة المحاولة', 'Try again') . '</a>';
 	} else {
 	?>
-		<p>تم إنشاء جداول قاعدة البيانات بنجاح<?php echo $schemaResults ? ' (' . (int) $schemaResults['ok'] . ' جملة SQL نُفِّذت بنجاح)' : ' (كانت مُجهَّزة مسبقاً)'; ?>.</p>
-		<a class="btn" href="?step=5">متابعة لإنشاء حساب المالك</a>
+		<p><?php echo tr('تم إنشاء جداول قاعدة البيانات بنجاح', 'Database tables created successfully'); ?><?php echo $schemaResults ? ' (' . (int) $schemaResults['ok'] . tr(' جملة SQL نُفِّذت بنجاح)', ' SQL statements executed)') : tr(' (كانت مُجهَّزة مسبقاً)', ' (already prepared)'); ?>.</p>
+		<a class="btn" href="?step=5"><?php echo tr('متابعة لإنشاء حساب المالك', 'Continue to create the owner account'); ?></a>
 	<?php
 	}
-	echo installerLayout(4, 'استيراد بنية قاعدة البيانات', ob_get_clean(), []);
+	echo installerLayout(4, tr('استيراد بنية قاعدة البيانات', 'Import database schema'), ob_get_clean(), []);
 } elseif ($step === 5) {
 	ob_start();
 	?>
 	<form method="post" action="?step=5">
-		<label>اسم المستخدم</label>
+		<label><?php echo tr('اسم المستخدم', 'Username'); ?></label>
 		<input type="text" name="owner_username" required>
-		<label>البريد الإلكتروني</label>
+		<label><?php echo tr('البريد الإلكتروني', 'Email'); ?></label>
 		<input type="email" name="owner_email" required>
-		<label>كلمة المرور (8 حروف على الأقل، حرف ورقم)</label>
+		<label><?php echo tr('كلمة المرور (8 حروف على الأقل، حرف ورقم)', 'Password (at least 8 characters, a letter and a number)'); ?></label>
 		<input type="password" name="owner_password" required>
-		<label>تأكيد كلمة المرور</label>
+		<label><?php echo tr('تأكيد كلمة المرور', 'Confirm password'); ?></label>
 		<input type="password" name="owner_confirm" required>
-		<label class="check"><input type="checkbox" name="ojuba_ping" value="1"> <span>أسمح بإرسال إشعار لموقع أُعجوبة بأن السكربت ثُبّت هنا<small>يُرسل عند التثبيت وبعد كل تحديث: رابط الموقع واسمه ولغته ونوع نشاطه وإصدار السكربت وإصدار PHP فقط، لنعرف عدد المواقع التي تستخدم أُعجوبة ونحسّنه. لا يُرسل بريدك ولا اسم المستخدم ولا كلمة المرور، ويمكنك إيقافه لاحقاً من الإعدادات.</small></span></label>
-		<button type="submit" name="owner_submit">إنشاء الحساب وإنهاء التثبيت</button>
+		<label class="check"><input type="checkbox" name="ojuba_ping" value="1"> <span><?php echo tr('أسمح بإرسال إشعار لموقع أُعجوبة بأن السكربت ثُبّت هنا', 'Allow notifying the Ojuba website that the script is installed here'); ?><small><?php echo tr('يُرسل عند التثبيت وبعد كل تحديث: رابط الموقع واسمه ولغته ونوع نشاطه وإصدار السكربت وإصدار PHP فقط، لنعرف عدد المواقع التي تستخدم أُعجوبة ونحسّنه. ويُرسل لمتجرَي القوالب والإضافات رابط الموقع مع ما تثبّته منهما. لا يُرسل بريدك ولا اسم المستخدم ولا كلمة المرور، ويمكنك إيقافه لاحقاً من الإعدادات.', 'Sent at install and after each update: only the site URL, name, language, business type, script version and PHP version, so we know how many sites use Ojuba and can improve it. The theme and plugin stores also receive the site URL with what you install from them. Your email, username and password are never sent, and you can turn this off later in the settings.'); ?></small></span></label>
+		<button type="submit" name="owner_submit"><?php echo tr('إنشاء الحساب وإنهاء التثبيت', 'Create account and finish'); ?></button>
 	</form>
 <?php
-	echo installerLayout(5, 'إنشاء حساب المالك (Owner)', ob_get_clean(), $errors);
+	echo installerLayout(5, tr('إنشاء حساب المالك (Owner)', 'Create the owner account'), ob_get_clean(), $errors);
 } elseif ($step === 6) {
 	unset($_SESSION['install_just_done']);
-	echo installerLayout(6, 'اكتمل التثبيت 🎉', installerFinishHtml(true), []);
+	echo installerLayout(6, tr('اكتمل التثبيت 🎉', 'Installation complete 🎉'), installerFinishHtml(true), []);
 }
