@@ -36,7 +36,7 @@
   }
   var reload = function (tab) { var u = new URL('plugins' + (tab ? '?tab=' + tab : '') + (tab ? '&' : '?') + 'r=' + Date.now(), location.href).href; if (window.OJ && OJ.go) OJ.go(u); else location.href = u; };
   var fail = function (xhr) { Swal.fire('خطأ', xhr && xhr.status === 405 ? 'انتهت الجلسة — حدّث الصفحة وأعد المحاولة' : 'تعذّر تنفيذ الطلب', 'error'); };
-  var data = null, filter = '', q = '', cat = '', loading = false;
+  var data = null, filter = '', q = '', cat = '', sub = '', loading = false;
 
   var curTab = 'installed';
   var showTab = function (name) {
@@ -168,7 +168,7 @@
   function render() {
     var all = data.plugins || [];
     root.innerHTML = M.view({
-      p: 'plm', items: all, cats: data.categories || [], catOf: catOf, st: { cat: cat, f: filter, q: q },
+      p: 'plm', items: all, cats: data.categories || [], catOf: catOf, st: { cat: cat, sub: sub, f: filter, q: q },
       noun: ['إضافة', 'الإضافات'],
       filters: [['', 'الكل'], ['new', 'غير مثبّتة', function (p) { return p.state === 'install'; }], ['installed', 'مثبّتة', function (p) { return p.state !== 'install'; }], ['update', 'تحديثات', function (p) { return p.state === 'update'; }]],
       shelves: [
@@ -246,8 +246,9 @@
   var find = function (slug) { return (data.plugins || []).filter(function (p) { return p.slug === slug; })[0]; };
 
   $(document).on('click', '[data-plm-f]', function () { filter = this.getAttribute('data-plm-f'); render(); });
-  $(document).on('click', '[data-plm-cat]', function () { cat = this.getAttribute('data-plm-cat'); render(); });
-  $(document).on('click', '[data-plm-clear]', function () { cat = ''; filter = ''; q = ''; render(); });
+  $(document).on('click', '[data-plm-cat]', function () { cat = this.getAttribute('data-plm-cat'); sub = ''; render(); });
+  $(document).on('click', '[data-plm-sub]', function () { var s2 = this.getAttribute('data-plm-sub'); sub = sub === s2 ? '' : s2; render(); });
+  $(document).on('click', '[data-plm-clear]', function () { cat = ''; sub = ''; filter = ''; q = ''; render(); });
   $(document).on('input', '#plmQ', function () { q = this.value; render(); });
   $(document).on('click', '[data-plm="refresh"]', function () { load(true); });
 

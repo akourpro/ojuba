@@ -86,6 +86,7 @@ if ($action === 'catalog') {
       'homepage' => preg_match('#^https?://#i', (string) ($p['homepage'] ?? '')) ? $p['homepage'] : '',
       'category' => pluginCategoryKey($p['category'] ?? ''),
       'category_label' => $cats[pluginCategoryKey($p['category'] ?? '')] ?? '',
+      'subcategory' => pluginSubcategoryKey(pluginCategoryKey($p['category'] ?? ''), $p['subcategory'] ?? ''),
       'icon' => preg_match('#^https?://#i', (string) ($p['icon'] ?? '')) ? $p['icon'] : '',
       'size' => (int) ($p['size'] ?? 0),
       'downloads' => (int) ($p['downloads'] ?? 0),
@@ -111,7 +112,11 @@ if ($action === 'catalog') {
   }
   $catList = [];
   foreach (pluginCategoryDefs() as $k => $v) {
-    $catList[] = ['key' => $k, 'label' => $v[0], 'icon' => $v[2]];
+    $subs = [];
+    foreach (pluginSubcategoryDefs()[$k] ?? [] as $sk => $sv) {
+      $subs[] = ['key' => $sk, 'label' => $sv[0]];
+    }
+    $catList[] = ['key' => $k, 'label' => $v[0], 'icon' => $v[2], 'subs' => $subs];
   }
   $out(['status' => true, 'store' => (string) ($cat['catalog']['store'] ?? ''), 'cached_at' => date('Y-m-d H:i', $cat['cached_at']), 'plugins' => $list, 'categories' => $catList] + $base);
 }

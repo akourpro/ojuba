@@ -727,6 +727,28 @@ function pluginCategoryDefs()
 	];
 }
 
+/** التصنيفات الفرعية: [تصنيف => [مفتاح => [عربي، إنجليزي]]] — مطابقة لتصنيفات متجر الإضافات */
+function pluginSubcategoryDefs()
+{
+	return [
+		'ecommerce' => ['store' => ['المتجر الأساسي', 'Store core'], 'payments' => ['بوابات الدفع', 'Payment gateways'], 'bnpl' => ['الدفع بالتقسيط', 'Buy now, pay later'],
+			'shipping' => ['الشحن والتوصيل', 'Shipping & delivery'], 'invoicing' => ['الفوترة الإلكترونية', 'E-invoicing'], 'messaging' => ['التواصل مع العملاء', 'Customer messaging']],
+		'content' => ['publishing' => ['النشر والكتّاب', 'Publishing & authors'], 'navigation' => ['القوائم والتنقّل', 'Menus & navigation'], 'widgets' => ['أدوات للزوار', 'Visitor widgets']],
+		'marketing' => ['analytics' => ['الإحصاءات والتتبّع', 'Analytics & tracking'], 'seo' => ['الروابط والظهور', 'Links & SEO'], 'promotion' => ['الترويج والنشر', 'Promotion & sharing']],
+		'forms' => ['booking' => ['الحجوزات والمواعيد', 'Bookings'], 'chat' => ['التواصل والمحادثة', 'Chat & contact']],
+		'business' => ['members' => ['الأعضاء والعضويات', 'Members'], 'education' => ['التعليم والدورات', 'Education'], 'restaurants' => ['المطاعم والمقاهي', 'Restaurants']],
+		'security' => ['protection' => ['حماية الدخول', 'Login protection'], 'backup' => ['النسخ الاحتياطي', 'Backups'], 'privacy' => ['الخصوصية', 'Privacy']],
+		'tools' => ['migration' => ['الانتقال من منصات أخرى', 'Migration'], 'performance' => ['السرعة والأداء', 'Performance']],
+	];
+}
+
+/** مفتاح تصنيف فرعي صالح لتصنيفه أو '' */
+function pluginSubcategoryKey($cat, $sub)
+{
+	$d = pluginSubcategoryDefs();
+	return isset($d[$cat][(string) $sub]) ? (string) $sub : '';
+}
+
 /** يحوّل أي مفتاح تصنيف (قديم أو جديد) إلى أحد التصنيفات الحالية */
 function pluginCategoryKey($key)
 {
