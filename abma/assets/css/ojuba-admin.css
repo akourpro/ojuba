@@ -1015,3 +1015,20 @@ html[lang="en"] body.oj-body { font-family: "Tajawal", system-ui, -apple-system,
 body.oj-body .oj-draft-inline { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 body.oj-body .oj-draft-inline:empty { display: none; }
 @media (max-width: 575.98px) { body.oj-body .oj-draft-inline { flex-basis: 100%; justify-content: center; margin: 0; } }
+
+body.oj-body .oj-md{max-height:340px;overflow:auto;line-height:1.85;color:var(--bs-body-color,#444);padding-inline-end:6px}
+body.oj-body .oj-md>:first-child{margin-top:0}
+body.oj-body .oj-md>:last-child{margin-bottom:0}
+body.oj-body .oj-md h3,body.oj-body .oj-md h4,body.oj-body .oj-md h5,body.oj-body .oj-md h6,body.oj-body .oj-md h7,body.oj-body .oj-md h8{font-size:1rem;font-weight:700;margin:14px 0 6px}
+body.oj-body .oj-md h3{font-size:1.1rem}
+body.oj-body .oj-md p{margin:0 0 8px}
+body.oj-body .oj-md ul,body.oj-body .oj-md ol{margin:0 0 10px;padding-inline-start:1.4em}
+body.oj-body .oj-md li{margin:2px 0}
+body.oj-body .oj-md li.oj-md-sub{margin-inline-start:1.2em;list-style:circle}
+body.oj-body .oj-md code{background:rgba(96,60,247,.08);color:#603cf7;padding:1px 6px;border-radius:5px;font-size:.92em;direction:ltr;unicode-bidi:embed}
+body.oj-body .oj-md pre{background:#1d1a2e;color:#eee;border-radius:10px;padding:10px 12px;overflow:auto;margin:0 0 10px}
+body.oj-body .oj-md pre code{background:none;color:inherit;padding:0}
+body.oj-body .oj-md blockquote{border-inline-start:3px solid #603cf7;padding:4px 12px;margin:0 0 10px;color:#777;background:rgba(96,60,247,.04);border-radius:6px}
+body.oj-body .oj-md hr{margin:12px 0;opacity:.15}
+body.oj-body .oj-md a{color:#603cf7;word-break:break-all}
+body.oj-body .oj-md-box{color:#603cf7}

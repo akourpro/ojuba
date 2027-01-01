@@ -164,6 +164,138 @@ function updaterCheckForUpdate($force = false)
 }
 
 /**
+ * تحويل ملاحظات الإصدار (Markdown من GitHub) إلى HTML آمن للعرض في لوحة التحكم.
+ * يُرمَّز كل النص أولاً ثم تُطبَّق صيغ Markdown الشائعة فقط: العناوين، القوائم (نقطية ومرقّمة ومهام)، الاقتباس،
+ * الكود (سطري وكتلة)، الخط الفاصل، الغامق/المائل/المشطوب، الروابط (http/https فقط) والروابط المجرّدة. لا يُسمح بأي HTML خام.
+ */
+function updaterMarkdownToHtml($md)
+{
+	$md = str_replace(["\r\n", "\r"], "\n", html_entity_decode((string) $md, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+	$esc = function ($s) {
+		return htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
+	};
+	$inline = function ($s) use ($esc) {
+		$codes = [];
+		$s = preg_replace_callback('/`([^`\n]+)`/', function ($m) use (&$codes, $esc) {
+			$codes[] = '<code>' . $esc($m[1]) . '</code>';
+			return "\x01" . (count($codes) - 1) . "\x01";
+		}, $s);
+		$links = [];
+		$s = preg_replace_callback('/!?\[([^\]\n]*)\]\((https?:\/\/[^\s)]+)\)/i', function ($m) use (&$links, $esc) {
+			$links[] = '<a href="' . $esc($m[2]) . '" target="_blank" rel="noopener nofollow">' . $esc($m[1] !== '' ? $m[1] : $m[2]) . '</a>';
+			return "\x02" . (count($links) - 1) . "\x02";
+		}, $s);
+		$s = preg_replace_callback('/(?<![\w\/])(https?:\/\/[^\s<>"\x01\x02]+[^\s<>"\x01\x02.,;:!?)\]])/i', function ($m) use (&$links, $esc) {
+			$links[] = '<a href="' . $esc($m[1]) . '" target="_blank" rel="noopener nofollow" dir="ltr">' . $esc($m[1]) . '</a>';
+			return "\x02" . (count($links) - 1) . "\x02";
+		}, $s);
+		$s = $esc($s);
+		$s = preg_replace('/\*\*(.+?)\*\*|__(.+?)__/u', '<strong>$1$2</strong>', $s);
+		$s = preg_replace('/~~(.+?)~~/u', '<del>$1</del>', $s);
+		$s = preg_replace('/(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?!\w)/u', '<em>$1</em>', $s);
+		$s = preg_replace('/(?<![\w_])_(?!\s)(.+?)(?<!\s)_(?![\w_])/u', '<em>$1</em>', $s);
+		$s = preg_replace_callback('/\x02(\d+)\x02/', function ($m) use ($links) {
+			return $links[(int) $m[1]] ?? '';
+		}, $s);
+		return preg_replace_callback('/\x01(\d+)\x01/', function ($m) use ($codes) {
+			return $codes[(int) $m[1]] ?? '';
+		}, $s);
+	};
+
+	$out = [];
+	$para = [];
+	$list = null;
+	$quote = [];
+	$flushPara = function () use (&$para, &$out, $inline) {
+		if ($para) {
+			$out[] = '<p>' . implode('<br>', array_map($inline, $para)) . '</p>';
+			$para = [];
+		}
+	};
+	$flushList = function () use (&$list, &$out) {
+		if ($list) {
+			$out[] = '<' . $list['tag'] . '>' . implode('', $list['items']) . '</' . $list['tag'] . '>';
+			$list = null;
+		}
+	};
+	$flushQuote = function () use (&$quote, &$out, $inline) {
+		if ($quote) {
+			$out[] = '<blockquote>' . implode('<br>', array_map($inline, $quote)) . '</blockquote>';
+			$quote = [];
+		}
+	};
+	$flushAll = function () use ($flushPara, $flushList, $flushQuote) {
+		$flushPara();
+		$flushList();
+		$flushQuote();
+	};
+
+	$lines = explode("\n", $md);
+	for ($i = 0, $n = count($lines); $i < $n; $i++) {
+		$line = rtrim($lines[$i]);
+		if (preg_match('/^\s*(```|~~~)/', $line, $f)) {
+			$flushAll();
+			$code = [];
+			for ($i++; $i < $n && !preg_match('/^\s*' . preg_quote($f[1], '/') . '/', $lines[$i]); $i++) {
+				$code[] = $lines[$i];
+			}
+			$out[] = '<pre dir="ltr"><code>' . $esc(implode("\n", $code)) . '</code></pre>';
+			continue;
+		}
+		if (trim($line) === '') {
+			$flushAll();
+			continue;
+		}
+		if (preg_match('/^\s{0,3}(#{1,6})\s+(.+?)\s*#*$/', $line, $m)) {
+			$flushAll();
+			$lvl = min(6, strlen($m[1]) + 2);
+			$out[] = '<h' . $lvl . '>' . $inline($m[2]) . '</h' . $lvl . '>';
+			continue;
+		}
+		if (preg_match('/^\s{0,3}([-*_])(\s*\1){2,}\s*$/', $line)) {
+			$flushAll();
+			$out[] = '<hr>';
+			continue;
+		}
+		if (preg_match('/^\s*>\s?(.*)$/', $line, $m)) {
+			$flushPara();
+			$flushList();
+			$quote[] = $m[1];
+			continue;
+		}
+		if (preg_match('/^(\s*)([-*+]|\d+[.)])\s+(.*)$/', $line, $m)) {
+			$flushPara();
+			$flushQuote();
+			$tag = ctype_digit(substr($m[2], 0, 1)) ? 'ol' : 'ul';
+			if ($list && $list['tag'] !== $tag) {
+				$flushList();
+			}
+			if (!$list) {
+				$list = ['tag' => $tag, 'items' => []];
+			}
+			$text = $m[3];
+			$box = '';
+			if (preg_match('/^\[( |x|X)\]\s+(.*)$/', $text, $t)) {
+				$box = '<span class="oj-md-box">' . (trim($t[1]) !== '' ? '☑' : '☐') . '</span> ';
+				$text = $t[2];
+			}
+			$list['items'][] = '<li' . (strlen($m[1]) >= 2 ? ' class="oj-md-sub"' : '') . '>' . $box . $inline($text) . '</li>';
+			continue;
+		}
+		if ($list && preg_match('/^\s{2,}(\S.*)$/', $line, $m)) {
+			$last = array_pop($list['items']);
+			$list['items'][] = preg_replace('/<\/li>$/', '<br>' . $inline($m[1]) . '</li>', $last);
+			continue;
+		}
+		$flushList();
+		$flushQuote();
+		$para[] = trim($line);
+	}
+	$flushAll();
+	return implode("\n", $out);
+}
+
+/**
  * قراءة خفيفة (بدون أي اتصال شبكة) لحالة التحديث بالاعتماد على آخر نتيجة
  * مخزَّنة بـsettings — تُستخدم بأي مكان يحتاج فقط معرفة "هل يوجد تحديث؟" بسرعة
  * (مثل شارة الإشعار بالقائمة الجانبية) دون إبطاء تحميل الصفحة بطلب HTTP خارجي.

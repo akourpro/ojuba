@@ -50,7 +50,7 @@ $autoPatchEnabled = ($site['update_auto_apply_patches'] ?? '0') === '1';
           </div>
           <?php if (!empty($info['notes'])): ?>
             <hr>
-            <div class="small text-muted" style="max-height:180px;overflow:auto;white-space:pre-line;"><?php echo nl2br(safer($info['notes'])); ?></div>
+            <div class="oj-md small" dir="auto"><?php echo updaterMarkdownToHtml($info['notes']); ?></div>
           <?php endif; ?>
         <?php else: ?>
           <div class="d-flex align-items-center gap-3">
