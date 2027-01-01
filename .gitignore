@@ -64,3 +64,5 @@ CLAUDE.md
 /api/v1/plugin-download.php
 /themes.php
 /plugins.php
+abma/storeinstalls/
+api/v1/installs.php

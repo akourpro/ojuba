@@ -103,6 +103,13 @@ if (isset($_POST['submit'])) {
         $site['ojuba_ping'] = $pingNow ? '1' : '0';
         if ($pingNow && !$pingBefore && function_exists('ojubaPing')) {
             ojubaPing('enable');
+            if (function_exists('marketReport')) {
+                marketReport('plugins', true);
+                marketReport('themes', true);
+            }
+        }
+        if (!$pingNow && $pingBefore && function_exists('marketReportForget')) {
+            marketReportForget();
         }
 
         $routeTypes = customizableRoutes();
@@ -490,7 +497,7 @@ if (isset($_POST['submit'])) {
             <input class="form-check-input" type="checkbox" role="switch" name="ojuba_ping" id="ojubaPingSwitch" <?php if ((string) ($site['ojuba_ping'] ?? '0') === '1') echo 'checked'; ?>>
             <label class="form-check-label" for="ojubaPingSwitch">إرسال إشعار لموقع أُعجوبة عند التثبيت وبعد كل تحديث</label>
         </div>
-        <small class="form-text text-muted d-block mt-1">يُرسل فقط: رابط الموقع واسمه ولغته ونوع نشاطه وإصدار السكربت وإصدار PHP، لنعرف عدد المواقع التي تستخدم أُعجوبة وإصداراتها. لا يُرسل أي بريد أو اسم مستخدم أو كلمة مرور.</small>
+        <small class="form-text text-muted d-block mt-1">يُرسل فقط: رابط الموقع واسمه ولغته ونوع نشاطه وإصدار السكربت وإصدار PHP، لنعرف عدد المواقع التي تستخدم أُعجوبة وإصداراتها. ويُرسل لمتجرَي القوالب والإضافات رابط الموقع مع القوالب والإضافات التي ثبّتها منهما (اسمها وإصدارها وهل هي مفعّلة). لا يُرسل أي بريد أو اسم مستخدم أو كلمة مرور، وإيقاف الخيار يحذف سجل موقعك من المتجرين.</small>
 
         <hr class="my-4 mx-n4">
         <h6>9. الذكاء الاصطناعي (ترجمة المحتوى)</h6>

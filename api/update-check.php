@@ -50,4 +50,9 @@ if (($site['update_auto_apply_patches'] ?? '0') === '1') {
 // محمية داخلياً بحد معدّل خاص بها، فآمنة للاستدعاء بكل نبضة.
 updaterMaybeRunScheduledBackup();
 
+// سجل القوالب والإضافات المثبّتة لدى المتجرين — فقط بموافقة صاحب الموقع، ومرة يومياً أو عند تغيّر القائمة.
+if (function_exists('marketReportMaybe')) {
+	marketReportMaybe();
+}
+
 echo json_encode($result, JSON_UNESCAPED_UNICODE);

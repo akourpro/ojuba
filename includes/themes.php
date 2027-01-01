@@ -770,7 +770,7 @@ function marketPrepareDownload($kind, array $item)
 {
 	$url = (string) ($item['download'] ?? '');
 	if (empty($item['paid'])) {
-		return ['ok' => true, 'url' => $url];
+		return ['ok' => true, 'url' => marketReportAllowed() ? marketWithSite($url) : $url];
 	}
 	$key = marketLicenseFor($kind, (string) $item['slug']);
 	if ($key === '') {
@@ -783,7 +783,134 @@ function marketPrepareDownload($kind, array $item)
 	if (empty($r['license']['updates_active'])) {
 		return ['ok' => false, 'code' => 'expired', 'error' => 'انتهت فترة التحديثات لترخيص هذا العنصر. جدّد الترخيص من المتجر للحصول على الإصدارات الجديدة.'];
 	}
-	return ['ok' => true, 'url' => marketPaidDownloadUrl($url, $key)];
+	$dl = marketPaidDownloadUrl($url, $key);
+	return ['ok' => true, 'url' => marketReportAllowed() ? $dl . '&report=1' : $dl];
+}
+
+/* ============ سجل المواقع المثبّتة لدى المتجرين (فقط بموافقة صاحب الموقع: settings.ojuba_ping = 1) ============
+ * عند التنزيل يُضاف رابط الموقع ومعرّف التركيبة لرابط التنزيل، ومرة يومياً (أو عند تغيّر القائمة) يُرسَل لكل متجر
+ * ما ثُبّت منه فقط: slug + الإصدار + مفعّل أم لا. لا اسم ولا بريد. عند إيقاف الموافقة يُطلب من المتجرين حذف السجل. */
+
+function marketReportAllowed()
+{
+	return function_exists('ojubaPingAllowed') && ojubaPingAllowed();
+}
+
+function marketSiteUrl()
+{
+	global $site;
+	return rtrim((string) ($site['site_url'] ?? ''), '/') . '/';
+}
+
+function marketWithSite($url)
+{
+	return $url . (strpos($url, '?') === false ? '?' : '&') . http_build_query(['site' => marketSiteUrl(), 'iid' => marketInstallId(), 'report' => 1]);
+}
+
+/** ما ثُبّت من المتجر فقط: [['slug','version','active'], ...] */
+function marketInstalledItems($kind)
+{
+	global $site;
+	$out = [];
+	if ($kind === 'plugins') {
+		if (!function_exists('pluginsInstalled')) {
+			return [];
+		}
+		$active = pluginsActive();
+		foreach (pluginsInstalled() as $p) {
+			if (!empty($p['from_store'])) {
+				$out[] = ['slug' => $p['slug'], 'version' => $p['version'], 'active' => in_array($p['slug'], $active, true) ? 1 : 0];
+			}
+		}
+	} else {
+		$current = (string) ($site['theme'] ?? '');
+		foreach ((glob(getpath() . 'templates/*', GLOB_ONLYDIR) ?: []) as $d) {
+			$s = @json_decode((string) @file_get_contents($d . '/store.json'), true);
+			if (is_array($s) && !empty($s['source'])) {
+				$slug = basename($d);
+				$out[] = ['slug' => $slug, 'version' => themeInstalledVersion($slug), 'active' => $slug === $current ? 1 : 0];
+			}
+		}
+	}
+	usort($out, function ($a, $b) {
+		return strcmp($a['slug'], $b['slug']);
+	});
+	return $out;
+}
+
+function marketPostJson($url, array $data)
+{
+	$body = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+	try {
+		if (function_exists('curl_init')) {
+			$ch = curl_init($url);
+			curl_setopt_array($ch, [
+				CURLOPT_POST => true,
+				CURLOPT_POSTFIELDS => $body,
+				CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+				CURLOPT_USERAGENT => 'OjubaMarket/' . installedVersion(),
+				CURLOPT_RETURNTRANSFER => true,
+				CURLOPT_CONNECTTIMEOUT => 4,
+				CURLOPT_TIMEOUT => 8,
+			]);
+			$res = curl_exec($ch);
+			$code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+			curl_close($ch);
+			return $res !== false && $code >= 200 && $code < 300;
+		}
+		$ctx = stream_context_create(['http' => ['method' => 'POST', 'header' => "Content-Type: application/json\r\nUser-Agent: OjubaMarket\r\n", 'content' => $body, 'timeout' => 8]]);
+		return @file_get_contents($url, false, $ctx) !== false;
+	} catch (\Throwable $e) {
+		return false;
+	}
+}
+
+/** يرسل القائمة لمتجر واحد إن تغيّرت أو مرّ يوم ($force = الآن). */
+function marketReport($kind, $force = false)
+{
+	global $site;
+	if (!marketReportAllowed() || !in_array($kind, ['themes', 'plugins'], true)) {
+		return false;
+	}
+	$base = marketStoreBase($kind);
+	if ($base === '') {
+		return false;
+	}
+	$items = marketInstalledItems($kind);
+	$hash = md5(json_encode($items) . marketSiteUrl() . installedVersion());
+	$prev = explode('|', (string) ($site['market_report_' . $kind] ?? ''));
+	if (!$force && ($prev[0] ?? '') === $hash && (time() - (int) ($prev[1] ?? 0)) < 86400) {
+		return true;
+	}
+	if (!$items && ($prev[0] ?? '') === '') {
+		return true;
+	}
+	$ok = marketPostJson($base . 'api/v1/installs.php', [
+		'action' => 'report', 'kind' => $kind, 'iid' => marketInstallId(), 'site' => marketSiteUrl(),
+		'script' => installedVersion(), 'items' => $items,
+	]);
+	if ($ok) {
+		saveSetting('market_report_' . $kind, $hash . '|' . time());
+	}
+	return $ok;
+}
+
+function marketReportMaybe()
+{
+	marketReport('plugins');
+	marketReport('themes');
+}
+
+/** عند إيقاف الموافقة: يطلب من المتجرين حذف سجل هذا الموقع. */
+function marketReportForget()
+{
+	foreach (['plugins', 'themes'] as $kind) {
+		$base = marketStoreBase($kind);
+		if ($base !== '') {
+			marketPostJson($base . 'api/v1/installs.php', ['action' => 'forget', 'kind' => $kind, 'iid' => marketInstallId()]);
+		}
+		saveSetting('market_report_' . $kind, '');
+	}
 }
 
 /** القوالب المثبّتة التي لها إصدار أحدث في آخر فهرس مخزَّن (بلا اتصال شبكة) */
