@@ -67,7 +67,15 @@
   var bar = document.createElement('div');
   bar.className = 'oj-draft-status small text-muted mt-2';
   var actions = form.querySelector('.oj-pbox-actions') || (form.querySelector('button[name="submit"]') || {}).parentNode;
-  if (actions && actions.parentNode) actions.parentNode.insertBefore(bar, actions.nextSibling);
+
+  if (actions && actions.classList && actions.classList.contains('oj-pbox-actions')) {
+    if (actions.parentNode) actions.parentNode.insertBefore(bar, actions.nextSibling);
+  } else if (actions && actions !== form) {
+    bar.className = 'oj-draft-status oj-draft-inline small text-muted';
+    actions.appendChild(bar);
+  } else if (actions && actions.parentNode) {
+    actions.parentNode.insertBefore(bar, actions.nextSibling);
+  }
 
   var initial = null, timer = null, dirty = false;
   function store() {

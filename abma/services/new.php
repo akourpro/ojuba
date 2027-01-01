@@ -106,4 +106,4 @@ if (isset($_POST['submit'])) {
 
 <script src="js/editor.js?v=4"></script>
 <script src="js/services.js?v=2"></script>
-<script src="js/blog-tools.js?v=2"></script>
+<script src="js/blog-tools.js?v=3"></script>

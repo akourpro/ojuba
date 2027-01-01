@@ -97,4 +97,4 @@ pagesEnsureUtf8();
 
 <script src="js/editor.js?v=4"></script>
 <script src="js/pages.js?v=2"></script>
-<script src="js/blog-tools.js?v=2"></script>
+<script src="js/blog-tools.js?v=3"></script>

@@ -267,4 +267,4 @@ if (isset($_POST['submit'])) {
     if (t && p && /^#[0-9a-f]{6}$/i.test(t.value.trim())) p.value = t.value.trim();
   })();
 </script>
-<script src="js/blog-tools.js?v=2"></script>
+<script src="js/blog-tools.js?v=3"></script>

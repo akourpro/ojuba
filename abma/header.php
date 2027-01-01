@@ -205,7 +205,7 @@ $ojSiteName = $site['name'] ?? 'أُعجوبة';
     <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png" />
     <link rel="icon" href="assets/img/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png" />
-    <link rel="stylesheet" href="assets/css/ojuba-admin.css?v=46" />
+    <link rel="stylesheet" href="assets/css/ojuba-admin.css?v=47" />
 
     <?php if ($ojEn): ?><script src="assets/js/i18n-en.js?v=<?php echo @filemtime(__DIR__ . '/assets/js/i18n-en.js'); ?>"></script>
     <?php if ($ojX = adminI18nExtra()): ?><script data-oj-noi18n>Object.assign(window.OJ_I18N, <?php echo json_encode($ojX, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG); ?>);</script><?php endif; ?>

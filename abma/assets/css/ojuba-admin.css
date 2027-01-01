@@ -1011,3 +1011,7 @@ html[lang="en"] body.oj-body { font-family: "Tajawal", system-ui, -apple-system,
 .oj-mk-sub.is-on { background: var(--oj-primary-soft); color: var(--oj-primary); font-weight: 700; }
 .oj-mk-sub.is-on b { color: var(--oj-primary); }
 @media (max-width: 991.98px) { .oj-mk-subs { flex-direction: row; flex-wrap: wrap; border: 0; margin: 4px 0; padding: 0; } .oj-mk-sub { width: auto; } }
+
+body.oj-body .oj-draft-inline { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+body.oj-body .oj-draft-inline:empty { display: none; }
+@media (max-width: 575.98px) { body.oj-body .oj-draft-inline { flex-basis: 100%; justify-content: center; margin: 0; } }
